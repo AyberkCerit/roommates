@@ -62,6 +62,8 @@ logging:
     # ("Resolved [...]"), HandlerMethod ise TRACE'te ("Arguments: [...]") yazar.
     org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver: info
     org.springframework.web.method.HandlerMethod: info
+    # DEBUG'da model sunucusuna giden gövdenin tamamını (konu, odak, notlar) yazar.
+    org.springframework.web.client.DefaultRestClient: info
     # İndeks kurulurken her parça için bir INFO satırı yazar.
     org.springframework.ai.vectorstore.SimpleVectorStore: warn
     # Her başarısız çağrıda yığın iziyle model sunucusunun cevabını yazar; hatayı koç kendisi bildirir.

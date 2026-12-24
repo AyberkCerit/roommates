@@ -181,8 +181,10 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
     }
 
     /**
-     * Katılımcıları yalnız o anki mülakatçı, mülakat başlamadan değiştirir; yoksa aday kendini mülakatçı yapıp
-     * koçun verdiği beklenen cevabı okurdu. Aynı kişileri yineleyen istek değişiklik sayılmaz.
+     * Katılımcıları yalnız o anki mülakatçı, mülakat başlamadan değiştirir; yoksa aday bu oturumda kendini
+     * mülakatçı yapıp koçun verdiği beklenen cevabı okurdu. Koruma yalnız bu oturum içindir: aday, rolleri değişmiş
+     * yeni bir oturum açıp benzer bir öneri alabilir (bilinen sınır). Aynı kişileri yineleyen istek değişiklik
+     * sayılmaz.
      */
     private void katilimcilariDegistir(InterviewSession mulakat, Long mulakatciId, Long adayId, Long userId) {
         boolean mulakatciDegisti = !mulakatciId.equals(mulakat.getInterviewer().getId());

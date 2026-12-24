@@ -312,6 +312,35 @@ class CoachIT extends AbstractIT {
         assertThat(iste(mulakatci, oturum, GOVDE)).hasStatus(HttpStatus.TOO_MANY_REQUESTS);
     }
 
+    /**
+     * Süren istek süre sınırı (60 sn) ve 30 sn payından uzun yaşamaz. Daha eski bir PENDING satır ölen bir sunucudan
+     * kalmıştır ve haktan düşmez.
+     */
+    @Test
+    void limit_forgetsThePendingCallOfAKilledServer() {
+        Long oturum = oturum("HashMap");
+        cagriEkle(mulakatci, "OK", BUGUN, SINIR - 1);
+        cagriEkle(mulakatci, "PENDING", BUGUN.minusSeconds(90), 1);
+        assertThat(iste(mulakatci, oturum, GOVDE)).hasStatus(HttpStatus.OK);
+
+        kisileriKur();
+        oturum = oturum("HashMap");
+        cagriEkle(mulakatci, "OK", BUGUN, SINIR - 1);
+        cagriEkle(mulakatci, "PENDING", BUGUN.minusSeconds(90).plusNanos(1000), 1);
+        assertThat(iste(mulakatci, oturum, GOVDE)).hasStatus(HttpStatus.TOO_MANY_REQUESTS);
+    }
+
+    /** Temizlikten sonra boş kalan konu notlarda yoktur; arama rastgele bölüm döndürmesin. */
+    @Test
+    void suggestion_invisibleTopic() {
+        MvcTestResult cevap = iste(mulakatci, oturum("\u200B\u2060"), "{\"level\": \"BEGINNER\", \"focus\": \"hashmap\"}");
+
+        assertThat(cevap).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat((String) read(cevap, "$.message")).contains("bilgi notlarında yok");
+        assertThat(model.prompts()).isEmpty();
+        assertThat(tekCagri(mulakatci)).containsEntry("outcome", "NO_SOURCE");
+    }
+
     @Test
     void suggestion_modelDown() {
         AtomicReference<MvcTestResult> odaListesi = new AtomicReference<>();

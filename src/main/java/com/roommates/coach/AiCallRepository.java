@@ -5,8 +5,12 @@ import java.time.Instant;
 public interface AiCallRepository {
     AiCall save(AiCall call);
 
-    /** Kullanıcının {@code [from, to)} aralığında sınırdan düşen çağrıları: süren ve başarılı olanlar. */
-    long countUsed(Long userId, Instant from, Instant to);
+    /**
+     * Kullanıcının {@code [from, to)} aralığında sınırdan düşen çağrıları: başarılı olanlar ve
+     * {@code pendingAfter}'dan sonra başlayıp henüz sonuçlanmayanlar. Daha eski PENDING satırın isteği artık
+     * yaşamıyordur (sunucu ölmüş ya da sonuç yazılamamıştır).
+     */
+    long countUsed(Long userId, Instant from, Instant to, Instant pendingAfter);
 
     /**
      * Çağrının sonucunu yazar.

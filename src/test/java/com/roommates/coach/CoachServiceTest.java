@@ -20,6 +20,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -102,17 +103,22 @@ class CoachServiceTest {
         List<String> maddeler = List.of("a", "b", "c");
         return Stream.of(
                 Arguments.of("okunamayan JSON", cevap(null, null, null, null)),
-                Arguments.of("soru boş", cevap(" ", maddeler, "d", List.of(1))),
-                Arguments.of("devam sorusu boş", cevap("s", maddeler, "", List.of(1))),
-                Arguments.of("devam sorusu yok", cevap("s", maddeler, null, List.of(1))),
-                Arguments.of("iki madde", cevap("s", List.of("a", "b"), "d", List.of(1))),
-                Arguments.of("yedi madde", cevap("s", Collections.nCopies(7, "a"), "d", List.of(1))),
-                Arguments.of("boş madde", cevap("s", List.of("a", " ", "c"), "d", List.of(1))),
-                Arguments.of("null madde", cevap("s", Arrays.asList("a", null, "c"), "d", List.of(1))),
-                Arguments.of("kaynak yok", cevap("s", maddeler, "d", List.of())),
-                Arguments.of("kaynak null", cevap("s", maddeler, "d", Collections.singletonList(null))),
-                Arguments.of("kaynak 0", cevap("s", maddeler, "d", List.of(0))),
-                Arguments.of("kaynaklardan biri uydurma", cevap("s", maddeler, "d", List.of(1, 4))));
+                Arguments.of("soru boş", cevap(" ", maddeler, "d?", List.of(1))),
+                Arguments.of("devam sorusu boş", cevap("s?", maddeler, "", List.of(1))),
+                Arguments.of("devam sorusu yok", cevap("s?", maddeler, null, List.of(1))),
+                Arguments.of("soruda soru işareti yok", cevap("s", maddeler, "d?", List.of(1))),
+                Arguments.of("devam sorusu modelin kendi kendine konuşması", cevap("s?", maddeler,
+                        "Kullanıcı bir soru sordu; koşulu belirtmek önemli.", List.of(1))),
+                Arguments.of("devam sorusu ilk soruyla aynı", cevap("Neden?", maddeler, " neden? ", List.of(1))),
+                Arguments.of("yinelenen madde", cevap("s?", List.of("Kova", "b", " kOVA "), "d?", List.of(1))),
+                Arguments.of("iki madde", cevap("s?", List.of("a", "b"), "d?", List.of(1))),
+                Arguments.of("yedi madde", cevap("s?", farkliMaddeler(7), "d?", List.of(1))),
+                Arguments.of("boş madde", cevap("s?", List.of("a", " ", "c"), "d?", List.of(1))),
+                Arguments.of("null madde", cevap("s?", Arrays.asList("a", null, "c"), "d?", List.of(1))),
+                Arguments.of("kaynak yok", cevap("s?", maddeler, "d?", List.of())),
+                Arguments.of("kaynak null", cevap("s?", maddeler, "d?", Collections.singletonList(null))),
+                Arguments.of("kaynak 0", cevap("s?", maddeler, "d?", List.of(0))),
+                Arguments.of("kaynaklardan biri uydurma", cevap("s?", maddeler, "d?", List.of(1, 4))));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -139,7 +145,7 @@ class CoachServiceTest {
 
     @Test
     void sixPoints_areAccepted() {
-        model.answers(cevap("s", Collections.nCopies(6, "a"), "d", List.of(1)));
+        model.answers(cevap("s?", farkliMaddeler(6), "d?", List.of(1)));
 
         assertThat(oner(Duration.ofSeconds(10)).expectedPoints()).hasSize(6);
     }
@@ -232,6 +238,42 @@ class CoachServiceTest {
         oner(Duration.ofSeconds(10), new CoachRequest(CoachLevel.BEGINNER, "çakışma"));
 
         verify(indeks).search("HashMap çakışma", InterviewCategory.TECHNICAL);
+    }
+
+    /** Sonucu yazılamayan çağrı hazır cevabı düşürmez; günlüğe yalnız sınıf adı geçer. */
+    @Test
+    void failedResultWrite_keepsTheAnswer() {
+        resultWriteFails();
+
+        try (var gunluk = new CapturedLogs(CoachServiceImpl.class.getName())) {
+            assertThat(oner(Duration.ofSeconds(10)).question()).isNotBlank();
+
+            assertThat(gunluk.messages()).filteredOn(satir -> satir.contains("yazılamadı")).singleElement()
+                    .asString().contains("IllegalStateException").doesNotContain("gizli");
+        }
+    }
+
+    @Test
+    void failedResultWrite_doesNotHideTheOriginalFailure() {
+        resultWriteFails();
+        var hata = new IllegalArgumentException("asıl hata");
+        model.behaves(istem -> {
+            throw hata;
+        });
+
+        try (var _ = new CapturedLogs("com.roommates.coach")) {
+            assertThatExceptionOfType(IllegalArgumentException.class).isThrownBy(() -> oner(Duration.ofSeconds(10)))
+                    .isSameAs(hata);
+        }
+    }
+
+    private void resultWriteFails() {
+        when(cagriDeposu.finish(anyLong(), any(), anyLong(), any(), any()))
+                .thenThrow(new IllegalStateException("gizli ayrıntı"));
+    }
+
+    private static List<String> farkliMaddeler(int adet) {
+        return IntStream.range(0, adet).mapToObj(i -> "madde " + i).toList();
     }
 
     private CoachSuggestionResponse oner(Duration sureSiniri) {

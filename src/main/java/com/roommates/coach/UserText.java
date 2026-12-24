@@ -8,12 +8,17 @@ final class UserText {
     private static final Pattern BOSLUK = Pattern.compile("[\\p{Z}\\p{Cc}]+");
     /**
      * Ollama, kullanıcı metninde de {@code <|im_end|>} gibi dizileri modelin denetim belirtecine çevirir; onunla
-     * kullanıcı mesajı kapatılıp yeni bir sistem mesajı açılabilir. Araya giren boşluk diziyi düz metin yapar.
+     * kullanıcı mesajı kapatılıp yeni bir sistem mesajı açılabilir. Açılıştaki {@code <} işaretinden sonra giren
+     * boşluk diziyi düz metin yapar.
      */
-    private static final Pattern BELIRTEC_BASI = Pattern.compile("<(?=\\||/?(?:think|tool_call|tool_response)>)");
-    private static final Pattern BELIRTEC_SONU = Pattern.compile("(?<=\\|)>");
-    private static final Pattern E_POSTA = Pattern.compile(
-            "[^\\s@<>()\\[\\],;:\"]+@[\\p{L}\\p{M}\\p{N}-]+(?:\\.[\\p{L}\\p{M}\\p{N}-]+)+");
+    private static final Pattern BELIRTEC_BASI =
+            Pattern.compile("<(?=\\||/?(?:think|tool_call|tool_response|tts_\\w+)>)");
+    /**
+     * Tam genişlikli {@code @} ve noktalar da sayılır. Alan adının son parçası harflerden oluşur; böylece
+     * {@code react@18.2.0} gibi sürümler adres sayılmaz.
+     */
+    private static final Pattern E_POSTA = Pattern.compile("[^\\s@＠﹫<>()\\[\\],;:\"]+[@＠﹫]"
+            + "(?:[\\p{L}\\p{M}\\p{N}-]+[.．。｡])+[\\p{L}\\p{M}]+");
 
     private UserText() {
     }
@@ -31,7 +36,6 @@ final class UserText {
         temiz = BOSLUK.matcher(temiz).replaceAll(" ");
         temiz = temiz.replace(SpringAiCoachModel.MARKER_OPEN, '[').replace(SpringAiCoachModel.MARKER_CLOSE, ']');
         temiz = BELIRTEC_BASI.matcher(temiz).replaceAll("< ");
-        temiz = BELIRTEC_SONU.matcher(temiz).replaceAll(" >");
         temiz = E_POSTA.matcher(temiz).replaceAll("[e-posta]");
         return temiz.strip();
     }

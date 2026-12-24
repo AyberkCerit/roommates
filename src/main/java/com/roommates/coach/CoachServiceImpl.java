@@ -9,6 +9,7 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -37,6 +38,8 @@ public class CoachServiceImpl implements CoachService {
     private static final int EN_COK_DENEME = 2;
     private static final String UYARI = "Bu öneriyi yapay zekâ üretti ve hatalı olabilir; sormadan önce kaynak "
             + "notlardan doğrulayın.";
+    /** Süren bir istek süre sınırını en çok bu kadar aşar (arama ve yazma dışındaki işler). */
+    private static final Duration BEKLEYEN_PAYI = Duration.ofSeconds(30);
 
     private final InterviewSessionRepository mulakatDeposu;
     private final UserRepository kullaniciDeposu;
@@ -83,9 +86,19 @@ public class CoachServiceImpl implements CoachService {
         try {
             return oner(konu, request, ozet);
         } finally {
-            // Beklenmeyen hatada da yazılır; PENDING kalan satır günün sonuna kadar haktan düşerdi.
+            // Beklenmeyen hatada da yazılır; PENDING kalan satır bir süre haktan düşerdi.
+            sonucuYaz(cagriId, ozet);
+        }
+    }
+
+    /** Yazılamaması hazır cevabı düşürmez, asıl hatayı da örtmez; satır PENDING kalır ve süresi dolunca sayılmaz. */
+    private void sonucuYaz(Long cagriId, CagriOzeti ozet) {
+        try {
             yazmaIslemi.executeWithoutResult(durum -> cagriDeposu.finish(cagriId, ozet.sonuc, ozet.sureMs,
                     ozet.istemTokeni, ozet.cevapTokeni));
+        } catch (RuntimeException hata) {
+            logYazici.warn("Koç çağrısının sonucu yazılamadı: {}",
+                    NestedExceptionUtils.getMostSpecificCause(hata).getClass().getSimpleName());
         }
     }
 
@@ -108,7 +121,8 @@ public class CoachServiceImpl implements CoachService {
                 .orElseThrow(() -> new ResourceNotFoundException("Kullanıcı", userId));
         Instant simdi = Instant.now(saat);
         Instant gunBasi = simdi.truncatedTo(ChronoUnit.DAYS);
-        if (cagriDeposu.countUsed(userId, gunBasi, gunBasi.plus(1, ChronoUnit.DAYS)) >= gunlukSinir) {
+        Instant bekleyenSiniri = simdi.minus(sureSiniri).minus(BEKLEYEN_PAYI);
+        if (cagriDeposu.countUsed(userId, gunBasi, gunBasi.plus(1, ChronoUnit.DAYS), bekleyenSiniri) >= gunlukSinir) {
             throw new DailyLimitExceededException(gunlukSinir);
         }
         return cagriDeposu.save(new AiCall(kullanici, simdi)).getId();
@@ -119,7 +133,10 @@ public class CoachServiceImpl implements CoachService {
         String odak = UserText.clean(istek.focus());
         String sorgu = (konu.metin() + " " + odak).strip();
 
-        List<KnowledgeSection> bolumler = sure.run(() -> indeks.search(sorgu, konu.kategori()));
+        // Yalnız görünmez karakterlerden oluşan konu boştur; boş sorgu yine de bölüm bulurdu.
+        List<KnowledgeSection> bolumler = konu.metin().isEmpty()
+                ? List.of()
+                : sure.run(() -> indeks.search(sorgu, konu.kategori()));
         if (bolumler.isEmpty()) {
             ozet.sonuc = AiCallOutcome.NO_SOURCE;
             throw new InvalidRequestException("Bu konu bilgi notlarında yok; koç yalnız notlardaki konularda öneri "

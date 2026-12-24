@@ -21,15 +21,17 @@ public class AiCallRepositoryImpl implements AiCallRepository {
     }
 
     @Override
-    public long countUsed(Long userId, Instant from, Instant to) {
+    public long countUsed(Long userId, Instant from, Instant to, Instant pendingAfter) {
         return entityManager
                 .createQuery("SELECT COUNT(c) FROM AiCall c WHERE c.user.id = :userId "
                         + "AND c.createdAt >= :from AND c.createdAt < :to "
-                        + "AND c.outcome IN (com.roommates.coach.AiCallOutcome.PENDING, "
-                        + "com.roommates.coach.AiCallOutcome.OK)", Long.class)
+                        + "AND (c.outcome = com.roommates.coach.AiCallOutcome.OK "
+                        + "OR (c.outcome = com.roommates.coach.AiCallOutcome.PENDING "
+                        + "AND c.createdAt > :pendingAfter))", Long.class)
                 .setParameter("userId", userId)
                 .setParameter("from", from)
                 .setParameter("to", to)
+                .setParameter("pendingAfter", pendingAfter)
                 .getSingleResult();
     }
 
