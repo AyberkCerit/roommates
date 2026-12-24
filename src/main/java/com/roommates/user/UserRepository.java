@@ -8,6 +8,10 @@ import com.roommates.common.web.PageQuery;
 public interface UserRepository {
     User save(User user);
     Optional<User> findById(Long id);
+
+    /** Satırı transaction sonuna kadar yazma kilidiyle okur. "Say, sonra ekle" yapan işlemin ilk erişimidir. */
+    Optional<User> findByIdForUpdate(Long id);
+
     List<User> findAll();
     User update(User user);
     void delete(User user);

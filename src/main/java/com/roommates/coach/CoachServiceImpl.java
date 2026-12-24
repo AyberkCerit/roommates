@@ -1,0 +1,194 @@
+package com.roommates.coach;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import com.roommates.coach.dto.CoachRequest;
+import com.roommates.coach.dto.CoachSuggestionResponse;
+import com.roommates.coach.dto.CoachSuggestionResponse.Source;
+import com.roommates.common.error.ForbiddenOperationException;
+import com.roommates.common.error.InvalidRequestException;
+import com.roommates.common.error.ResourceNotFoundException;
+import com.roommates.interview.InterviewCategory;
+import com.roommates.interview.InterviewSession;
+import com.roommates.interview.InterviewSessionRepository;
+import com.roommates.interview.InterviewStatus;
+import com.roommates.room.RoomAccess;
+import com.roommates.user.User;
+import com.roommates.user.UserRepository;
+
+/**
+ * Bir istek üç kısa transaction'dır: yetki, günlük sınır ve sonucun yazılması. Model bunların arasında, hiçbir
+ * transaction açık değilken çalışır; yoksa cevabını bekleyen her istek bir veritabanı bağlantısı tutardı.
+ */
+@Service
+public class CoachServiceImpl implements CoachService {
+    private static final Logger logYazici = LoggerFactory.getLogger(CoachServiceImpl.class);
+    private static final int EN_COK_DENEME = 2;
+    private static final String UYARI = "Bu öneriyi yapay zekâ üretti ve hatalı olabilir; sormadan önce kaynak "
+            + "notlardan doğrulayın.";
+
+    private final InterviewSessionRepository mulakatDeposu;
+    private final UserRepository kullaniciDeposu;
+    private final AiCallRepository cagriDeposu;
+    private final RoomAccess odaErisimi;
+    private final KnowledgeIndex indeks;
+    private final CoachModel model;
+    private final Clock saat;
+    private final TransactionTemplate okumaIslemi;
+    private final TransactionTemplate yazmaIslemi;
+    private final int gunlukSinir;
+    private final Duration sureSiniri;
+
+    public CoachServiceImpl(InterviewSessionRepository mulakatDeposu,
+                            UserRepository kullaniciDeposu,
+                            AiCallRepository cagriDeposu,
+                            RoomAccess odaErisimi,
+                            KnowledgeIndex indeks,
+                            CoachModel model,
+                            Clock saat,
+                            PlatformTransactionManager islemYoneticisi,
+                            @Value("${roommates.coach.daily-limit}") int gunlukSinir,
+                            @Value("${roommates.coach.time-limit}") Duration sureSiniri) {
+        this.mulakatDeposu = mulakatDeposu;
+        this.kullaniciDeposu = kullaniciDeposu;
+        this.cagriDeposu = cagriDeposu;
+        this.odaErisimi = odaErisimi;
+        this.indeks = indeks;
+        this.model = model;
+        this.saat = saat;
+        this.okumaIslemi = new TransactionTemplate(islemYoneticisi);
+        this.okumaIslemi.setReadOnly(true);
+        this.yazmaIslemi = new TransactionTemplate(islemYoneticisi);
+        this.gunlukSinir = gunlukSinir;
+        this.sureSiniri = sureSiniri;
+    }
+
+    @Override
+    public CoachSuggestionResponse suggest(Long interviewId, CoachRequest request, Long userId) {
+        Konu konu = okumaIslemi.execute(durum -> mulakatciIcinOku(interviewId, userId));
+        Long cagriId = yazmaIslemi.execute(durum -> hakKullan(userId));
+
+        CagriOzeti ozet = new CagriOzeti();
+        try {
+            return oner(konu, request, ozet);
+        } finally {
+            // Beklenmeyen hatada da yazılır; PENDING kalan satır günün sonuna kadar haktan düşerdi.
+            yazmaIslemi.executeWithoutResult(durum -> cagriDeposu.finish(cagriId, ozet.sonuc, ozet.sureMs,
+                    ozet.istemTokeni, ozet.cevapTokeni));
+        }
+    }
+
+    private Konu mulakatciIcinOku(Long mulakatId, Long userId) {
+        InterviewSession mulakat = mulakatDeposu.findById(mulakatId)
+                .orElseThrow(() -> new ResourceNotFoundException("Mülakat oturumu", mulakatId));
+        odaErisimi.requireMember(mulakat.getRoom().getId(), userId);
+        if (!userId.equals(mulakat.currentInterviewer().getId())) {
+            throw new ForbiddenOperationException("Koçtan yalnız oturumun mülakatçısı öneri isteyebilir");
+        }
+        if (mulakat.getStatus() == InterviewStatus.COMPLETED) {
+            throw new ForbiddenOperationException("Tamamlanmış mülakat için öneri istenemez");
+        }
+        return new Konu(UserText.clean(mulakat.getTopic()), mulakat.getCategory());
+    }
+
+    /** Kilit ilk sorgudur: eşzamanlı istekler burada sıraya girer ve her biri öncekinin satırını sayar. */
+    private Long hakKullan(Long userId) {
+        User kullanici = kullaniciDeposu.findByIdForUpdate(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Kullanıcı", userId));
+        Instant simdi = Instant.now(saat);
+        Instant gunBasi = simdi.truncatedTo(ChronoUnit.DAYS);
+        if (cagriDeposu.countUsed(userId, gunBasi, gunBasi.plus(1, ChronoUnit.DAYS)) >= gunlukSinir) {
+            throw new DailyLimitExceededException(gunlukSinir);
+        }
+        return cagriDeposu.save(new AiCall(kullanici, simdi)).getId();
+    }
+
+    private CoachSuggestionResponse oner(Konu konu, CoachRequest istek, CagriOzeti ozet) {
+        TimeBudget sure = new TimeBudget(sureSiniri);
+        String odak = UserText.clean(istek.focus());
+        String sorgu = (konu.metin() + " " + odak).strip();
+
+        List<KnowledgeSection> bolumler = sure.run(() -> indeks.search(sorgu, konu.kategori()));
+        if (bolumler.isEmpty()) {
+            ozet.sonuc = AiCallOutcome.NO_SOURCE;
+            throw new InvalidRequestException("Bu konu bilgi notlarında yok; koç yalnız notlardaki konularda öneri "
+                    + "verir");
+        }
+
+        CoachPrompt istem = new CoachPrompt(konu.metin(), konu.kategori(), istek.level(), odak, bolumler);
+        for (int deneme = 1; deneme <= EN_COK_DENEME && !sure.isSpent(); deneme++) {
+            CoachModelResult cevap = modeleSor(istem, sure, ozet);
+            if (cevap.isUsable(bolumler.size())) {
+                ozet.sonuc = AiCallOutcome.OK;
+                return cevabaCevir(cevap, bolumler);
+            }
+        }
+        throw new CoachUnavailableException();
+    }
+
+    /** Tek deneme. Süresini ve token'larını toplama ekler ve içeriksiz tek satırla günlüğe yazar (YZ-09). */
+    private CoachModelResult modeleSor(CoachPrompt istem, TimeBudget sure, CagriOzeti ozet) {
+        long baslangic = System.nanoTime();
+        CoachModelResult cevap = null;
+        try {
+            cevap = sure.run(() -> model.generate(istem));
+            return cevap;
+        } finally {
+            long sureMs = Duration.ofNanos(System.nanoTime() - baslangic).toMillis();
+            Integer istemTokeni = cevap == null ? null : cevap.promptTokens();
+            Integer cevapTokeni = cevap == null ? null : cevap.completionTokens();
+            ozet.ekle(sureMs, istemTokeni, cevapTokeni);
+            boolean kullanilir = cevap != null && cevap.isUsable(istem.sections().size());
+            logYazici.info("Dil modeli çağrısı: sonuç={}, süre={} ms, istem={} token, cevap={} token",
+                    kullanilir ? AiCallOutcome.OK : AiCallOutcome.FAILED, sureMs, istemTokeni, cevapTokeni);
+        }
+    }
+
+    /** Kaynağın adını model yazmaz; numarasını verdiği bölümün başlığı gösterilir (D13). */
+    private static CoachSuggestionResponse cevabaCevir(CoachModelResult cevap, List<KnowledgeSection> bolumler) {
+        List<Source> kaynaklar = cevap.sourceNumbers().stream()
+                .map(no -> bolumler.get(no - 1))
+                .map(bolum -> new Source(bolum.docId(), bolum.docTitle(), bolum.section()))
+                .distinct()
+                .toList();
+        return new CoachSuggestionResponse(cevap.question(), cevap.expectedPoints(), cevap.followUp(), kaynaklar,
+                UYARI);
+    }
+
+    /** Mülakattan modele gereken kadarı; varlık transaction dışına çıkmaz. */
+    private record Konu(String metin, InterviewCategory kategori) {
+    }
+
+    /** Satıra yazılacak sonuç; süre ve token'lar bütün denemelerin toplamıdır. */
+    private static final class CagriOzeti {
+        private AiCallOutcome sonuc = AiCallOutcome.FAILED;
+        private long sureMs;
+        private Integer istemTokeni;
+        private Integer cevapTokeni;
+
+        private void ekle(long denemeMs, Integer istem, Integer cevap) {
+            sureMs += denemeMs;
+            istemTokeni = topla(istemTokeni, istem);
+            cevapTokeni = topla(cevapTokeni, cevap);
+        }
+
+        // Bilinmeyen sayı 0 sayılmaz: hiçbiri bilinmiyorsa toplam da bilinmez.
+        private static Integer topla(Integer toplam, Integer yeni) {
+            if (toplam == null || yeni == null) {
+                return toplam == null ? yeni : toplam;
+            }
+            return toplam + yeni;
+        }
+    }
+}

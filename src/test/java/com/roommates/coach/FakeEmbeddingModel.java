@@ -14,7 +14,8 @@ import org.springframework.ai.embedding.EmbeddingResponse;
 
 /** Metinde hangi anahtar kelimelerin geçtiğini vektöre çevirir; Ollama gerekmez. */
 class FakeEmbeddingModel implements EmbeddingModel {
-    private static final List<String> KELIMELER = List.of("hashmap", "ekip", "anlaşmazlık", "transaction", "yemek");
+    private static final List<String> KELIMELER = List.of("hashmap", "ekip", "anlaşmazlık", "transaction", "yemek",
+            "sualtı");
 
     private final AtomicInteger parcaSayaci = new AtomicInteger();
     private volatile boolean kapali;

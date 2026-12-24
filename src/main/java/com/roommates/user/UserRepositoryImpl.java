@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 
 import org.springframework.stereotype.Repository;
 
@@ -26,6 +27,12 @@ public class UserRepositoryImpl implements UserRepository {
     @Override
     public Optional<User> findById(Long id) {
         User kullanici = entityManager.find(User.class, id);
+        return Optional.ofNullable(kullanici);
+    }
+
+    @Override
+    public Optional<User> findByIdForUpdate(Long id) {
+        User kullanici = entityManager.find(User.class, id, LockModeType.PESSIMISTIC_WRITE);
         return Optional.ofNullable(kullanici);
     }
 

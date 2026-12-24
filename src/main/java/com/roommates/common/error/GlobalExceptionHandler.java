@@ -13,6 +13,7 @@ import org.apache.tomcat.util.http.InvalidParameterException;
 import org.hibernate.exception.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
@@ -40,6 +41,9 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+
+import com.roommates.coach.CoachUnavailableException;
+import com.roommates.coach.DailyLimitExceededException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
@@ -79,6 +83,21 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ResponseEntity<ErrorResponse> yasakIslemHatasiniYakala(ForbiddenOperationException hata,
                                                                   HttpServletRequest istek) {
         return cevapOlustur(HttpStatus.FORBIDDEN, hata.getMessage(), istek);
+    }
+
+    @ExceptionHandler(DailyLimitExceededException.class)
+    public ResponseEntity<ErrorResponse> sinirHatasiniYakala(DailyLimitExceededException hata,
+                                                             HttpServletRequest istek) {
+        return cevapOlustur(HttpStatus.TOO_MANY_REQUESTS, hata.getMessage(), istek);
+    }
+
+    // Nedenin mesajı model sunucusunun cevabını taşıyabilir; günlüğe yalnız sınıf adı yazılır.
+    @ExceptionHandler(CoachUnavailableException.class)
+    public ResponseEntity<ErrorResponse> kocHatasiniYakala(CoachUnavailableException hata,
+                                                           HttpServletRequest istek) {
+        logYazici.warn("Dil modeli kullanılamadı: " + istek.getMethod() + " " + istek.getRequestURI() + " "
+                + NestedExceptionUtils.getMostSpecificCause(hata).getClass().getSimpleName());
+        return cevapOlustur(HttpStatus.SERVICE_UNAVAILABLE, hata.getMessage(), istek);
     }
 
     // Sorgu dizesi controller parametreleri okunurken çözülür. Hatanın metni gönderilen değeri taşır; gövdeye

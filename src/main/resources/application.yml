@@ -29,6 +29,10 @@ spring:
         think: false
         temperature: 0.3
         keep-alive: 30m
+        # Dört uzun not bölümü, en uzun kullanıcı metni ve cevap birlikte sığmalı: Ollama sığmayan istemin başını,
+        # yani sistem talimatını hata vermeden atar. Isıtma da bu bağlam boyunu kullanır.
+        num-ctx: 6144
+        num-predict: 800
       embedding:
         model: bge-m3
       init:
@@ -80,6 +84,10 @@ roommates:
     similarity-threshold: 0.5
     # Açılışta arka planda indeks hazırlanır ve sohbet modeli yüklenir.
     warm-up: true
+    # Bir kullanıcının bir UTC gününde alabileceği öneri.
+    daily-limit: 20
+    # Not araması ve iki model denemesinin toplam süresi.
+    time-limit: 60s
   seed:
     admin-password: ${SEED_ADMIN_PASSWORD:Admin.2026!}
     ayse-password: ${SEED_AYSE_PASSWORD:Ayse.2026!}
