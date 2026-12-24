@@ -48,7 +48,7 @@ Vizedeki CRUD API'sini Bologna'nın (YZMSEC319) dokuz öğrenme çıktısını k
 | D11 | Dil modeli yerelde, **Ollama** ile. Sohbet `qwen3.5:4b`, embedding `bge-m3`; F11'deki ölçüm sonucuna göre değişebilir. | Kişisel veri dışarı çıkmaz, maliyet yok, internetsiz sunulabilir. 6 GB ekran kartına sığıyor (3,3 + 1,2 GB). | Bulut API |
 | D12 | Vektör deposu `SimpleVectorStore`, dosyaya kaydedilir. | Yaklaşık 100 parça için yeterli. Spring belgeleri üretim için önermiyor; sınır final raporuna yazılır. | İkinci veritabanı (pgvector) |
 | D13 | Koçun kaynak listesini model yazmaz. Model yalnız verilen parçaların numarasını döner, sunucu denetleyip başlığa çevirir. | Uydurma kaynak imkânsızlaşır. | Kaynağı serbest metin istemek |
-| D14 | Koç önerisini yalnız o turun mülakatçısı görür. | Öneri beklenen cevabı içeriyor; aday görürse mülakat anlamsızlaşır. | Odadaki herkese açmak |
+| D14 | Koç önerisini yalnız o turun mülakatçısı görür. | Öneri beklenen cevabı içeriyor; aday görürse mülakat anlamsızlaşır. Kural o oturumu korur: aday aynı konuyla, rolleri değişik ikinci bir oturum açıp benzer bir öneri alabilir. Bu bilinen bir sınırdır; notlar depoda açık olduğu ve konu başka sözcüklerle yazılabildiği için ek denetim bir şey kazandırmaz. | Odadaki herkese açmak |
 | D15 | Hesap silinince sahibi olunan odalar silinir (SRS A2). SRS A7–A9'daki taslak değerler aynen geçerli. | SRS'nin varsayımı; devretme yeni bir akış ister. | Moderatöre devretmek |
 
 ## 4. Mimari
