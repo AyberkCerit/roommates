@@ -212,8 +212,14 @@ public class UserServiceImpl implements UserService {
             return;
         }
 
-        String sifreliParola = parolaSifreleyici.encode(parola);
+        // Hesap yeniden adlandırılmış ya da adresiyle başka biri kaydolmuş olabilir; açılış bunun için durmaz.
         String eposta = kullaniciAdi + "@roommates.local";
+        if (kullaniciDeposu.findByEmail(eposta).isPresent()) {
+            logYazici.warn("Örnek kullanıcı atlandı, e-postası başka bir hesapta: " + kullaniciAdi);
+            return;
+        }
+
+        String sifreliParola = parolaSifreleyici.encode(parola);
         Instant simdi = Instant.now(saat);
 
         User yeniKullanici = new User(kullaniciAdi, sifreliParola, eposta, gorunenAd, aktifMi, simdi);
