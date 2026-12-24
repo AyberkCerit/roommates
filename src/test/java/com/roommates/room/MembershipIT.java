@@ -78,7 +78,7 @@ class MembershipIT extends AbstractIT {
         etkinligiEskit(oda);
         MvcTestResult ikinci = katil(disaridan, oda);
         assertThat(ikinci).hasStatus(HttpStatus.OK);
-        assertThat((String) oku(ikinci, "$.joinedAt")).startsWith(katilma.substring(0, 23));
+        assertThat((String) oku(ikinci, "$.joinedAt")).isEqualTo(katilma);
         assertThat((String) oku(ikinci, "$.role")).isEqualTo("MEMBER");
         assertThat(uyeSayisi(oda)).isEqualTo(4);
         assertThat(sonEtkinlik(oda)).isEqualTo(ESKI);
