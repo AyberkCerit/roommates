@@ -1,11 +1,11 @@
 package com.roommates.interview;
 
 import java.net.URI;
-import java.util.List;
 
 import jakarta.validation.Valid;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -19,12 +19,16 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import com.roommates.common.error.ErrorResponse;
+import com.roommates.common.security.CurrentUser;
+import com.roommates.common.web.PageQuery;
+import com.roommates.common.web.PageResponse;
 import com.roommates.interview.dto.InterviewSessionCreateRequest;
 import com.roommates.interview.dto.InterviewSessionPatchRequest;
 import com.roommates.interview.dto.InterviewSessionResponse;
 import com.roommates.interview.dto.InterviewSessionUpdateRequest;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -41,20 +45,34 @@ public class InterviewSessionController {
     }
 
     @GetMapping
-    @Operation(summary = "Mülakat oturumlarını listele (status ile filtrelenebilir)")
-    @ApiResponse(responseCode = "200", description = "Liste döndü")
-    @ApiResponse(responseCode = "400", description = "Geçersiz filtre değeri",
+    @Operation(summary = "Üyesi olunan odalardaki mülakat oturumlarını sayfalı listele (roomId ve status filtresi)")
+    @ApiResponse(responseCode = "200", description = "Sayfa döndü")
+    @ApiResponse(responseCode = "400", description = "Geçersiz filtre, sayfa veya sıralama değeri",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "404", description = "Filtredeki oda yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "401", description = "Giriş yapılmamış",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    public List<InterviewSessionResponse> mulakatlariListele(@RequestParam(required = false) InterviewStatus status) {
-        return mulakatServisi.findAll(status);
+    public PageResponse<InterviewSessionResponse> mulakatlariListele(
+            @Parameter(description = "Verilmezse üyesi olunan bütün odalar")
+            @RequestParam(required = false) Long roomId,
+            @RequestParam(required = false) InterviewStatus status,
+            @Parameter(description = "Sayfa numarası, 0'dan başlar")
+            @RequestParam(defaultValue = PageQuery.DEFAULT_PAGE) int page,
+            @Parameter(description = "Sayfadaki kayıt sayısı, 1-100")
+            @RequestParam(defaultValue = PageQuery.DEFAULT_SIZE) int size,
+            @Parameter(description = "alan,asc|desc; alanlar: scheduledAt, id. "
+                    + "Verilmezse scheduledAt,desc")
+            @RequestParam(required = false) String sort,
+            Authentication girisYapan) {
+        return mulakatServisi.findAll(roomId, status, CurrentUser.id(girisYapan),
+                new PageQuery(page, size, sort));
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Mülakat oturumunu numarasıyla getir")
+    @Operation(summary = "Mülakat oturumunu numarasıyla getir (yalnız oda üyeleri)")
     @ApiResponse(responseCode = "200", description = "Oturum bulundu")
     @ApiResponse(responseCode = "404", description = "Oturum yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
@@ -62,23 +80,25 @@ public class InterviewSessionController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    public InterviewSessionResponse mulakatGetir(@PathVariable Long id) {
-        return mulakatServisi.findById(id);
+    public InterviewSessionResponse mulakatGetir(@PathVariable Long id, Authentication girisYapan) {
+        return mulakatServisi.findById(id, CurrentUser.id(girisYapan));
     }
 
     @PostMapping
-    @Operation(summary = "Yeni mülakat oturumu aç (soru kategoriye göre sunucuda seçilir)")
+    @Operation(summary = "Yeni mülakat oturumu aç (her oda üyesi; soru kategoriye göre sunucuda seçilir)")
     @ApiResponse(responseCode = "201", description = "Oturum oluşturuldu")
-    @ApiResponse(responseCode = "400", description = "Geçersiz istek, oda mülakat odası değil veya mülakatçı ile aday aynı",
+    @ApiResponse(responseCode = "400", description = "Geçersiz istek, oda mülakat odası değil, mülakatçı ile aday "
+            + "aynı veya biri odanın üyesi değil",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    @ApiResponse(responseCode = "404", description = "Oda veya kullanıcı yok",
+    @ApiResponse(responseCode = "404", description = "Oda yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "401", description = "Giriş yapılmamış",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    public ResponseEntity<InterviewSessionResponse> mulakatEkle(@Valid @RequestBody InterviewSessionCreateRequest istek) {
-        InterviewSessionResponse yeniMulakat = mulakatServisi.create(istek);
+    public ResponseEntity<InterviewSessionResponse> mulakatEkle(@Valid @RequestBody InterviewSessionCreateRequest istek,
+                                                                Authentication girisYapan) {
+        InterviewSessionResponse yeniMulakat = mulakatServisi.create(istek, CurrentUser.id(girisYapan));
 
         URI adres = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}")
@@ -89,39 +109,44 @@ public class InterviewSessionController {
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Mülakat oturumunu tamamen güncelle")
+    @Operation(summary = "Mülakat oturumunu tamamen güncelle (yalnız oturumun iki katılımcısı; oda değişmez)")
     @ApiResponse(responseCode = "200", description = "Güncellendi")
-    @ApiResponse(responseCode = "400", description = "Geçersiz istek",
+    @ApiResponse(responseCode = "400", description = "Geçersiz istek, başka bir roomId veya odanın üyesi olmayan "
+            + "yeni katılımcı",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    @ApiResponse(responseCode = "404", description = "Oturum, oda veya kullanıcı yok",
+    @ApiResponse(responseCode = "404", description = "Oturum yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "401", description = "Giriş yapılmamış",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public InterviewSessionResponse mulakatGuncelle(@PathVariable Long id,
-                                                    @Valid @RequestBody InterviewSessionUpdateRequest istek) {
-        return mulakatServisi.update(id, istek);
+                                                    @Valid @RequestBody InterviewSessionUpdateRequest istek,
+                                                    Authentication girisYapan) {
+        return mulakatServisi.update(id, istek, CurrentUser.id(girisYapan));
     }
 
     @PatchMapping("/{id}")
-    @Operation(summary = "Mülakat oturumunu kısmen güncelle (ör. sadece durumunu değiştir)")
+    @Operation(summary = "Mülakat oturumunu kısmen güncelle (yalnız oturumun iki katılımcısı; ör. sadece durumunu "
+            + "değiştir, oda değişmez)")
     @ApiResponse(responseCode = "200", description = "Güncellendi")
-    @ApiResponse(responseCode = "400", description = "Geçersiz istek veya gövdede id var",
+    @ApiResponse(responseCode = "400", description = "Geçersiz istek, başka bir roomId, odanın üyesi olmayan yeni "
+            + "katılımcı veya gövdede id var",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    @ApiResponse(responseCode = "404", description = "Oturum, oda veya kullanıcı yok",
+    @ApiResponse(responseCode = "404", description = "Oturum yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "401", description = "Giriş yapılmamış",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public InterviewSessionResponse mulakatKismenGuncelle(@PathVariable Long id,
-                                                          @Valid @RequestBody InterviewSessionPatchRequest istek) {
-        return mulakatServisi.patch(id, istek);
+                                                          @Valid @RequestBody InterviewSessionPatchRequest istek,
+                                                          Authentication girisYapan) {
+        return mulakatServisi.patch(id, istek, CurrentUser.id(girisYapan));
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Mülakat oturumunu sil")
+    @Operation(summary = "Mülakat oturumunu sil (yalnız oturumun iki katılımcısı)")
     @ApiResponse(responseCode = "204", description = "Silindi")
     @ApiResponse(responseCode = "404", description = "Oturum yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
@@ -129,8 +154,8 @@ public class InterviewSessionController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    public ResponseEntity<Void> mulakatSil(@PathVariable Long id) {
-        mulakatServisi.delete(id);
+    public ResponseEntity<Void> mulakatSil(@PathVariable Long id, Authentication girisYapan) {
+        mulakatServisi.delete(id, CurrentUser.id(girisYapan));
         return ResponseEntity.noContent().build();
     }
 }

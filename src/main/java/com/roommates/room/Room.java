@@ -121,8 +121,8 @@ public class Room {
 
     /**
      * Odada etkinlik oldu (ODA-08). Ayarların güncellenmesi etkinlik sayılmaz.
-     * Çağıran, transaction'ın ilk veritabanı erişiminde odayı {@link RoomAccess#lockRoom} ile
-     * kilitlemiş olmalıdır; yoksa odaya satır ekleyen eşzamanlı isteklerle deadlock oluşur.
+     * Çağıran, odayı {@link RoomAccess#lockRoom} kuralına uyarak kilitlemiş olmalıdır; yoksa odaya satır
+     * ekleyen eşzamanlı isteklerle deadlock oluşur.
      */
     public void touch(Instant now) {
         this.lastActivityAt = now;

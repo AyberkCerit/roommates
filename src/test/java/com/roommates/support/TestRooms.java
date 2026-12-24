@@ -58,4 +58,24 @@ public class TestRooms {
                 kullaniciDeposu.findById(kisi.id()).orElseThrow(),
                 rol, Instant.now(saat))));
     }
+
+    public void changeRole(Long roomId, TestUser kisi, RoomRole rol) {
+        islem.executeWithoutResult(durum -> uyeligiBul(roomId, kisi).setRole(rol));
+    }
+
+    public void removeMember(Long roomId, TestUser kisi) {
+        islem.executeWithoutResult(durum -> uyelikDeposu.delete(uyeligiBul(roomId, kisi)));
+    }
+
+    public Instant lastActivity(Long roomId) {
+        return islem.execute(durum -> odaDeposu.findById(roomId).orElseThrow().getLastActivityAt());
+    }
+
+    public void setLastActivity(Long roomId, Instant an) {
+        islem.executeWithoutResult(durum -> odaDeposu.findByIdForUpdate(roomId).orElseThrow().touch(an));
+    }
+
+    private RoomMembership uyeligiBul(Long roomId, TestUser kisi) {
+        return uyelikDeposu.findByRoomIdAndUserId(roomId, kisi.id()).orElseThrow();
+    }
 }

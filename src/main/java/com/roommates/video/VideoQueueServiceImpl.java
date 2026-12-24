@@ -12,36 +12,35 @@ import org.springframework.transaction.annotation.Transactional;
 import com.roommates.common.error.InvalidRequestException;
 import com.roommates.common.error.ResourceNotFoundException;
 import com.roommates.room.Room;
-import com.roommates.room.RoomRepository;
+import com.roommates.room.RoomAccess;
+import com.roommates.room.RoomMembership;
 import com.roommates.room.RoomType;
-import com.roommates.user.User;
-import com.roommates.user.UserRepository;
 import com.roommates.video.dto.VideoCreateRequest;
 import com.roommates.video.dto.VideoPatchRequest;
 import com.roommates.video.dto.VideoResponse;
 import com.roommates.video.dto.VideoUpdateRequest;
 
+/** Kuyruğu değiştiren her işlem önce odayı kilitler; yetki, video sayısı ve sıralar kilitten sonra okunur. */
 @Service
 public class VideoQueueServiceImpl implements VideoQueueService {
+    private static final int EN_FAZLA_VIDEO = 200;
+
     private final VideoQueueItemRepository videoDeposu;
-    private final RoomRepository odaDeposu;
-    private final UserRepository kullaniciDeposu;
+    private final RoomAccess odaErisimi;
     private final Clock saat;
 
     public VideoQueueServiceImpl(VideoQueueItemRepository videoDeposu,
-                                 RoomRepository odaDeposu,
-                                 UserRepository kullaniciDeposu,
+                                 RoomAccess odaErisimi,
                                  Clock saat) {
         this.videoDeposu = videoDeposu;
-        this.odaDeposu = odaDeposu;
-        this.kullaniciDeposu = kullaniciDeposu;
+        this.odaErisimi = odaErisimi;
         this.saat = saat;
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<VideoResponse> findAll(Long roomId) {
-        odayiBul(roomId);
+    public List<VideoResponse> findAll(Long roomId, Long userId) {
+        odaErisimi.requireMember(roomId, userId);
 
         List<VideoResponse> cevaplar = new ArrayList<>();
         for (VideoQueueItem video : videoDeposu.findByRoomId(roomId)) {
@@ -52,50 +51,59 @@ public class VideoQueueServiceImpl implements VideoQueueService {
 
     @Override
     @Transactional(readOnly = true)
-    public VideoResponse findById(Long roomId, Long videoId) {
-        odayiBul(roomId);
+    public VideoResponse findById(Long roomId, Long videoId, Long userId) {
+        odaErisimi.requireMember(roomId, userId);
         return VideoResponse.from(videoyuBul(roomId, videoId));
     }
 
     @Override
     @Transactional
     public VideoResponse create(Long roomId, VideoCreateRequest istek, Long userId) {
-        Room oda = odayiBul(roomId);
-        if (oda.getType() != RoomType.WATCH) {
-            throw new InvalidRequestException("Video yalnız izleme odasına eklenebilir");
-        }
-
-        Optional<User> bulunan = kullaniciDeposu.findById(userId);
-        if (bulunan.isEmpty()) {
-            throw new InvalidRequestException("Giriş yapan kullanıcı bulunamadı");
-        }
-        User ekleyen = bulunan.get();
+        Room oda = odaErisimi.lockRoom(roomId);
+        RoomMembership uyelik = odaErisimi.requireMember(roomId, userId);
 
         int videoSayisi = videoDeposu.countByRoomId(roomId);
-        int sira = videoSayisi + 1;
+        int kuyrugunSonu = videoSayisi + 1;
+        int sira = kuyrugunSonu;
         if (istek.position() != null) {
             sira = istek.position();
         }
-        if (sira < 1 || sira > videoSayisi + 1) {
-            throw new InvalidRequestException("Geçersiz sıra: 1 ile " + (videoSayisi + 1) + " arasında olmalı");
+        // Araya eklemek diğer videoların sırasını değiştirir.
+        if (sira != kuyrugunSonu) {
+            odaErisimi.requireModerator(roomId, userId);
+        }
+
+        if (oda.getType() != RoomType.WATCH) {
+            throw new InvalidRequestException("Video yalnız izleme odasına eklenebilir");
+        }
+        if (videoSayisi >= EN_FAZLA_VIDEO) {
+            throw new InvalidRequestException("Kuyrukta en çok " + EN_FAZLA_VIDEO + " video olabilir");
+        }
+        if (sira < 1 || sira > kuyrugunSonu) {
+            throw new InvalidRequestException("Geçersiz sıra: 1 ile " + kuyrugunSonu + " arasında olmalı");
         }
 
         videoDeposu.shiftPositions(roomId, sira, videoSayisi, 1);
 
+        Instant simdi = Instant.now(saat);
         VideoQueueItem yeniVideo = new VideoQueueItem(istek.youtubeVideoId(), istek.title(), sira,
-                oda, ekleyen, Instant.now(saat));
+                oda, uyelik.getUser(), simdi);
         videoDeposu.save(yeniVideo);
+        oda.touch(simdi);
 
         return VideoResponse.from(yeniVideo);
     }
 
     @Override
     @Transactional
-    public VideoResponse update(Long roomId, Long videoId, VideoUpdateRequest istek) {
-        odayiBul(roomId);
-        VideoQueueItem video = videoyuBul(roomId, videoId);
+    public VideoResponse update(Long roomId, Long videoId, VideoUpdateRequest istek, Long userId) {
+        Room oda = odaErisimi.lockRoom(roomId);
+        VideoQueueItem video = degistirilecekVideoyuBul(roomId, videoId, userId);
 
-        siraDegistir(video, istek.position());
+        if (!istek.position().equals(video.getPosition())) {
+            odaErisimi.requireModerator(roomId, userId);
+            tasi(oda, video, istek.position());
+        }
         video.setYoutubeVideoId(istek.youtubeVideoId());
         video.setTitle(istek.title());
 
@@ -105,16 +113,20 @@ public class VideoQueueServiceImpl implements VideoQueueService {
 
     @Override
     @Transactional
-    public VideoResponse patch(Long roomId, Long videoId, VideoPatchRequest istek) {
-        odayiBul(roomId);
-        VideoQueueItem video = videoyuBul(roomId, videoId);
+    public VideoResponse patch(Long roomId, Long videoId, VideoPatchRequest istek, Long userId) {
+        Room oda = odaErisimi.lockRoom(roomId);
+        VideoQueueItem video = degistirilecekVideoyuBul(roomId, videoId, userId);
+        boolean siraDegisiyor = istek.position() != null && !istek.position().equals(video.getPosition());
+        if (siraDegisiyor) {
+            odaErisimi.requireModerator(roomId, userId);
+        }
 
         if (istek.id() != null) {
             throw new InvalidRequestException("Birincil anahtar (id) PATCH ile değiştirilemez");
         }
 
-        if (istek.position() != null) {
-            siraDegistir(video, istek.position());
+        if (siraDegisiyor) {
+            tasi(oda, video, istek.position());
         }
         if (istek.youtubeVideoId() != null) {
             video.setYoutubeVideoId(istek.youtubeVideoId());
@@ -129,9 +141,9 @@ public class VideoQueueServiceImpl implements VideoQueueService {
 
     @Override
     @Transactional
-    public void delete(Long roomId, Long videoId) {
-        odayiBul(roomId);
-        VideoQueueItem video = videoyuBul(roomId, videoId);
+    public void delete(Long roomId, Long videoId, Long userId) {
+        odaErisimi.lockRoom(roomId);
+        VideoQueueItem video = degistirilecekVideoyuBul(roomId, videoId, userId);
 
         int eskiSira = video.getPosition();
         int videoSayisi = videoDeposu.countByRoomId(roomId);
@@ -140,8 +152,8 @@ public class VideoQueueServiceImpl implements VideoQueueService {
         videoDeposu.shiftPositions(roomId, eskiSira + 1, videoSayisi, -1);
     }
 
-    private void siraDegistir(VideoQueueItem video, int yeniSira) {
-        Long roomId = video.getRoom().getId();
+    private void tasi(Room oda, VideoQueueItem video, int yeniSira) {
+        Long roomId = oda.getId();
         int eskiSira = video.getPosition();
         int videoSayisi = videoDeposu.countByRoomId(roomId);
 
@@ -156,14 +168,17 @@ public class VideoQueueServiceImpl implements VideoQueueService {
             videoDeposu.shiftPositions(roomId, eskiSira + 1, yeniSira, -1);
         }
         video.setPosition(yeniSira);
+        oda.touch(Instant.now(saat));
     }
 
-    private Room odayiBul(Long roomId) {
-        Optional<Room> bulunan = odaDeposu.findById(roomId);
-        if (bulunan.isEmpty()) {
-            throw new ResourceNotFoundException("Oda", roomId);
+    /** Videoyu ekleyen üye ile moderatör değiştirir ve siler; sıra için ayrıca moderatör olmak gerekir. */
+    private VideoQueueItem degistirilecekVideoyuBul(Long roomId, Long videoId, Long userId) {
+        odaErisimi.requireMember(roomId, userId);
+        VideoQueueItem video = videoyuBul(roomId, videoId);
+        if (!video.getAddedBy().getId().equals(userId)) {
+            odaErisimi.requireModerator(roomId, userId);
         }
-        return bulunan.get();
+        return video;
     }
 
     private VideoQueueItem videoyuBul(Long roomId, Long videoId) {

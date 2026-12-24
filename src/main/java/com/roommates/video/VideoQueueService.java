@@ -8,15 +8,15 @@ import com.roommates.video.dto.VideoResponse;
 import com.roommates.video.dto.VideoUpdateRequest;
 
 public interface VideoQueueService {
-    List<VideoResponse> findAll(Long roomId);
+    List<VideoResponse> findAll(Long roomId, Long userId);
 
-    VideoResponse findById(Long roomId, Long videoId);
+    VideoResponse findById(Long roomId, Long videoId, Long userId);
 
     VideoResponse create(Long roomId, VideoCreateRequest request, Long userId);
 
-    VideoResponse update(Long roomId, Long videoId, VideoUpdateRequest request);
+    VideoResponse update(Long roomId, Long videoId, VideoUpdateRequest request, Long userId);
 
-    VideoResponse patch(Long roomId, Long videoId, VideoPatchRequest request);
+    VideoResponse patch(Long roomId, Long videoId, VideoPatchRequest request, Long userId);
 
-    void delete(Long roomId, Long videoId);
+    void delete(Long roomId, Long videoId, Long userId);
 }

@@ -13,7 +13,7 @@ import com.roommates.study.StudySessionStatus;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record StudySessionUpdateRequest(
         @NotBlank @Size(max = 100) String title,
-        @NotNull Long roomId,
+        Long roomId,
         @NotNull @Min(1) @Max(180) Integer focusMinutes,
         @NotNull @Min(1) @Max(60) Integer breakMinutes,
         @NotNull @Min(1) @Max(12) Integer rounds,

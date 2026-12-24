@@ -14,13 +14,17 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
 import com.roommates.room.Room;
+import com.roommates.room.RoomAccess;
 import com.roommates.user.User;
 
 @Entity
+// Yalnız değişen sütunlar yazılır; bayat okunmuş bir satır başka bir isteğin değişikliğini geri almaz.
+@DynamicUpdate
 @Table(name = "interview_sessions")
 public class InterviewSession {
     @Id
@@ -117,12 +121,9 @@ public class InterviewSession {
         this.scheduledAt = scheduledAt;
     }
 
+    /** Oturum açıldığı odada kalır; oda kilidinin kuralı buna dayanır ({@link RoomAccess#lockRoom}). */
     public Room getRoom() {
         return room;
-    }
-
-    public void setRoom(Room room) {
-        this.room = room;
     }
 
     public User getInterviewer() {
@@ -139,5 +140,10 @@ public class InterviewSession {
 
     public void setCandidate(User candidate) {
         this.candidate = candidate;
+    }
+
+    /** O anda soruyu soran katılımcı. */
+    public User currentInterviewer() {
+        return interviewer;
     }
 }

@@ -1,95 +1,119 @@
 package com.roommates.interview;
 
-import java.util.ArrayList;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.roommates.common.error.ForbiddenOperationException;
 import com.roommates.common.error.InvalidRequestException;
 import com.roommates.common.error.ResourceNotFoundException;
+import com.roommates.common.web.PageQuery;
+import com.roommates.common.web.PageResponse;
+import com.roommates.common.web.SortParser;
 import com.roommates.interview.dto.InterviewSessionCreateRequest;
 import com.roommates.interview.dto.InterviewSessionPatchRequest;
 import com.roommates.interview.dto.InterviewSessionResponse;
 import com.roommates.interview.dto.InterviewSessionUpdateRequest;
 import com.roommates.room.Room;
-import com.roommates.room.RoomRepository;
+import com.roommates.room.RoomAccess;
+import com.roommates.room.RoomMembership;
+import com.roommates.room.RoomMembershipRepository;
 import com.roommates.room.RoomType;
 import com.roommates.user.User;
-import com.roommates.user.UserRepository;
 
+/** Oturum yazan her işlem önce odayı kilitler; üyelikler ve oturum kilitten sonra okunur. */
 @Service
 public class InterviewSessionServiceImpl implements InterviewSessionService {
+    private static final Map<String, String> SIRALAMA_ALANLARI = Map.of(
+            "scheduledAt", "i.scheduledAt",
+            "id", "i.id");
+
     private final InterviewSessionRepository mulakatDeposu;
-    private final RoomRepository odaDeposu;
-    private final UserRepository kullaniciDeposu;
+    private final RoomMembershipRepository uyelikDeposu;
+    private final RoomAccess odaErisimi;
+    private final Clock saat;
     private final QuestionProvider teknikSoruSaglayici;
     private final QuestionProvider davranissalSoruSaglayici;
 
     public InterviewSessionServiceImpl(InterviewSessionRepository mulakatDeposu,
-                                       RoomRepository odaDeposu,
-                                       UserRepository kullaniciDeposu,
+                                       RoomMembershipRepository uyelikDeposu,
+                                       RoomAccess odaErisimi,
+                                       Clock saat,
                                        QuestionProvider technicalQuestionProvider,
                                        @Qualifier("behavioral") @Lazy QuestionProvider behavioralQuestionProvider) {
         this.mulakatDeposu = mulakatDeposu;
-        this.odaDeposu = odaDeposu;
-        this.kullaniciDeposu = kullaniciDeposu;
+        this.uyelikDeposu = uyelikDeposu;
+        this.odaErisimi = odaErisimi;
+        this.saat = saat;
         this.teknikSoruSaglayici = technicalQuestionProvider;
         this.davranissalSoruSaglayici = behavioralQuestionProvider;
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<InterviewSessionResponse> findAll(InterviewStatus status) {
-        List<InterviewSessionResponse> cevaplar = new ArrayList<>();
-        for (InterviewSession mulakat : mulakatDeposu.findByStatus(status)) {
-            cevaplar.add(InterviewSessionResponse.from(mulakat));
+    public PageResponse<InterviewSessionResponse> findAll(Long roomId, InterviewStatus durum, Long userId,
+                                                          PageQuery sayfa) {
+        if (roomId != null) {
+            odaErisimi.requireMember(roomId, userId);
         }
-        return cevaplar;
+        String siralama = SortParser.toOrderBy(sayfa.sort(), SIRALAMA_ALANLARI, "scheduledAt,desc");
+
+        List<InterviewSessionResponse> mulakatlar = mulakatDeposu
+                .search(roomId, durum, userId, sayfa, siralama).stream()
+                .map(InterviewSessionResponse::from)
+                .toList();
+        return PageResponse.of(mulakatlar, sayfa, mulakatDeposu.count(roomId, durum, userId));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public InterviewSessionResponse findById(Long id) {
-        return InterviewSessionResponse.from(mulakatiBul(id));
+    public InterviewSessionResponse findById(Long id, Long userId) {
+        InterviewSession mulakat = mulakatiBul(id);
+        odaErisimi.requireMember(mulakat.getRoom().getId(), userId);
+        return InterviewSessionResponse.from(mulakat);
     }
 
     @Override
     @Transactional
-    public InterviewSessionResponse create(InterviewSessionCreateRequest istek) {
-        Room oda = mulakatOdasiniBul(istek.roomId());
-        User mulakatci = kullaniciyiBul(istek.interviewerId());
-        User aday = kullaniciyiBul(istek.candidateId());
-        ayniKisiOlamaz(mulakatci, aday);
+    public InterviewSessionResponse create(InterviewSessionCreateRequest istek, Long userId) {
+        Room oda = odaErisimi.lockRoom(istek.roomId());
+        odaErisimi.requireMember(istek.roomId(), userId);
+        if (oda.getType() != RoomType.INTERVIEW) {
+            throw new InvalidRequestException("Mülakat oturumu yalnız mülakat odasında açılabilir");
+        }
+        ayniKisiOlamaz(istek.interviewerId(), istek.candidateId());
+        User mulakatci = odaUyesiniBul(oda, istek.interviewerId());
+        User aday = odaUyesiniBul(oda, istek.candidateId());
 
         String soru = soruSec(istek.category(), istek.topic());
 
         InterviewSession yeniMulakat = new InterviewSession(istek.topic(), istek.category(), soru,
                 InterviewStatus.SCHEDULED, istek.scheduledAt(), oda, mulakatci, aday);
         mulakatDeposu.save(yeniMulakat);
+        oda.touch(Instant.now(saat));
 
         return InterviewSessionResponse.from(yeniMulakat);
     }
 
     @Override
-    @Transactional
-    public InterviewSessionResponse update(Long id, InterviewSessionUpdateRequest istek) {
-        InterviewSession mulakat = mulakatiBul(id);
-        Room oda = mulakatOdasiniBul(istek.roomId());
-        User mulakatci = kullaniciyiBul(istek.interviewerId());
-        User aday = kullaniciyiBul(istek.candidateId());
-        ayniKisiOlamaz(mulakatci, aday);
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public InterviewSessionResponse update(Long id, InterviewSessionUpdateRequest istek, Long userId) {
+        InterviewSession mulakat = odayiKilitleyipBul(id, userId);
 
-        mulakat.setRoom(oda);
-        mulakat.setInterviewer(mulakatci);
-        mulakat.setCandidate(aday);
+        odaDegistirilemez(mulakat, istek.roomId());
+        katilimcilariDegistir(mulakat, istek.interviewerId(), istek.candidateId());
+        durumuDegistir(mulakat, istek.status());
         mulakat.setTopic(istek.topic());
         mulakat.setCategory(istek.category());
         mulakat.setQuestion(istek.question());
-        mulakat.setStatus(istek.status());
         mulakat.setScheduledAt(istek.scheduledAt());
 
         InterviewSession guncel = mulakatDeposu.update(mulakat);
@@ -97,24 +121,24 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
     }
 
     @Override
-    @Transactional
-    public InterviewSessionResponse patch(Long id, InterviewSessionPatchRequest istek) {
-        InterviewSession mulakat = mulakatiBul(id);
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public InterviewSessionResponse patch(Long id, InterviewSessionPatchRequest istek, Long userId) {
+        InterviewSession mulakat = odayiKilitleyipBul(id, userId);
 
         if (istek.id() != null) {
             throw new InvalidRequestException("Birincil anahtar (id) PATCH ile değiştirilemez");
         }
 
-        if (istek.roomId() != null) {
-            mulakat.setRoom(mulakatOdasiniBul(istek.roomId()));
-        }
+        odaDegistirilemez(mulakat, istek.roomId());
+        Long mulakatciId = mulakat.getInterviewer().getId();
         if (istek.interviewerId() != null) {
-            mulakat.setInterviewer(kullaniciyiBul(istek.interviewerId()));
+            mulakatciId = istek.interviewerId();
         }
+        Long adayId = mulakat.getCandidate().getId();
         if (istek.candidateId() != null) {
-            mulakat.setCandidate(kullaniciyiBul(istek.candidateId()));
+            adayId = istek.candidateId();
         }
-        ayniKisiOlamaz(mulakat.getInterviewer(), mulakat.getCandidate());
+        katilimcilariDegistir(mulakat, mulakatciId, adayId);
 
         if (istek.topic() != null) {
             mulakat.setTopic(istek.topic());
@@ -126,7 +150,7 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
             mulakat.setQuestion(istek.question());
         }
         if (istek.status() != null) {
-            mulakat.setStatus(istek.status());
+            durumuDegistir(mulakat, istek.status());
         }
         if (istek.scheduledAt() != null) {
             mulakat.setScheduledAt(istek.scheduledAt());
@@ -137,9 +161,9 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
     }
 
     @Override
-    @Transactional
-    public void delete(Long id) {
-        InterviewSession mulakat = mulakatiBul(id);
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void delete(Long id, Long userId) {
+        InterviewSession mulakat = odayiKilitleyipBul(id, userId);
         mulakatDeposu.delete(mulakat);
     }
 
@@ -150,10 +174,53 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
         return teknikSoruSaglayici.nextQuestion(konu);
     }
 
-    private void ayniKisiOlamaz(User mulakatci, User aday) {
-        if (mulakatci.getId().equals(aday.getId())) {
+    // Yalnız değişen kişinin üyeliği aranır: biri odadan ayrılınca diğeri oturumu yine düzenleyebilir.
+    private void katilimcilariDegistir(InterviewSession mulakat, Long mulakatciId, Long adayId) {
+        ayniKisiOlamaz(mulakatciId, adayId);
+        if (!mulakatciId.equals(mulakat.getInterviewer().getId())) {
+            mulakat.setInterviewer(odaUyesiniBul(mulakat.getRoom(), mulakatciId));
+        }
+        if (!adayId.equals(mulakat.getCandidate().getId())) {
+            mulakat.setCandidate(odaUyesiniBul(mulakat.getRoom(), adayId));
+        }
+    }
+
+    private void durumuDegistir(InterviewSession mulakat, InterviewStatus yeniDurum) {
+        if (mulakat.getStatus() == yeniDurum) {
+            return;
+        }
+        mulakat.setStatus(yeniDurum);
+        mulakat.getRoom().touch(Instant.now(saat));
+    }
+
+    private void odaDegistirilemez(InterviewSession mulakat, Long istenen) {
+        if (istenen != null && !istenen.equals(mulakat.getRoom().getId())) {
+            throw new InvalidRequestException("Oturum başka odaya taşınamaz");
+        }
+    }
+
+    private void ayniKisiOlamaz(Long mulakatciId, Long adayId) {
+        if (mulakatciId.equals(adayId)) {
             throw new InvalidRequestException("Mülakatçı ve aday aynı kişi olamaz");
         }
+    }
+
+    /**
+     * Değiştirilecek oturum; yalnız odanın üyesi olan iki katılımcısına açıktır. Odası yalnız oturumdan
+     * öğrenildiği için {@link RoomAccess#lockRoom}'daki istisnaya uyar: çağıran metot READ_COMMITTED ile çalışır
+     * ve bundan önce hiçbir şey okumaz.
+     */
+    private InterviewSession odayiKilitleyipBul(Long id, Long userId) {
+        Long roomId = mulakatDeposu.findRoomId(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Mülakat oturumu", id));
+        odaErisimi.lockRoom(roomId);
+        odaErisimi.requireMember(roomId, userId);
+
+        InterviewSession mulakat = mulakatiBul(id);
+        if (!userId.equals(mulakat.getInterviewer().getId()) && !userId.equals(mulakat.getCandidate().getId())) {
+            throw new ForbiddenOperationException("Bu işlemi yalnız oturumun mülakatçısı veya adayı yapabilir");
+        }
+        return mulakat;
     }
 
     private InterviewSession mulakatiBul(Long id) {
@@ -164,23 +231,10 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
         return bulunan.get();
     }
 
-    private Room mulakatOdasiniBul(Long roomId) {
-        Optional<Room> bulunan = odaDeposu.findById(roomId);
-        if (bulunan.isEmpty()) {
-            throw new ResourceNotFoundException("Oda", roomId);
-        }
-        Room oda = bulunan.get();
-        if (oda.getType() != RoomType.INTERVIEW) {
-            throw new InvalidRequestException("Mülakat oturumu yalnız mülakat odasında açılabilir");
-        }
-        return oda;
-    }
-
-    private User kullaniciyiBul(Long userId) {
-        Optional<User> bulunan = kullaniciDeposu.findById(userId);
-        if (bulunan.isEmpty()) {
-            throw new ResourceNotFoundException("Kullanıcı", userId);
-        }
-        return bulunan.get();
+    // Olmayan kullanıcı da üye olmayan gibi 400 alır: cevap hangi id'lerin var olduğunu söylemez.
+    private User odaUyesiniBul(Room oda, Long userId) {
+        return uyelikDeposu.findByRoomIdAndUserId(oda.getId(), userId)
+                .map(RoomMembership::getUser)
+                .orElseThrow(() -> new InvalidRequestException("Mülakatçı ve aday odanın üyesi olmalı"));
     }
 }

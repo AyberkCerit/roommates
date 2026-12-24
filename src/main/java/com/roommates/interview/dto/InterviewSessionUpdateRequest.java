@@ -13,7 +13,7 @@ import com.roommates.interview.InterviewStatus;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record InterviewSessionUpdateRequest(
-        @NotNull Long roomId,
+        Long roomId,
         @NotNull Long interviewerId,
         @NotNull Long candidateId,
         @NotBlank @Size(max = 100) String topic,

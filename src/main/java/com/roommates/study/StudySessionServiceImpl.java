@@ -2,42 +2,51 @@ package com.roommates.study;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.roommates.common.error.InvalidRequestException;
 import com.roommates.common.error.ResourceNotFoundException;
+import com.roommates.common.web.PageQuery;
+import com.roommates.common.web.PageResponse;
+import com.roommates.common.web.SortParser;
 import com.roommates.room.Room;
-import com.roommates.room.RoomRepository;
+import com.roommates.room.RoomAccess;
 import com.roommates.room.RoomType;
 import com.roommates.study.dto.StudySessionCreateRequest;
 import com.roommates.study.dto.StudySessionPatchRequest;
 import com.roommates.study.dto.StudySessionResponse;
 import com.roommates.study.dto.StudySessionUpdateRequest;
 
+/** Oturum yazan her işlem önce odayı kilitler; rol ve oturum kilitten sonra okunur. */
 @Service
 public class StudySessionServiceImpl implements StudySessionService {
+    private static final Map<String, String> SIRALAMA_ALANLARI = Map.of(
+            "id", "s.id",
+            "title", "s.title");
+
     private final StudySessionRepository oturumDeposu;
     private final StudyTimerRegistry zamanlayicilar;
-    private final RoomRepository odaDeposu;
+    private final RoomAccess odaErisimi;
     private final Clock saat;
     private final int varsayilanCalismaDakikasi;
     private final int varsayilanMolaDakikasi;
 
     public StudySessionServiceImpl(StudySessionRepository oturumDeposu,
                                    StudyTimerRegistry zamanlayicilar,
-                                   RoomRepository odaDeposu,
+                                   RoomAccess odaErisimi,
                                    Clock saat,
                                    @Value("${roommates.study.default-focus-minutes}") int varsayilanCalismaDakikasi,
                                    @Value("${roommates.study.default-break-minutes}") int varsayilanMolaDakikasi) {
         this.oturumDeposu = oturumDeposu;
         this.zamanlayicilar = zamanlayicilar;
-        this.odaDeposu = odaDeposu;
+        this.odaErisimi = odaErisimi;
         this.saat = saat;
         this.varsayilanCalismaDakikasi = varsayilanCalismaDakikasi;
         this.varsayilanMolaDakikasi = varsayilanMolaDakikasi;
@@ -45,24 +54,35 @@ public class StudySessionServiceImpl implements StudySessionService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<StudySessionResponse> findAll(Long roomId, StudySessionStatus status) {
-        List<StudySessionResponse> cevaplar = new ArrayList<>();
-        for (StudySession oturum : oturumDeposu.findByFilter(roomId, status)) {
-            cevaplar.add(cevabaCevir(oturum));
+    public PageResponse<StudySessionResponse> findAll(Long roomId, StudySessionStatus durum, Long userId,
+                                                      PageQuery sayfa) {
+        if (roomId != null) {
+            odaErisimi.requireMember(roomId, userId);
         }
-        return cevaplar;
+        String siralama = SortParser.toOrderBy(sayfa.sort(), SIRALAMA_ALANLARI, "id,desc");
+
+        List<StudySessionResponse> oturumlar = oturumDeposu.search(roomId, durum, userId, sayfa, siralama).stream()
+                .map(this::cevabaCevir)
+                .toList();
+        return PageResponse.of(oturumlar, sayfa, oturumDeposu.count(roomId, durum, userId));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public StudySessionResponse findById(Long id) {
-        return cevabaCevir(oturumuBul(id));
+    public StudySessionResponse findById(Long id, Long userId) {
+        StudySession oturum = oturumuBul(id);
+        odaErisimi.requireMember(oturum.getRoom().getId(), userId);
+        return cevabaCevir(oturum);
     }
 
     @Override
     @Transactional
-    public StudySessionResponse create(StudySessionCreateRequest istek) {
-        Room oda = calismaOdasiniBul(istek.roomId());
+    public StudySessionResponse create(StudySessionCreateRequest istek, Long userId) {
+        Room oda = odaErisimi.lockRoom(istek.roomId());
+        odaErisimi.requireModerator(istek.roomId(), userId);
+        if (oda.getType() != RoomType.STUDY) {
+            throw new InvalidRequestException("Çalışma oturumu yalnız çalışma odasında açılabilir");
+        }
 
         int calismaDakikasi = varsayilanCalismaDakikasi;
         if (istek.focusMinutes() != null) {
@@ -76,19 +96,19 @@ public class StudySessionServiceImpl implements StudySessionService {
         StudySession yeniOturum = new StudySession(istek.title(), calismaDakikasi, molaDakikasi,
                 istek.rounds(), oda);
         oturumDeposu.save(yeniOturum);
+        oda.touch(Instant.now(saat));
 
         return cevabaCevir(yeniOturum);
     }
 
     @Override
-    @Transactional
-    public StudySessionResponse update(Long id, StudySessionUpdateRequest istek) {
-        StudySession oturum = oturumuBul(id);
-        Room oda = calismaOdasiniBul(istek.roomId());
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public StudySessionResponse update(Long id, StudySessionUpdateRequest istek, Long userId) {
+        StudySession oturum = odayiKilitleyipBul(id, userId);
 
+        odaDegistirilemez(oturum, istek.roomId());
         durumuDegistir(oturum, istek.status());
         oturum.setTitle(istek.title());
-        oturum.setRoom(oda);
         oturum.setFocusMinutes(istek.focusMinutes());
         oturum.setBreakMinutes(istek.breakMinutes());
         oturum.setRounds(istek.rounds());
@@ -98,17 +118,15 @@ public class StudySessionServiceImpl implements StudySessionService {
     }
 
     @Override
-    @Transactional
-    public StudySessionResponse patch(Long id, StudySessionPatchRequest istek) {
-        StudySession oturum = oturumuBul(id);
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public StudySessionResponse patch(Long id, StudySessionPatchRequest istek, Long userId) {
+        StudySession oturum = odayiKilitleyipBul(id, userId);
 
         if (istek.id() != null) {
             throw new InvalidRequestException("Birincil anahtar (id) PATCH ile değiştirilemez");
         }
 
-        if (istek.roomId() != null) {
-            oturum.setRoom(calismaOdasiniBul(istek.roomId()));
-        }
+        odaDegistirilemez(oturum, istek.roomId());
         if (istek.status() != null) {
             durumuDegistir(oturum, istek.status());
         }
@@ -130,9 +148,9 @@ public class StudySessionServiceImpl implements StudySessionService {
     }
 
     @Override
-    @Transactional
-    public void delete(Long id) {
-        StudySession oturum = oturumuBul(id);
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void delete(Long id, Long userId) {
+        StudySession oturum = odayiKilitleyipBul(id, userId);
         oturumDeposu.delete(oturum);
         zamanlayicilar.unregister(id);
     }
@@ -143,9 +161,12 @@ public class StudySessionServiceImpl implements StudySessionService {
         if (!eskiDurum.canTransitionTo(yeniDurum)) {
             throw new InvalidRequestException("Geçersiz durum geçişi: " + eskiDurum + " → " + yeniDurum);
         }
+        if (eskiDurum == yeniDurum) {
+            return;
+        }
 
+        Instant simdi = Instant.now(saat);
         if (eskiDurum == StudySessionStatus.PLANNED && yeniDurum == StudySessionStatus.RUNNING) {
-            Instant simdi = Instant.now(saat);
             oturum.setStartedAt(simdi);
             zamanlayicilar.register(oturum.getId(), simdi);
         }
@@ -154,6 +175,25 @@ public class StudySessionServiceImpl implements StudySessionService {
         }
 
         oturum.setStatus(yeniDurum);
+        oturum.getRoom().touch(simdi);
+    }
+
+    private void odaDegistirilemez(StudySession oturum, Long istenen) {
+        if (istenen != null && !istenen.equals(oturum.getRoom().getId())) {
+            throw new InvalidRequestException("Oturum başka odaya taşınamaz");
+        }
+    }
+
+    /**
+     * Değiştirilecek oturum. Odası yalnız oturumdan öğrenildiği için {@link RoomAccess#lockRoom}'daki istisnaya
+     * uyar: çağıran metot READ_COMMITTED ile çalışır ve bundan önce hiçbir şey okumaz.
+     */
+    private StudySession odayiKilitleyipBul(Long id, Long userId) {
+        Long roomId = oturumDeposu.findRoomId(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Çalışma oturumu", id));
+        odaErisimi.lockRoom(roomId);
+        odaErisimi.requireModerator(roomId, userId);
+        return oturumuBul(id);
     }
 
     private StudySession oturumuBul(Long id) {
@@ -162,18 +202,6 @@ public class StudySessionServiceImpl implements StudySessionService {
             throw new ResourceNotFoundException("Çalışma oturumu", id);
         }
         return bulunan.get();
-    }
-
-    private Room calismaOdasiniBul(Long roomId) {
-        Optional<Room> bulunan = odaDeposu.findById(roomId);
-        if (bulunan.isEmpty()) {
-            throw new ResourceNotFoundException("Oda", roomId);
-        }
-        Room oda = bulunan.get();
-        if (oda.getType() != RoomType.STUDY) {
-            throw new InvalidRequestException("Çalışma oturumu yalnız çalışma odasında açılabilir");
-        }
-        return oda;
     }
 
     private StudySessionResponse cevabaCevir(StudySession oturum) {

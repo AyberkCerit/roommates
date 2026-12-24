@@ -26,6 +26,15 @@ public class RoomAccess {
      * {@link Room#touch} çağıran veya sayıp sonra yazan işlem bunu transaction'ın ilk veritabanı erişimi
      * olarak çağırır: MySQL anlık görüntüyü ilk okumada alır, önce okuyup sonra kilitleyen kod eski veriyi
      * görür. Yetki denetlemez; yetki bundan sonra sorulur.
+     *
+     * <p>Tek istisna, odası yalnız kendi kaydından öğrenilebilen satırlardır (çalışma ve mülakat oturumu): oda
+     * id'si kilitten önce okunur. Bu yalnız üç koşulla güvenlidir:
+     * <ul>
+     * <li>Yalnız id okunur, varlık yüklenmez; yoksa kilitten sonra da bellekteki bayat kopyası kullanılırdı.</li>
+     * <li>Metot {@code Isolation.READ_COMMITTED} ile çalışır; ilk okuma sonrakilerin görüntüsünü dondurmaz,
+     * rol ve satır kilitten sonra güncel okunur.</li>
+     * <li>Satırın odası hiç değişmez; önceden okunan id geçerli kalır.</li>
+     * </ul>
      */
     public Room lockRoom(Long roomId) {
         return odaDeposu.findByIdForUpdate(roomId)

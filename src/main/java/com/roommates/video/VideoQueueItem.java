@@ -12,10 +12,14 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
+import org.hibernate.annotations.DynamicUpdate;
+
 import com.roommates.room.Room;
 import com.roommates.user.User;
 
 @Entity
+// Yalnız değişen sütunlar yazılır; bayat okunmuş bir satır başka bir isteğin değişikliğini geri almaz.
+@DynamicUpdate
 @Table(name = "video_queue_items")
 public class VideoQueueItem {
     @Id

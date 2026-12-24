@@ -42,7 +42,7 @@ public class VideoQueueController {
     }
 
     @GetMapping
-    @Operation(summary = "Odanın video kuyruğunu sırasıyla listele")
+    @Operation(summary = "Odanın video kuyruğunu sırasıyla listele (yalnız oda üyeleri)")
     @ApiResponse(responseCode = "200", description = "Liste döndü")
     @ApiResponse(responseCode = "404", description = "Oda yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
@@ -50,12 +50,12 @@ public class VideoQueueController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    public List<VideoResponse> videolariListele(@PathVariable Long roomId) {
-        return videoServisi.findAll(roomId);
+    public List<VideoResponse> videolariListele(@PathVariable Long roomId, Authentication girisYapan) {
+        return videoServisi.findAll(roomId, CurrentUser.id(girisYapan));
     }
 
     @GetMapping("/{videoId}")
-    @Operation(summary = "Kuyruktaki tek videoyu getir")
+    @Operation(summary = "Kuyruktaki tek videoyu getir (yalnız oda üyeleri)")
     @ApiResponse(responseCode = "200", description = "Video bulundu")
     @ApiResponse(responseCode = "404", description = "Oda veya video yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
@@ -63,14 +63,17 @@ public class VideoQueueController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    public VideoResponse videoGetir(@PathVariable Long roomId, @PathVariable Long videoId) {
-        return videoServisi.findById(roomId, videoId);
+    public VideoResponse videoGetir(@PathVariable Long roomId, @PathVariable Long videoId,
+                                    Authentication girisYapan) {
+        return videoServisi.findById(roomId, videoId, CurrentUser.id(girisYapan));
     }
 
     @PostMapping
-    @Operation(summary = "Kuyruğa video ekle (position verilmezse sona eklenir)")
+    @Operation(summary = "Kuyruğa video ekle (her üye sona ekler; araya yalnız sahip veya moderatör ekler; "
+            + "kuyruk en çok 200 videodur)")
     @ApiResponse(responseCode = "201", description = "Video eklendi")
-    @ApiResponse(responseCode = "400", description = "Geçersiz istek veya oda izleme odası değil",
+    @ApiResponse(responseCode = "400", description = "Geçersiz istek veya sıra, oda izleme odası değil ya da "
+            + "kuyruk dolu",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "404", description = "Oda yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
@@ -92,7 +95,8 @@ public class VideoQueueController {
     }
 
     @PutMapping("/{videoId}")
-    @Operation(summary = "Videoyu tamamen güncelle (sırası değişirse diğerleri kayar)")
+    @Operation(summary = "Videoyu tamamen güncelle (ekleyen kişi, sahip veya moderatör; sırayı yalnız sahip veya "
+            + "moderatör değiştirir, diğerleri kayar)")
     @ApiResponse(responseCode = "200", description = "Güncellendi")
     @ApiResponse(responseCode = "400", description = "Geçersiz istek veya sıra",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
@@ -103,12 +107,14 @@ public class VideoQueueController {
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public VideoResponse videoGuncelle(@PathVariable Long roomId, @PathVariable Long videoId,
-                                       @Valid @RequestBody VideoUpdateRequest istek) {
-        return videoServisi.update(roomId, videoId, istek);
+                                       @Valid @RequestBody VideoUpdateRequest istek,
+                                       Authentication girisYapan) {
+        return videoServisi.update(roomId, videoId, istek, CurrentUser.id(girisYapan));
     }
 
     @PatchMapping("/{videoId}")
-    @Operation(summary = "Videoyu kısmen güncelle (ör. sadece sırasını değiştir)")
+    @Operation(summary = "Videoyu kısmen güncelle (ekleyen kişi, sahip veya moderatör; sırayı yalnız sahip veya "
+            + "moderatör değiştirir)")
     @ApiResponse(responseCode = "200", description = "Güncellendi")
     @ApiResponse(responseCode = "400", description = "Geçersiz istek, sıra veya gövdede id var",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
@@ -119,12 +125,13 @@ public class VideoQueueController {
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public VideoResponse videoKismenGuncelle(@PathVariable Long roomId, @PathVariable Long videoId,
-                                             @Valid @RequestBody VideoPatchRequest istek) {
-        return videoServisi.patch(roomId, videoId, istek);
+                                             @Valid @RequestBody VideoPatchRequest istek,
+                                             Authentication girisYapan) {
+        return videoServisi.patch(roomId, videoId, istek, CurrentUser.id(girisYapan));
     }
 
     @DeleteMapping("/{videoId}")
-    @Operation(summary = "Videoyu kuyruktan sil (sonrakiler bir yukarı kayar)")
+    @Operation(summary = "Videoyu kuyruktan sil (ekleyen kişi, sahip veya moderatör; sonrakiler bir yukarı kayar)")
     @ApiResponse(responseCode = "204", description = "Silindi")
     @ApiResponse(responseCode = "404", description = "Oda veya video yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
@@ -132,8 +139,9 @@ public class VideoQueueController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    public ResponseEntity<Void> videoSil(@PathVariable Long roomId, @PathVariable Long videoId) {
-        videoServisi.delete(roomId, videoId);
+    public ResponseEntity<Void> videoSil(@PathVariable Long roomId, @PathVariable Long videoId,
+                                         Authentication girisYapan) {
+        videoServisi.delete(roomId, videoId, CurrentUser.id(girisYapan));
         return ResponseEntity.noContent().build();
     }
 }

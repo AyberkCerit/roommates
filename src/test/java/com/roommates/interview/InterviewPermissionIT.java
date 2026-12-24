@@ -1,0 +1,431 @@
+package com.roommates.interview;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.http.HttpMethod.DELETE;
+import static org.springframework.http.HttpMethod.GET;
+import static org.springframework.http.HttpMethod.PATCH;
+import static org.springframework.http.HttpMethod.POST;
+import static org.springframework.http.HttpMethod.PUT;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+
+import javax.sql.DataSource;
+
+import jakarta.persistence.EntityManagerFactory;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.context.ApplicationContext;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import com.roommates.room.RoomDeletionService;
+import com.roommates.room.RoomRepository;
+import com.roommates.room.RoomRole;
+import com.roommates.room.RoomType;
+import com.roommates.room.RoomVisibility;
+import com.roommates.support.AbstractIT;
+import com.roommates.support.QueryCount;
+import com.roommates.support.RoomLock;
+import com.roommates.support.TestUsers.TestUser;
+
+/** Odalarda ikiden fazla üye vardır: vizeden kalan mülakat odaları böyledir ve kurallar onlarda da geçerlidir. */
+@MockitoSpyBean(types = RoomRepository.class)
+class InterviewPermissionIT extends AbstractIT {
+    private static final String YOL = "/api/interview-sessions";
+    private static final long OLMAYAN = 999_999_999L;
+    private static final Instant ESKI = Instant.parse("2026-12-01T10:00:00Z");
+    private static final String ZAMAN = "2027-01-10T10:00:00Z";
+
+    private ApplicationContext baglam;
+    private RoomRepository odaDeposu;
+    private JdbcTemplate veritabani;
+    private TransactionTemplate islem;
+
+    private TestUser sahip;
+    private TestUser mulakatci;
+    private TestUser aday;
+    private TestUser disaridan;
+    private Long oda;
+
+    @BeforeEach
+    void hazirla(ApplicationContext baglam) {
+        this.baglam = baglam;
+        odaDeposu = baglam.getBean(RoomRepository.class);
+        veritabani = new JdbcTemplate(baglam.getBean(DataSource.class));
+        islem = new TransactionTemplate(baglam.getBean(PlatformTransactionManager.class));
+        sahip = users.create();
+        mulakatci = users.create();
+        aday = users.create();
+        disaridan = users.create();
+        oda = oda(RoomType.INTERVIEW, RoomVisibility.PUBLIC);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"PUBLIC", "PRIVATE"})
+    void nonMember_isForbiddenEverywhere(RoomVisibility gorunurluk) {
+        Long hedefOda = oda(RoomType.INTERVIEW, gorunurluk);
+        Long oturum = olustur(hedefOda, "Java", ZAMAN);
+
+        for (TestUser yabanci : List.of(disaridan, users.admin())) {
+            assertThat(send(GET, yabanci, YOL + "?roomId=" + hedefOda, null)).hasStatus(HttpStatus.FORBIDDEN);
+            assertThat(send(GET, yabanci, yol(oturum), null)).hasStatus(HttpStatus.FORBIDDEN);
+            assertThat(send(POST, yabanci, YOL, govde(hedefOda, mulakatci.id(), aday.id(), "Yeni", "SCHEDULED")))
+                    .hasStatus(HttpStatus.FORBIDDEN);
+            assertThat(send(PUT, yabanci, yol(oturum), govde(null, mulakatci.id(), aday.id(), "Yeni", "SCHEDULED")))
+                    .hasStatus(HttpStatus.FORBIDDEN);
+            assertThat(send(PATCH, yabanci, yol(oturum), "{\"topic\": \"Yeni\"}")).hasStatus(HttpStatus.FORBIDDEN);
+            assertThat(send(DELETE, yabanci, yol(oturum), null)).hasStatus(HttpStatus.FORBIDDEN);
+        }
+        assertThat(konular(sahip, "?roomId=" + hedefOda)).containsExactly("Java");
+    }
+
+    @Test
+    void missingRoomOrSession_isNotFound() {
+        String govde = govde(OLMAYAN, mulakatci.id(), mulakatci.id(), "Yeni", "SCHEDULED");
+        for (TestUser kisi : List.of(mulakatci, disaridan, users.admin())) {
+            assertThat(send(GET, kisi, YOL + "?roomId=" + OLMAYAN, null)).hasStatus(HttpStatus.NOT_FOUND);
+            assertThat(send(POST, kisi, YOL, govde)).hasStatus(HttpStatus.NOT_FOUND);
+            assertThat(send(GET, kisi, yol(OLMAYAN), null)).hasStatus(HttpStatus.NOT_FOUND);
+            assertThat(send(PUT, kisi, yol(OLMAYAN), govde)).hasStatus(HttpStatus.NOT_FOUND);
+            assertThat(send(PATCH, kisi, yol(OLMAYAN), "{\"id\": 1}")).hasStatus(HttpStatus.NOT_FOUND);
+            assertThat(send(DELETE, kisi, yol(OLMAYAN), null)).hasStatus(HttpStatus.NOT_FOUND);
+        }
+    }
+
+    @Test
+    void anyMember_createsAndReads() {
+        TestUser ucuncuUye = ucuncuUye();
+
+        MvcTestResult yeni = send(POST, ucuncuUye, YOL,
+                govde(oda, mulakatci.id(), aday.id(), "Java", "SCHEDULED"));
+        assertThat(yeni).hasStatus(HttpStatus.CREATED);
+        assertThat((String) read(yeni, "$.interviewerUsername")).isEqualTo(mulakatci.username());
+        assertThat((String) read(yeni, "$.candidateUsername")).isEqualTo(aday.username());
+        assertThat((String) read(yeni, "$.question")).startsWith("Java bağlamında: ");
+
+        Integer id = read(yeni, "$.id");
+        assertThat(send(GET, ucuncuUye, yol(id.longValue()), null)).hasStatus(HttpStatus.OK);
+        assertThat(konular(ucuncuUye, "?roomId=" + oda)).containsExactly("Java");
+    }
+
+    @Test
+    void create_participantsMustBeDifferentMembers() {
+        for (Long uyeOlmayan : List.of(disaridan.id(), OLMAYAN)) {
+            for (String govde : List.of(
+                    govde(oda, uyeOlmayan, aday.id(), "Java", "SCHEDULED"),
+                    govde(oda, mulakatci.id(), uyeOlmayan, "Java", "SCHEDULED"))) {
+                MvcTestResult sonuc = send(POST, mulakatci, YOL, govde);
+                assertThat(sonuc).hasStatus(HttpStatus.BAD_REQUEST);
+                // Kullanıcının var olup olmadığı cevaptan anlaşılmaz.
+                assertThat((String) read(sonuc, "$.message")).isEqualTo("Mülakatçı ve aday odanın üyesi olmalı");
+            }
+        }
+        assertThat(send(POST, mulakatci, YOL, govde(oda, aday.id(), aday.id(), "Java", "SCHEDULED")))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(konular(sahip, "?roomId=" + oda)).isEmpty();
+        assertThat(rooms.lastActivity(oda)).isEqualTo(ESKI);
+    }
+
+    @Test
+    void create_onlyInInterviewRoom() {
+        Long izlemeOdasi = oda(RoomType.WATCH, RoomVisibility.PUBLIC);
+        String govde = govde(izlemeOdasi, mulakatci.id(), aday.id(), "Java", "SCHEDULED");
+
+        assertThat(send(POST, mulakatci, YOL, govde)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(send(POST, disaridan, YOL, govde)).hasStatus(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void onlyTheTwoParticipants_updateAndDelete() {
+        TestUser moderator = users.create();
+        rooms.addMember(oda, moderator, RoomRole.MODERATOR);
+        Long oturum = olustur(oda, "Java", ZAMAN);
+        String govde = govde(null, mulakatci.id(), aday.id(), "Yeni", "SCHEDULED");
+
+        for (TestUser katilimciOlmayan : List.of(ucuncuUye(), moderator, sahip)) {
+            assertThat(send(PUT, katilimciOlmayan, yol(oturum), govde)).hasStatus(HttpStatus.FORBIDDEN);
+            // Yetki, içerikten önce denetlenir: aynı istek katılımcıya 400 dönerdi.
+            assertThat(send(PATCH, katilimciOlmayan, yol(oturum), "{\"id\": 1}")).hasStatus(HttpStatus.FORBIDDEN);
+            assertThat(send(DELETE, katilimciOlmayan, yol(oturum), null)).hasStatus(HttpStatus.FORBIDDEN);
+        }
+        assertThat(send(PATCH, aday, yol(oturum), "{\"id\": 1}")).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(konular(sahip, "?roomId=" + oda)).containsExactly("Java");
+
+        for (TestUser katilimci : List.of(mulakatci, aday)) {
+            Long kendiOturumu = olustur(oda, "Java", ZAMAN);
+            assertThat(send(PUT, katilimci, yol(kendiOturumu), govde)).hasStatus(HttpStatus.OK);
+            MvcTestResult kismi = send(PATCH, katilimci, yol(kendiOturumu), "{\"question\": \"Yeni soru\"}");
+            assertThat(kismi).hasStatus(HttpStatus.OK);
+            assertThat((String) read(kismi, "$.topic")).isEqualTo("Yeni");
+            assertThat((String) read(kismi, "$.question")).isEqualTo("Yeni soru");
+            assertThat(send(DELETE, katilimci, yol(kendiOturumu), null)).hasStatus(HttpStatus.NO_CONTENT);
+            assertThat(send(GET, katilimci, yol(kendiOturumu), null)).hasStatus(HttpStatus.NOT_FOUND);
+        }
+    }
+
+    /** Bir katılımcı ayrılınca oturum diğeri için donmaz; ayrılan ise artık hiçbir şey yapamaz. */
+    @ParameterizedTest
+    @ValueSource(strings = {"PUT", "PATCH"})
+    void update_afterOneParticipantLeft(HttpMethod metot) {
+        TestUser ucuncuUye = ucuncuUye();
+        Long oturum = olustur(oda, "Java", ZAMAN);
+        rooms.removeMember(oda, aday);
+
+        assertThat(send(metot, aday, yol(oturum), govde(null, mulakatci.id(), aday.id(), "Yeni", "SCHEDULED")))
+                .hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(send(DELETE, aday, yol(oturum), null)).hasStatus(HttpStatus.FORBIDDEN);
+
+        MvcTestResult ayniKisiler = send(metot, mulakatci, yol(oturum),
+                govde(null, mulakatci.id(), aday.id(), "Yeni", "IN_PROGRESS"));
+        assertThat(ayniKisiler).hasStatus(HttpStatus.OK);
+        assertThat((String) read(ayniKisiler, "$.topic")).isEqualTo("Yeni");
+        assertThat((String) read(ayniKisiler, "$.candidateUsername")).isEqualTo(aday.username());
+
+        for (Long gecersizAday : List.of(disaridan.id(), OLMAYAN, mulakatci.id())) {
+            assertThat(send(metot, mulakatci, yol(oturum),
+                    govde(null, mulakatci.id(), gecersizAday, "Geçersiz", "SCHEDULED")))
+                    .hasStatus(HttpStatus.BAD_REQUEST);
+        }
+        assertThat(send(metot, mulakatci, yol(oturum), govde(null, disaridan.id(), aday.id(), "Geçersiz", "SCHEDULED")))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(konular(sahip, "?roomId=" + oda)).containsExactly("Yeni");
+
+        MvcTestResult yeniAday = send(metot, mulakatci, yol(oturum),
+                govde(null, mulakatci.id(), ucuncuUye.id(), "Yeni", "IN_PROGRESS"));
+        assertThat(yeniAday).hasStatus(HttpStatus.OK);
+        assertThat((String) read(yeniAday, "$.candidateUsername")).isEqualTo(ucuncuUye.username());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"PUT", "PATCH"})
+    void session_cannotMoveToAnotherRoom(HttpMethod metot) {
+        Long digerOda = oda(RoomType.INTERVIEW, RoomVisibility.PUBLIC);
+        Long oturum = olustur(oda, "Java", ZAMAN);
+
+        for (Long hedef : List.of(digerOda, OLMAYAN)) {
+            MvcTestResult tasima = send(metot, mulakatci, yol(oturum),
+                    govde(hedef, mulakatci.id(), aday.id(), "Taşınan", "IN_PROGRESS"));
+            assertThat(tasima).hasStatus(HttpStatus.BAD_REQUEST);
+            assertThat((String) read(tasima, "$.message")).isEqualTo("Oturum başka odaya taşınamaz");
+        }
+        assertThat(konular(sahip, "?roomId=" + oda)).containsExactly("Java");
+        assertThat(konular(sahip, "?roomId=" + digerOda)).isEmpty();
+
+        for (Long ayniOda : new Long[] {oda, null}) {
+            assertThat(send(metot, mulakatci, yol(oturum),
+                    govde(ayniOda, mulakatci.id(), aday.id(), "Yerinde", "SCHEDULED"))).hasStatus(HttpStatus.OK);
+        }
+    }
+
+    @Test
+    void list_withoutRoomId_onlyMyRooms() {
+        TestUser komsu = users.create();
+        Long komsuOda = rooms.create(komsu, RoomType.INTERVIEW, RoomVisibility.PUBLIC, 5);
+        rooms.addMember(komsuOda, aday, RoomRole.MEMBER);
+        olustur(oda, "Benim", ZAMAN);
+        assertThat(send(POST, komsu, YOL, govde(komsuOda, komsu.id(), aday.id(), "Komşunun", "SCHEDULED")))
+                .hasStatus(HttpStatus.CREATED);
+
+        assertThat(konular(sahip, "")).containsExactly("Benim");
+        assertThat(konular(komsu, "")).containsExactly("Komşunun");
+        assertThat(konular(aday, "")).containsExactly("Komşunun", "Benim");
+        for (TestUser odasiz : List.of(disaridan, users.admin())) {
+            MvcTestResult bos = send(GET, odasiz, YOL, null);
+            assertThat((List<?>) read(bos, "$.content")).isEmpty();
+            assertThat((Integer) read(bos, "$.totalElements")).isZero();
+        }
+
+        // Oturumun katılımcısı olmak yetmez; odanın üyesi olmak gerekir.
+        rooms.removeMember(oda, aday);
+        assertThat(konular(aday, "")).containsExactly("Komşunun");
+    }
+
+    @Test
+    void list_filtersSortsAndPages() {
+        Long digerOda = oda(RoomType.INTERVIEW, RoomVisibility.PRIVATE);
+        Long baslayan = olustur(oda, "ikinci", "2027-01-02T10:00:00Z");
+        olustur(oda, "üçüncü", "2027-01-03T10:00:00Z");
+        olustur(oda, "birinci", "2027-01-01T10:00:00Z");
+        olustur(digerOda, "dördüncü", "2027-01-04T10:00:00Z");
+        assertThat(send(PATCH, aday, yol(baslayan), "{\"status\": \"IN_PROGRESS\"}")).hasStatus(HttpStatus.OK);
+
+        assertThat(konular(sahip, "")).containsExactly("dördüncü", "üçüncü", "ikinci", "birinci");
+        assertThat(konular(sahip, "?roomId=" + oda + "&sort=scheduledAt,asc"))
+                .containsExactly("birinci", "ikinci", "üçüncü");
+        assertThat(konular(sahip, "?roomId=" + oda + "&sort=id,asc"))
+                .containsExactly("ikinci", "üçüncü", "birinci");
+        assertThat(konular(sahip, "?status=IN_PROGRESS")).containsExactly("ikinci");
+        assertThat(konular(sahip, "?roomId=" + digerOda + "&status=IN_PROGRESS")).isEmpty();
+
+        MvcTestResult ikinciSayfa = send(GET, sahip, YOL + "?roomId=" + oda + "&size=2&page=1", null);
+        assertThat((List<String>) read(ikinciSayfa, "$.content[*].topic")).containsExactly("birinci");
+        assertThat((Integer) read(ikinciSayfa, "$.totalElements")).isEqualTo(3);
+        assertThat((Integer) read(ikinciSayfa, "$.totalPages")).isEqualTo(2);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "sort=topic,asc|Bu alana göre sıralanamaz; izin verilenler: id, scheduledAt",
+            "size=101|size 1 ile 100 arasında olmalı",
+            "status=KRAL|status parametresi geçersiz"})
+    void list_invalidParameter(String sorgu, String mesaj) {
+        MvcTestResult sonuc = send(GET, sahip, YOL + "?" + sorgu, null);
+
+        assertThat(sonuc).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat((String) read(sonuc, "$.message")).isEqualTo(mesaj);
+    }
+
+    @Test
+    void list_hasNoNPlusOne() {
+        // Kişiler ve odalar farklı olmalı; aynı kayıt bir kez yüklenip N+1'i gizlerdi.
+        for (int i = 0; i < 5; i++) {
+            mulakatci = users.create();
+            aday = users.create();
+            olustur(oda(RoomType.INTERVIEW, RoomVisibility.PRIVATE), "Oturum " + i, ZAMAN);
+        }
+
+        // Token sahibi, sayfa ve toplam: sayfa boyundan bağımsız üç sorgu.
+        assertThat(listeninSorguSayisi(1)).isEqualTo(3);
+        assertThat(listeninSorguSayisi(5)).isEqualTo(3);
+    }
+
+    @Test
+    void onlyCreatingAndChangingStatus_areActivity() {
+        Long oturum = olustur(oda, "Java", ZAMAN);
+        assertThat(rooms.lastActivity(oda)).isAfter(ESKI);
+
+        rooms.setLastActivity(oda, ESKI);
+        assertThat(send(PUT, aday, yol(oturum), govde(oda, aday.id(), mulakatci.id(), "Yeni", "SCHEDULED")))
+                .hasStatus(HttpStatus.OK);
+        assertThat(send(PATCH, aday, yol(oturum),
+                "{\"topic\": \"Yine yeni\", \"scheduledAt\": \"2027-02-01T10:00:00Z\"}")).hasStatus(HttpStatus.OK);
+        assertThat(rooms.lastActivity(oda)).isEqualTo(ESKI);
+
+        assertThat(send(PATCH, aday, yol(oturum), "{\"status\": \"IN_PROGRESS\"}")).hasStatus(HttpStatus.OK);
+        assertThat(rooms.lastActivity(oda)).isAfter(ESKI);
+
+        rooms.setLastActivity(oda, ESKI);
+        assertThat(send(PUT, aday, yol(oturum), govde(null, aday.id(), mulakatci.id(), "Biten", "COMPLETED")))
+                .hasStatus(HttpStatus.OK);
+        assertThat(rooms.lastActivity(oda)).isAfter(ESKI);
+
+        rooms.setLastActivity(oda, ESKI);
+        assertThat(send(DELETE, aday, yol(oturum), null)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(rooms.lastActivity(oda)).isEqualTo(ESKI);
+    }
+
+    /** Oda id'si kilitten önce okunur; o okuma sonrakilerin anlık görüntüsünü dondurmamalı. */
+    @ParameterizedTest
+    @ValueSource(strings = {"PUT", "PATCH", "DELETE"})
+    void write_seesRemovalMadeWhileItWaitedForTheLock(HttpMethod metot) throws Exception {
+        Long oturum = olustur(oda, "Java", ZAMAN);
+
+        CompletableFuture<MvcTestResult> bekleyen = RoomLock.whileRequestWaits(odaDeposu, islem, oda,
+                () -> send(metot, aday, yol(oturum), govde(null, mulakatci.id(), aday.id(), "Yeni", "IN_PROGRESS")),
+                () -> rooms.removeMember(oda, aday));
+
+        assertThat(bekleyen.get(30, TimeUnit.SECONDS)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(konular(sahip, "?roomId=" + oda)).containsExactly("Java");
+    }
+
+    /** Oturumun kendisi de kilitten sonra okunur; bayat kopyada eski aday hâlâ katılımcı görünürdü. */
+    @ParameterizedTest
+    @ValueSource(strings = {"PUT", "PATCH", "DELETE"})
+    void write_seesParticipantReplacedWhileItWaitedForTheLock(HttpMethod metot) throws Exception {
+        Long oturum = olustur(oda, "Java", ZAMAN);
+        TestUser yeniAday = ucuncuUye();
+
+        CompletableFuture<MvcTestResult> bekleyen = RoomLock.whileRequestWaits(odaDeposu, islem, oda,
+                () -> send(metot, aday, yol(oturum), govde(null, mulakatci.id(), aday.id(), "Yeni", "IN_PROGRESS")),
+                () -> veritabani.update("UPDATE interview_sessions SET candidate_id = ? WHERE id = ?",
+                        yeniAday.id(), oturum));
+
+        assertThat(bekleyen.get(30, TimeUnit.SECONDS)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat((String) read(send(GET, sahip, yol(oturum), null), "$.candidateUsername"))
+                .isEqualTo(yeniAday.username());
+    }
+
+    @Test
+    void create_seesRemovalMadeWhileItWaitedForTheLock() throws Exception {
+        CompletableFuture<MvcTestResult> bekleyen = RoomLock.whileRequestWaits(odaDeposu, islem, oda,
+                () -> send(POST, mulakatci, YOL, govde(oda, mulakatci.id(), aday.id(), "Java", "SCHEDULED")),
+                () -> rooms.removeMember(oda, aday));
+
+        assertThat(bekleyen.get(30, TimeUnit.SECONDS)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(konular(sahip, "?roomId=" + oda)).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"PUT", "PATCH", "DELETE"})
+    void write_toRoomDeletedWhileItWaited_isNotFound(HttpMethod metot) throws Exception {
+        Long oturum = olustur(oda, "Java", ZAMAN);
+
+        CompletableFuture<MvcTestResult> bekleyen = RoomLock.whileRequestWaits(odaDeposu, islem, oda,
+                () -> send(metot, aday, yol(oturum), govde(null, mulakatci.id(), aday.id(), "Yeni", "IN_PROGRESS")),
+                () -> baglam.getBean(RoomDeletionService.class).delete(oda));
+
+        assertThat(bekleyen.get(30, TimeUnit.SECONDS)).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    private long listeninSorguSayisi(int sayfaBoyu) {
+        return QueryCount.during(baglam.getBean(EntityManagerFactory.class),
+                () -> assertThat(konular(sahip, "?size=" + sayfaBoyu)).hasSize(sayfaBoyu));
+    }
+
+    /** Sahibi ile o anki mülakatçı ve adayın üyesi olduğu, son etkinliği eski oda. */
+    private Long oda(RoomType tur, RoomVisibility gorunurluk) {
+        Long yeni = rooms.create("Mülakat Odası", sahip, tur, gorunurluk, 10, ESKI);
+        rooms.addMember(yeni, mulakatci, RoomRole.MEMBER);
+        rooms.addMember(yeni, aday, RoomRole.MEMBER);
+        return yeni;
+    }
+
+    private TestUser ucuncuUye() {
+        TestUser kisi = users.create();
+        rooms.addMember(oda, kisi, RoomRole.MEMBER);
+        return kisi;
+    }
+
+    /** Mülakatçının açtığı oturum. */
+    private Long olustur(Long odaId, String konu, String zaman) {
+        MvcTestResult sonuc = send(POST, mulakatci, YOL,
+                govde(odaId, mulakatci.id(), aday.id(), konu, "SCHEDULED", zaman));
+        assertThat(sonuc).hasStatus(HttpStatus.CREATED);
+        Integer id = read(sonuc, "$.id");
+        return id.longValue();
+    }
+
+    private List<String> konular(TestUser kisi, String sorgu) {
+        MvcTestResult liste = send(GET, kisi, YOL + sorgu, null);
+        assertThat(liste).hasStatus(HttpStatus.OK);
+        return read(liste, "$.content[*].topic");
+    }
+
+    private static String yol(Long oturumId) {
+        return YOL + "/" + oturumId;
+    }
+
+    private static String govde(Long odaId, Long mulakatciId, Long adayId, String konu, String durum) {
+        return govde(odaId, mulakatciId, adayId, konu, durum, ZAMAN);
+    }
+
+    /** PUT için eksiksiz gövde; POST ve PATCH de kabul eder. */
+    private static String govde(Long odaId, Long mulakatciId, Long adayId, String konu, String durum,
+                                String zaman) {
+        return "{\"roomId\": " + odaId + ", \"interviewerId\": " + mulakatciId + ", \"candidateId\": " + adayId
+                + ", \"topic\": \"" + konu + "\", \"category\": \"TECHNICAL\", \"question\": \"Soru?\", "
+                + "\"status\": \"" + durum + "\", \"scheduledAt\": \"" + zaman + "\"}";
+    }
+}
