@@ -17,12 +17,13 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Import(TestUsers.class)
+@Import({TestUsers.class, TestRooms.class})
 public abstract class AbstractIT {
     private static final TestDatabase.Schema SEMA = TestDatabase.createSchema();
 
     protected MockMvcTester mvc;
     protected TestUsers users;
+    protected TestRooms rooms;
 
     @DynamicPropertySource
     static void veritabaniAyarlari(DynamicPropertyRegistry ayarlar) {
@@ -35,5 +36,6 @@ public abstract class AbstractIT {
     void ortakHazirla(ApplicationContext baglam) {
         mvc = baglam.getBean(MockMvcTester.class);
         users = baglam.getBean(TestUsers.class);
+        rooms = baglam.getBean(TestRooms.class);
     }
 }

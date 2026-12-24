@@ -21,18 +21,12 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
 
 import com.jayway.jsonpath.JsonPath;
 import com.roommates.support.AbstractIT;
 import com.roommates.support.TestUsers.TestUser;
-import com.roommates.user.UserRepository;
 
 class RoomListIT extends AbstractIT {
-    private RoomRepository odaDeposu;
-    private UserRepository kullaniciDeposu;
-    private TransactionTemplate islem;
     private Statistics istatistik;
 
     private TestUser kullanici;
@@ -41,9 +35,6 @@ class RoomListIT extends AbstractIT {
 
     @BeforeEach
     void hazirla(ApplicationContext baglam) {
-        odaDeposu = baglam.getBean(RoomRepository.class);
-        kullaniciDeposu = baglam.getBean(UserRepository.class);
-        islem = new TransactionTemplate(baglam.getBean(PlatformTransactionManager.class));
         istatistik = baglam.getBean(EntityManagerFactory.class).unwrap(SessionFactory.class).getStatistics();
         kullanici = users.create();
         etiket = "t" + UUID.randomUUID().toString().substring(0, 8);
@@ -138,27 +129,50 @@ class RoomListIT extends AbstractIT {
 
     @Test
     void list_hasNoNPlusOne() {
-        // Sahipler farklı olmalı; aynı sahip bir kez yüklenip N+1'i gizlerdi.
+        // Sahipler farklı olmalı; aynı sahip bir kez yüklenip N+1'i gizlerdi. İsteyen her odanın üyesidir.
         for (int i = 0; i < 20; i++) {
-            odaEkle(etiket + i, RoomType.WATCH, Instant.parse("2026-01-01T10:00:00Z"), users.create());
+            Long oda = odaEkle(etiket + i, RoomType.WATCH, Instant.parse("2026-01-01T10:00:00Z"), users.create());
+            rooms.addMember(oda, kullanici, RoomRole.MEMBER);
         }
 
+        // Token sahibi, sayfa, toplam, üye sayıları ve roller: sayfa boyundan bağımsız beş sorgu.
+        assertThat(sorguSayisi(1)).isEqualTo(5);
+        assertThat(sorguSayisi(5)).isEqualTo(5);
+        assertThat(sorguSayisi(20)).isEqualTo(5);
+    }
+
+    @Test
+    void list_showsMemberCountAndOwnRolePerRoom() {
+        Instant an = Instant.parse("2026-01-01T10:00:00Z");
+        Long benim = odaEkle(etiket + " a", RoomType.WATCH, an, kullanici);
+        rooms.addMember(benim, users.create(), RoomRole.MEMBER);
+        rooms.addMember(benim, users.create(), RoomRole.MODERATOR);
+        Long moderatorOldugum = odaEkle(etiket + " b", RoomType.WATCH, an, users.create());
+        rooms.addMember(moderatorOldugum, kullanici, RoomRole.MODERATOR);
+        odaEkle(etiket + " c", RoomType.WATCH, an, users.create());
+
+        MvcTestResult sonuc = listele("q", etiket, "sort", "name,asc");
+
+        assertThat(sonuc).hasStatus(HttpStatus.OK);
+        assertThat((List<Integer>) oku(sonuc, "$.content[*].memberCount")).containsExactly(3, 2, 1);
+        assertThat((List<String>) oku(sonuc, "$.content[*].myRole")).containsExactly("OWNER", "MODERATOR", null);
+    }
+
+    private long sorguSayisi(int sayfaBoyu) {
         istatistik.setStatisticsEnabled(true);
         try {
             istatistik.clear();
-            MvcTestResult sonuc = listele("q", etiket);
+            MvcTestResult sonuc = listele("q", etiket, "size", "" + sayfaBoyu);
 
-            assertThat((List<?>) oku(sonuc, "$.content")).hasSize(20);
-            // Token sahibinin yüklenmesi, sayfa sorgusu ve sayım.
-            assertThat(istatistik.getPrepareStatementCount()).isLessThanOrEqualTo(3);
+            assertThat((List<?>) oku(sonuc, "$.content")).hasSize(sayfaBoyu);
+            return istatistik.getPrepareStatementCount();
         } finally {
             istatistik.setStatisticsEnabled(false);
         }
     }
 
-    private void odaEkle(String ad, RoomType tur, Instant olusturma, TestUser sahip) {
-        islem.executeWithoutResult(durum -> odaDeposu.save(new Room(ad, null, tur, RoomVisibility.PUBLIC, 4,
-                null, kullaniciDeposu.findById(sahip.id()).orElseThrow(), olusturma)));
+    private Long odaEkle(String ad, RoomType tur, Instant olusturma, TestUser sahip) {
+        return rooms.create(ad, sahip, tur, RoomVisibility.PUBLIC, 4, olusturma);
     }
 
     /** @param parametreler sırayla ad, değer, ad, değer... */

@@ -53,4 +53,12 @@ public class InterviewSessionRepositoryImpl implements InterviewSessionRepositor
                 .setParameter("status", status)
                 .getResultList();
     }
+
+    @Override
+    public int deleteByRoomId(Long roomId) {
+        return entityManager
+                .createQuery("DELETE FROM InterviewSession i WHERE i.room.id = :roomId")
+                .setParameter("roomId", roomId)
+                .executeUpdate();
+    }
 }

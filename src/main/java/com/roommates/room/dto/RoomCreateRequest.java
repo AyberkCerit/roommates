@@ -1,10 +1,7 @@
 package com.roommates.room.dto;
 
-import java.time.Instant;
-
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
-import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -16,11 +13,10 @@ import com.roommates.room.RoomVisibility;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record RoomCreateRequest(
-        @NotBlank @Size(max = 100) String name,
+        @NotBlank @Size(min = 3, max = 100) String name,
         @Size(max = 500) String description,
         @NotNull RoomType type,
         @NotNull RoomVisibility visibility,
-        @NotNull @Min(2) @Max(50) Integer maxMembers,
-        @Future Instant closesAt
+        @NotNull @Min(2) @Max(50) Integer maxMembers
 ) {
 }

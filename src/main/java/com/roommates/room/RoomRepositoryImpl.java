@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import jakarta.persistence.TypedQuery;
 
 import org.springframework.stereotype.Repository;
@@ -14,7 +15,9 @@ import com.roommates.common.web.PageQuery;
 public class RoomRepositoryImpl implements RoomRepository {
     private static final String ARAMA_KOSULU = "WHERE (:type IS NULL OR r.type = :type) "
             + "AND (:visibility IS NULL OR r.visibility = :visibility) "
-            + "AND (:adDeseni IS NULL OR LOWER(r.name) LIKE LOWER(:adDeseni) ESCAPE '!') ";
+            + "AND (:adDeseni IS NULL OR LOWER(r.name) LIKE LOWER(:adDeseni) ESCAPE '!') "
+            + "AND (r.visibility = com.roommates.room.RoomVisibility.PUBLIC OR EXISTS ("
+            + "SELECT m.id FROM RoomMembership m WHERE m.room = r AND m.user.id = :viewerId)) ";
 
     private final EntityManager entityManager;
 
@@ -31,6 +34,12 @@ public class RoomRepositoryImpl implements RoomRepository {
     @Override
     public Optional<Room> findById(Long id) {
         Room oda = entityManager.find(Room.class, id);
+        return Optional.ofNullable(oda);
+    }
+
+    @Override
+    public Optional<Room> findByIdForUpdate(Long id) {
+        Room oda = entityManager.find(Room.class, id, LockModeType.PESSIMISTIC_WRITE);
         return Optional.ofNullable(oda);
     }
 
@@ -72,7 +81,8 @@ public class RoomRepositoryImpl implements RoomRepository {
         return sorgu
                 .setParameter("type", filtre.type())
                 .setParameter("visibility", filtre.visibility())
-                .setParameter("adDeseni", iceriyorDeseni(filtre.nameContains()));
+                .setParameter("adDeseni", iceriyorDeseni(filtre.nameContains()))
+                .setParameter("viewerId", filtre.viewerId());
     }
 
     // Aranan metindeki %, _ ve kaçış karakteri (!) joker değil, sıradan karakterdir.

@@ -45,7 +45,8 @@ public class RoomController {
     }
 
     @GetMapping
-    @Operation(summary = "Odaları sayfalı listele (ada göre arama; type ve visibility filtresi)")
+    @Operation(summary = "Açık odaları ve üyesi olunan özel odaları sayfalı listele "
+            + "(ada göre arama; type ve visibility filtresi)")
     @ApiResponse(responseCode = "200", description = "Sayfa döndü")
     @ApiResponse(responseCode = "400", description = "Geçersiz filtre, sayfa veya sıralama değeri",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
@@ -64,12 +65,14 @@ public class RoomController {
             @RequestParam(defaultValue = PageQuery.DEFAULT_SIZE) int size,
             @Parameter(description = "alan,asc|desc; alanlar: name, createdAt. "
                     + "Verilmezse createdAt,desc")
-            @RequestParam(required = false) String sort) {
-        return odaServisi.findAll(new RoomSearch(type, visibility, q), new PageQuery(page, size, sort));
+            @RequestParam(required = false) String sort,
+            Authentication girisYapan) {
+        RoomSearch filtre = new RoomSearch(type, visibility, q, CurrentUser.id(girisYapan));
+        return odaServisi.findAll(filtre, new PageQuery(page, size, sort));
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Odayı numarasıyla getir")
+    @Operation(summary = "Odayı numarasıyla getir (özel odayı yalnız üyeleri görür)")
     @ApiResponse(responseCode = "200", description = "Oda bulundu")
     @ApiResponse(responseCode = "404", description = "Oda yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
@@ -77,12 +80,12 @@ public class RoomController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    public RoomResponse odaGetir(@PathVariable Long id) {
-        return odaServisi.findById(id);
+    public RoomResponse odaGetir(@PathVariable Long id, Authentication girisYapan) {
+        return odaServisi.findById(id, CurrentUser.id(girisYapan));
     }
 
     @PostMapping
-    @Operation(summary = "Yeni oda aç (sahip, giriş yapan kullanıcıdır)")
+    @Operation(summary = "Yeni oda aç (sahip, giriş yapan kullanıcıdır; mülakat odası 2 kişiliktir)")
     @ApiResponse(responseCode = "201", description = "Oda oluşturuldu")
     @ApiResponse(responseCode = "400", description = "Geçersiz istek",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
@@ -103,7 +106,7 @@ public class RoomController {
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Odayı tamamen güncelle (bütün zorunlu alanlar gönderilir)")
+    @Operation(summary = "Odayı tamamen güncelle (yalnız sahip; bütün zorunlu alanlar gönderilir, tip değişmez)")
     @ApiResponse(responseCode = "200", description = "Güncellendi")
     @ApiResponse(responseCode = "400", description = "Geçersiz istek",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
@@ -113,12 +116,14 @@ public class RoomController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    public RoomResponse odaGuncelle(@PathVariable Long id, @Valid @RequestBody RoomUpdateRequest istek) {
-        return odaServisi.update(id, istek);
+    public RoomResponse odaGuncelle(@PathVariable Long id, @Valid @RequestBody RoomUpdateRequest istek,
+                                    Authentication girisYapan) {
+        return odaServisi.update(id, istek, CurrentUser.id(girisYapan));
     }
 
     @PatchMapping("/{id}")
-    @Operation(summary = "Odayı kısmen güncelle (sadece gönderilen alanlar değişir; alan boşaltmak için PUT kullanılır)")
+    @Operation(summary = "Odayı kısmen güncelle (yalnız sahip; sadece gönderilen alanlar değişir, tip değişmez; "
+            + "alan boşaltmak için PUT kullanılır)")
     @ApiResponse(responseCode = "200", description = "Güncellendi")
     @ApiResponse(responseCode = "400", description = "Geçersiz istek veya gövdede id var",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
@@ -128,12 +133,13 @@ public class RoomController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    public RoomResponse odaKismenGuncelle(@PathVariable Long id, @Valid @RequestBody RoomPatchRequest istek) {
-        return odaServisi.patch(id, istek);
+    public RoomResponse odaKismenGuncelle(@PathVariable Long id, @Valid @RequestBody RoomPatchRequest istek,
+                                          Authentication girisYapan) {
+        return odaServisi.patch(id, istek, CurrentUser.id(girisYapan));
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Odayı sil (videoları ve oturumlarıyla birlikte)")
+    @Operation(summary = "Odayı sil (sahip veya yönetici; üyelikleri, videoları ve oturumlarıyla birlikte)")
     @ApiResponse(responseCode = "204", description = "Silindi")
     @ApiResponse(responseCode = "404", description = "Oda yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
@@ -141,8 +147,8 @@ public class RoomController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    public ResponseEntity<Void> odaSil(@PathVariable Long id) {
-        odaServisi.delete(id);
+    public ResponseEntity<Void> odaSil(@PathVariable Long id, Authentication girisYapan) {
+        odaServisi.delete(id, CurrentUser.id(girisYapan), CurrentUser.isAdmin(girisYapan));
         return ResponseEntity.noContent().build();
     }
 }

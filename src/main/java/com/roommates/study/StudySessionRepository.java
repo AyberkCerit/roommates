@@ -17,4 +17,6 @@ public interface StudySessionRepository {
     List<StudySession> findByFilter(Long roomId, StudySessionStatus status);
 
     List<StudySession> findByStatus(StudySessionStatus status);
+
+    int deleteByRoomId(Long roomId);
 }

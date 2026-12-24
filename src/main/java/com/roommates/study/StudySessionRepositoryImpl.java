@@ -64,4 +64,12 @@ public class StudySessionRepositoryImpl implements StudySessionRepository {
                 .setParameter("status", status)
                 .getResultList();
     }
+
+    @Override
+    public int deleteByRoomId(Long roomId) {
+        return entityManager
+                .createQuery("DELETE FROM StudySession s WHERE s.room.id = :roomId")
+                .setParameter("roomId", roomId)
+                .executeUpdate();
+    }
 }

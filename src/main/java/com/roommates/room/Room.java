@@ -14,9 +14,14 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
+import org.hibernate.annotations.DynamicUpdate;
+
 import com.roommates.user.User;
 
 @Entity
+// Yalnız değişen sütunlar yazılır; yoksa kilitsiz okuyup touch çağıran bir istek sahibin ayarlarını eski
+// değerlerle ezerdi.
+@DynamicUpdate
 @Table(name = "rooms")
 public class Room {
     @Id
@@ -44,8 +49,8 @@ public class Room {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
-    @Column(name = "closes_at")
-    private Instant closesAt;
+    @Column(name = "last_activity_at", nullable = false)
+    private Instant lastActivityAt;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "owner_id", nullable = false)
@@ -55,15 +60,15 @@ public class Room {
     }
 
     public Room(String name, String description, RoomType type, RoomVisibility visibility,
-                Integer maxMembers, Instant closesAt, User owner, Instant createdAt) {
+                Integer maxMembers, User owner, Instant createdAt) {
         this.name = name;
         this.description = description;
         this.type = type;
         this.visibility = visibility;
         this.maxMembers = maxMembers;
-        this.closesAt = closesAt;
         this.owner = owner;
         this.createdAt = createdAt;
+        this.lastActivityAt = createdAt;
     }
 
     public Long getId() {
@@ -90,10 +95,6 @@ public class Room {
         return type;
     }
 
-    public void setType(RoomType type) {
-        this.type = type;
-    }
-
     public RoomVisibility getVisibility() {
         return visibility;
     }
@@ -114,12 +115,13 @@ public class Room {
         return createdAt;
     }
 
-    public Instant getClosesAt() {
-        return closesAt;
+    public Instant getLastActivityAt() {
+        return lastActivityAt;
     }
 
-    public void setClosesAt(Instant closesAt) {
-        this.closesAt = closesAt;
+    /** Odada etkinlik oldu (ODA-08). Ayarların güncellenmesi etkinlik sayılmaz. */
+    public void touch(Instant now) {
+        this.lastActivityAt = now;
     }
 
     public User getOwner() {

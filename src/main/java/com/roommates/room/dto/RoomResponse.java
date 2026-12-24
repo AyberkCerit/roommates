@@ -3,9 +3,11 @@ package com.roommates.room.dto;
 import java.time.Instant;
 
 import com.roommates.room.Room;
+import com.roommates.room.RoomRole;
 import com.roommates.room.RoomType;
 import com.roommates.room.RoomVisibility;
 
+/** {@code myRole}, isteği yapanın odadaki rolüdür; üye değilse {@code null}. */
 public record RoomResponse(
         Long id,
         String name,
@@ -14,11 +16,13 @@ public record RoomResponse(
         RoomVisibility visibility,
         Integer maxMembers,
         Instant createdAt,
-        Instant closesAt,
+        Instant lastActivityAt,
         Long ownerId,
-        String ownerUsername
+        String ownerUsername,
+        long memberCount,
+        RoomRole myRole
 ) {
-    public static RoomResponse from(Room oda) {
+    public static RoomResponse from(Room oda, long uyeSayisi, RoomRole rolum) {
         return new RoomResponse(
                 oda.getId(),
                 oda.getName(),
@@ -27,8 +31,10 @@ public record RoomResponse(
                 oda.getVisibility(),
                 oda.getMaxMembers(),
                 oda.getCreatedAt(),
-                oda.getClosesAt(),
+                oda.getLastActivityAt(),
                 oda.getOwner().getId(),
-                oda.getOwner().getUsername());
+                oda.getOwner().getUsername(),
+                uyeSayisi,
+                rolum);
     }
 }

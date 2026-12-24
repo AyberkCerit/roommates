@@ -10,6 +10,12 @@ public interface RoomRepository {
 
     Optional<Room> findById(Long id);
 
+    /**
+     * Yalnız oda satırını transaction sonuna kadar kilitler. Transaction'ın ilk veritabanı erişimi olmalıdır:
+     * MySQL ilk okumada anlık görüntü alır, kilitten önce okuyan kod sonra eski satırları görür.
+     */
+    Optional<Room> findByIdForUpdate(Long id);
+
     List<Room> findAll();
 
     Room update(Room room);

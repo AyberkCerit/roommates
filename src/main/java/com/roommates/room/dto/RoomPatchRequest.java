@@ -1,10 +1,7 @@
 package com.roommates.room.dto;
 
-import java.time.Instant;
-
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
-import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
@@ -19,7 +16,6 @@ public record RoomPatchRequest(
         @Size(max = 500) String description,
         RoomType type,
         RoomVisibility visibility,
-        @Min(2) @Max(50) Integer maxMembers,
-        @Future Instant closesAt
+        @Min(2) @Max(50) Integer maxMembers
 ) {
 }

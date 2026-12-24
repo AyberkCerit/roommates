@@ -15,4 +15,6 @@ public interface InterviewSessionRepository {
     void delete(InterviewSession session);
 
     List<InterviewSession> findByStatus(InterviewStatus status);
+
+    int deleteByRoomId(Long roomId);
 }

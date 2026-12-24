@@ -10,13 +10,14 @@ import com.roommates.room.dto.RoomUpdateRequest;
 public interface RoomService {
     PageResponse<RoomResponse> findAll(RoomSearch filter, PageQuery page);
 
-    RoomResponse findById(Long id);
+    RoomResponse findById(Long id, Long userId);
 
     RoomResponse create(RoomCreateRequest request, Long userId);
 
-    RoomResponse update(Long id, RoomUpdateRequest request);
+    RoomResponse update(Long id, RoomUpdateRequest request, Long userId);
 
-    RoomResponse patch(Long id, RoomPatchRequest request);
+    RoomResponse patch(Long id, RoomPatchRequest request, Long userId);
 
-    void delete(Long id);
+    /** {@code admin}, isteği yapanın platform yöneticisi olduğunu söyler; yönetici her odayı silebilir. */
+    void delete(Long id, Long userId, boolean admin);
 }
