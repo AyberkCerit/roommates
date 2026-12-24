@@ -1,0 +1,291 @@
+[
+  {
+    "id": "q01",
+    "topic": "konteyner silinince veriler ne oluyor",
+    "category": "TECHNICAL",
+    "level": "INTERMEDIATE",
+    "expectedDocIds": [
+      "docker-dagitim"
+    ],
+    "expectedSections": [
+      "Volume ile kalıcı veri",
+      "İmaj ve container farkı"
+    ]
+  },
+  {
+    "id": "q02",
+    "topic": "transactional rollback yapmiyor",
+    "category": "TECHNICAL",
+    "level": "INTERMEDIATE",
+    "expectedDocIds": [
+      "jpa-transaction"
+    ],
+    "expectedSections": [
+      "@Transactional nasıl çalışır ve ne zaman geri alır"
+    ]
+  },
+  {
+    "id": "q03",
+    "topic": "optimistic locking",
+    "category": "TECHNICAL",
+    "level": "ADVANCED",
+    "expectedDocIds": [
+      "jpa-transaction"
+    ],
+    "expectedSections": [
+      "İyimser ve kötümser kilitleme",
+      "Kayıp güncelleme (lost update)"
+    ]
+  },
+  {
+    "id": "q04",
+    "topic": "jwt logout",
+    "category": "TECHNICAL",
+    "level": "INTERMEDIATE",
+    "expectedDocIds": [
+      "guvenlik-jwt"
+    ],
+    "expectedSections": [
+      "JWT'nin sınırları ve iptal sorunu"
+    ]
+  },
+  {
+    "id": "q05",
+    "topic": "sifreyi veritabaninda nasil tutariz",
+    "category": "TECHNICAL",
+    "level": "BEGINNER",
+    "expectedDocIds": [
+      "guvenlik-jwt"
+    ],
+    "expectedSections": [
+      "Parola nasıl saklanır"
+    ]
+  },
+  {
+    "id": "q06",
+    "topic": "interface mi abstract class mi",
+    "category": "TECHNICAL",
+    "level": "BEGINNER",
+    "expectedDocIds": [
+      "nesne-yonelimli"
+    ],
+    "expectedSections": [
+      "Arayüz ile soyut sınıf farkı"
+    ]
+  },
+  {
+    "id": "q07",
+    "topic": "liskov",
+    "category": "TECHNICAL",
+    "level": "ADVANCED",
+    "expectedDocIds": [
+      "nesne-yonelimli"
+    ],
+    "expectedSections": [
+      "Liskov yerine geçme ilkesi",
+      "SOLID ilkeleri"
+    ]
+  },
+  {
+    "id": "q08",
+    "topic": "string immutable",
+    "category": "TECHNICAL",
+    "level": "BEGINNER",
+    "expectedDocIds": [
+      "java-temelleri"
+    ],
+    "expectedSections": [
+      "String neden değişmezdir"
+    ]
+  },
+  {
+    "id": "q09",
+    "topic": "garbage collector",
+    "category": "TECHNICAL",
+    "level": "ADVANCED",
+    "focus": "java'da yine de memory leak olur mu",
+    "expectedDocIds": [
+      "java-temelleri"
+    ],
+    "expectedSections": [
+      "Çöp toplayıcı ne zaman devreye girer"
+    ]
+  },
+  {
+    "id": "q10",
+    "topic": "arraylist linkedlist hangisi",
+    "category": "TECHNICAL",
+    "level": "BEGINNER",
+    "expectedDocIds": [
+      "koleksiyonlar"
+    ],
+    "expectedSections": [
+      "ArrayList ve LinkedList karşılaştırması",
+      "Koleksiyon işlemlerinin zaman karmaşıklığı"
+    ]
+  },
+  {
+    "id": "q11",
+    "topic": "ConcurentModificationExeption",
+    "category": "TECHNICAL",
+    "level": "INTERMEDIATE",
+    "expectedDocIds": [
+      "koleksiyonlar"
+    ],
+    "expectedSections": [
+      "Dolaşırken koleksiyonu değiştirmek"
+    ]
+  },
+  {
+    "id": "q12",
+    "topic": "autowired kullanmak kotu mu",
+    "category": "TECHNICAL",
+    "level": "BEGINNER",
+    "expectedDocIds": [
+      "spring-ioc"
+    ],
+    "expectedSections": [
+      "Constructor injection neden tercih edilir"
+    ]
+  },
+  {
+    "id": "q13",
+    "topic": "bean scope",
+    "category": "TECHNICAL",
+    "level": "INTERMEDIATE",
+    "expectedDocIds": [
+      "spring-ioc"
+    ],
+    "expectedSections": [
+      "Bean kapsamları ve singleton tuzağı"
+    ]
+  },
+  {
+    "id": "q14",
+    "topic": "mockito mock stub farkı",
+    "category": "TECHNICAL",
+    "level": "INTERMEDIATE",
+    "expectedDocIds": [
+      "test"
+    ],
+    "expectedSections": [
+      "Test dublörleri: stub, mock, fake ve spy"
+    ]
+  },
+  {
+    "id": "q15",
+    "topic": "index var ama sorgu yavaş",
+    "category": "TECHNICAL",
+    "level": "ADVANCED",
+    "focus": "explain çıktısını okuma",
+    "expectedDocIds": [
+      "sql-iliskiler"
+    ],
+    "expectedSections": [
+      "İndeks nasıl çalışır, ne zaman kullanılmaz",
+      "Bileşik indekste sütun sırası"
+    ]
+  },
+  {
+    "id": "q16",
+    "topic": "global exception handler",
+    "category": "TECHNICAL",
+    "level": "INTERMEDIATE",
+    "focus": "her hatada 500 dönmesin",
+    "expectedDocIds": [
+      "hata-yonetimi"
+    ],
+    "expectedSections": [
+      "@RestControllerAdvice ile merkezi hata yönetimi",
+      "REST API'de hata yanıtı tasarımı"
+    ]
+  },
+  {
+    "id": "q17",
+    "topic": "sonsuz kaydırma",
+    "category": "TECHNICAL",
+    "level": "ADVANCED",
+    "expectedDocIds": [
+      "http-rest"
+    ],
+    "expectedSections": [
+      "Sayfalama: offset ve imleç"
+    ]
+  },
+  {
+    "id": "q18",
+    "topic": "kendinden bahset",
+    "category": "BEHAVIORAL",
+    "level": "BEGINNER",
+    "expectedDocIds": [
+      "davranissal-star"
+    ],
+    "expectedSections": [
+      "Kendini tanıt sorusu"
+    ]
+  },
+  {
+    "id": "q19",
+    "topic": "yeni bir framework ogrenme",
+    "category": "BEHAVIORAL",
+    "level": "INTERMEDIATE",
+    "expectedDocIds": [
+      "davranissal-star"
+    ],
+    "expectedSections": [
+      "Yeni bir teknolojiyi nasıl öğrendin"
+    ]
+  },
+  {
+    "id": "q20",
+    "topic": "code reviewda eleştiri almak",
+    "category": "BEHAVIORAL",
+    "level": "INTERMEDIATE",
+    "expectedDocIds": [
+      "davranissal-star"
+    ],
+    "expectedSections": [
+      "Geri bildirim alma ve verme"
+    ]
+  },
+  {
+    "id": "q21",
+    "topic": "react useEffect",
+    "category": "TECHNICAL",
+    "level": "INTERMEDIATE",
+    "expectedDocIds": [],
+    "expectedSections": []
+  },
+  {
+    "id": "q22",
+    "topic": "kafka partition ve consumer group",
+    "category": "TECHNICAL",
+    "level": "ADVANCED",
+    "expectedDocIds": [],
+    "expectedSections": []
+  },
+  {
+    "id": "q23",
+    "topic": "makine ogrenmesinde overfitting",
+    "category": "TECHNICAL",
+    "level": "BEGINNER",
+    "expectedDocIds": [],
+    "expectedSections": []
+  },
+  {
+    "id": "q24",
+    "topic": "fotosentez",
+    "category": "TECHNICAL",
+    "level": "BEGINNER",
+    "expectedDocIds": [],
+    "expectedSections": []
+  },
+  {
+    "id": "q25",
+    "topic": "futbolda ofsayt kuralı",
+    "category": "BEHAVIORAL",
+    "level": "BEGINNER",
+    "expectedDocIds": [],
+    "expectedSections": []
+  }
+]
