@@ -1,14 +1,17 @@
 package com.roommates.account;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doAnswer;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,6 +34,7 @@ import com.roommates.support.AbstractIT;
 import com.roommates.support.CapturedLogs;
 import com.roommates.support.TestUsers;
 import com.roommates.support.TestUsers.TestUser;
+import com.roommates.user.User;
 import com.roommates.user.UserRepository;
 
 @MockitoSpyBean(types = UserRepository.class)
@@ -144,16 +148,59 @@ class AccountIT extends AbstractIT {
             return bulunan;
         }).when(baglam.getBean(UserRepository.class)).findByUsername(ad);
 
-        CompletableFuture<MvcTestResult> ilk =
-                CompletableFuture.supplyAsync(() -> kaydol(ad, ad + "@example.com", PAROLA));
-        CompletableFuture<MvcTestResult> ikinci =
-                CompletableFuture.supplyAsync(() -> kaydol(ad, ad + "@example.com", PAROLA));
+        List<Integer> durumlar = birlikte(
+                () -> kaydol(ad, "bir-" + ad + "@example.com", PAROLA),
+                () -> kaydol(ad, "iki-" + ad + "@example.com", PAROLA));
 
-        List<Integer> durumlar = List.of(
-                ilk.get(30, TimeUnit.SECONDS).getResponse().getStatus(),
-                ikinci.get(30, TimeUnit.SECONDS).getResponse().getStatus());
         assertThat(durumlar).containsExactlyInAnyOrder(201, 409);
-        assertThat(cikti.getAll()).doesNotContain(ad + "@example.com");
+        assertThat(cikti.getAll())
+                .contains("users.UKr43af9ap4edm43mmtq01oddj6")
+                .doesNotContain(ad + "@example.com");
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void patchMe_parallelSameEmail_oneOkOneConflict(CapturedOutput cikti) throws Exception {
+        TestUser bir = users.create();
+        TestUser iki = users.create();
+        String eposta = yeniAd() + "@example.com";
+        CyclicBarrier ikisiDeBaktiktanSonra = new CyclicBarrier(2);
+        doAnswer(cagri -> {
+            Object bulunan = cagri.callRealMethod();
+            ikisiDeBaktiktanSonra.await(10, TimeUnit.SECONDS);
+            return bulunan;
+        }).when(baglam.getBean(UserRepository.class)).findByEmail(eposta);
+        String govde = "{\"email\": \"" + eposta + "\"}";
+
+        List<Integer> durumlar = birlikte(() -> benDegistir(bir, govde), () -> benDegistir(iki, govde));
+
+        assertThat(durumlar).containsExactlyInAnyOrder(200, 409);
+        assertThat(cikti.getAll())
+                .contains("users.UK6dotkott2kjsp8vw4d0m25fb7")
+                .doesNotContain(eposta);
+    }
+
+    @Test
+    void patchMe_inFlight_doesNotReenableAccountDisabledMeanwhile() throws Exception {
+        TestUser kullanici = users.create();
+
+        benDegistirirken(kullanici, () -> assertThat(mvc.patch().uri("/api/users/" + kullanici.id())
+                .header(HttpHeaders.AUTHORIZATION, users.admin().bearer())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"enabled\": false}")).hasStatus(HttpStatus.OK));
+
+        assertThat(girisYap(kullanici.username(), TestUsers.PASSWORD)).hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
+    void patchMe_inFlight_doesNotRestoreOldPassword() throws Exception {
+        TestUser kullanici = users.create();
+
+        benDegistirirken(kullanici, () -> assertThat(parolaDegistir(kullanici, TestUsers.PASSWORD, PAROLA))
+                .hasStatus(HttpStatus.NO_CONTENT));
+
+        assertThat(girisYap(kullanici.username(), TestUsers.PASSWORD)).hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(girisYap(kullanici.username(), PAROLA)).hasStatus(HttpStatus.OK);
     }
 
     @Test
@@ -249,6 +296,8 @@ class AccountIT extends AbstractIT {
         String eposta = ad + "@gizli.example.com";
         String yeniEposta = yeniAd() + "@gizli.example.com";
         String yeniParola = "Degisen.2026!";
+        String kisaParola = "Ks.26!x";
+        String bozukEposta = "bozuk-adres.gizli.example.com";
         List<String> kayitlar;
 
         // Spring ayrıntılı düzeylerde istek ve cevap gövdelerini de yazar.
@@ -263,6 +312,16 @@ class AccountIT extends AbstractIT {
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("{\"currentPassword\": \"" + PAROLA + "\", \"newPassword\": \"" + yeniParola + "\"}"))
                     .hasStatus(HttpStatus.NO_CONTENT);
+            // Reddedilen değerler de günlüğe yazılmamalı.
+            assertThat(kaydol(yeniAd(), yeniAd() + "@example.com", kisaParola)).hasStatus(HttpStatus.BAD_REQUEST);
+            assertThat(kaydol(yeniAd(), bozukEposta, PAROLA)).hasStatus(HttpStatus.BAD_REQUEST);
+            assertThat(mvc.put().uri("/api/me/password").header(HttpHeaders.AUTHORIZATION, yetki)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"currentPassword\": \"" + PAROLA + "\", \"newPassword\": \"" + kisaParola + "\"}"))
+                    .hasStatus(HttpStatus.BAD_REQUEST);
+            assertThat(mvc.patch().uri("/api/me").header(HttpHeaders.AUTHORIZATION, yetki)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"email\": \"" + bozukEposta + "\"}")).hasStatus(HttpStatus.BAD_REQUEST);
             assertThat(springin.messages())
                     .anyMatch(kayit -> kayit.contains("RegisterRequest"))
                     .anyMatch(kayit -> kayit.contains("PasswordChangeRequest"))
@@ -271,7 +330,39 @@ class AccountIT extends AbstractIT {
         }
 
         assertThat(kayitlar).allSatisfy(metin ->
-                assertThat(metin).doesNotContain(PAROLA, yeniParola, eposta, yeniEposta));
+                assertThat(metin).doesNotContain(PAROLA, yeniParola, kisaParola, eposta, yeniEposta, bozukEposta));
+    }
+
+    /** E-posta değiştiren PATCH'i, kullanıcıyı okumuş ama henüz yazmamışken bekletip araya başka işlem sokar. */
+    private void benDegistirirken(TestUser kullanici, Runnable arada) throws Exception {
+        String eposta = yeniAd() + "@example.com";
+        CountDownLatch okudu = new CountDownLatch(1);
+        CountDownLatch devam = new CountDownLatch(1);
+        doAnswer(cagri -> {
+            okudu.countDown();
+            assertThat(devam.await(10, TimeUnit.SECONDS)).isTrue();
+            return cagri.callRealMethod();
+        }).when(baglam.getBean(UserRepository.class))
+                .update(argThat((User k) -> k != null && eposta.equals(k.getEmail())));
+
+        CompletableFuture<MvcTestResult> bekleyen = CompletableFuture.supplyAsync(
+                () -> benDegistir(kullanici, "{\"email\": \"" + eposta + "\"}"));
+        try {
+            assertThat(okudu.await(10, TimeUnit.SECONDS)).isTrue();
+            arada.run();
+        } finally {
+            devam.countDown();
+        }
+        assertThat(bekleyen.get(30, TimeUnit.SECONDS)).hasStatus(HttpStatus.OK);
+    }
+
+    private static List<Integer> birlikte(Supplier<MvcTestResult> bir, Supplier<MvcTestResult> iki)
+            throws Exception {
+        CompletableFuture<MvcTestResult> ilk = CompletableFuture.supplyAsync(bir);
+        CompletableFuture<MvcTestResult> ikinci = CompletableFuture.supplyAsync(iki);
+        return List.of(
+                ilk.get(30, TimeUnit.SECONDS).getResponse().getStatus(),
+                ikinci.get(30, TimeUnit.SECONDS).getResponse().getStatus());
     }
 
     private static String yeniAd() {

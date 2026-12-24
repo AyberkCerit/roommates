@@ -33,4 +33,11 @@ public record UserResponse(
                 kullanici.getCreatedAt(),
                 rolAdlari);
     }
+
+    // Spring ayrıntılı günlükte cevap gövdesini yazar; e-posta orada görünmemeli.
+    @Override
+    public String toString() {
+        return "UserResponse[id=" + id + ", username=" + username + ", email=***, displayName=" + displayName
+                + ", enabled=" + enabled + ", createdAt=" + createdAt + ", roles=" + roles + "]";
+    }
 }

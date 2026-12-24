@@ -21,8 +21,13 @@ spring:
 logging:
   level:
     # Hibernate, veritabanı hata mesajını olduğu gibi yazar; benzersizlik hatasında mesaj e-postayı taşır.
-    # Hata yine GlobalExceptionHandler'da kaydedilir.
+    # Hata kaybolmaz: kural ihlallerini yakalayan kod kısıt adını ve SQL kodunu, diğer veritabanı
+    # hatalarını GlobalExceptionHandler yığın iziyle kaydeder.
     org.hibernate.orm.jdbc.error: "off"
+    # Doğrulama hatası nesnesi reddedilen değerleri (parola, e-posta) taşır. Onu çözücü DEBUG'da
+    # ("Resolved [...]"), HandlerMethod ise TRACE'te ("Arguments: [...]") yazar.
+    org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver: info
+    org.springframework.web.method.HandlerMethod: info
 
 roommates:
   jwt:

@@ -2,6 +2,8 @@ package com.roommates.user.dto;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
@@ -21,5 +23,12 @@ class UserRequestToStringTest {
         }).allSatisfy(istek -> assertThat(istek.toString())
                 .contains("ali")
                 .doesNotContain(PAROLA, EPOSTA));
+    }
+
+    @Test
+    void response_toString_hidesEmail() {
+        UserResponse cevap = new UserResponse(1L, "ali", EPOSTA, "Ali", true, Instant.EPOCH, List.of("ROLE_USER"));
+
+        assertThat(cevap.toString()).contains("ali").doesNotContain(EPOSTA);
     }
 }

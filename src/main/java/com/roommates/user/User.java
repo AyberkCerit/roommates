@@ -15,7 +15,11 @@ import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.Table;
 
+import org.hibernate.annotations.DynamicUpdate;
+
 @Entity
+// Yalnız değişen sütunlar yazılır; yoksa eşzamanlı bir istek pasifliği veya yeni parolayı eski değerle ezerdi.
+@DynamicUpdate
 @Table(name = "users")
 public class User {
     @Id

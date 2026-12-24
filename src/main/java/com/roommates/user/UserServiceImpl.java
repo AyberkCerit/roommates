@@ -10,6 +10,8 @@ import java.util.Set;
 
 import jakarta.persistence.PersistenceException;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -17,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.roommates.common.error.ConflictException;
+import com.roommates.common.error.DatabaseErrorSummary;
 import com.roommates.common.error.InvalidRequestException;
 import com.roommates.common.error.ResourceNotFoundException;
 import com.roommates.user.dto.UserCreateRequest;
@@ -26,6 +29,8 @@ import com.roommates.user.dto.UserUpdateRequest;
 
 @Service
 public class UserServiceImpl implements UserService {
+    private static final Logger logYazici = LoggerFactory.getLogger(UserServiceImpl.class);
+
     private final UserRepository kullaniciDeposu;
     private final RoleRepository rolDeposu;
     private final PasswordEncoder parolaSifreleyici;
@@ -154,9 +159,8 @@ public class UserServiceImpl implements UserService {
         try {
             kullaniciDeposu.delete(kullanici);
             kullaniciDeposu.flush();
-        } catch (DataIntegrityViolationException hata) {
-            throw new ConflictException("Kullanıcının odaları veya oturumları olduğu için silinemez");
-        } catch (PersistenceException hata) {
+        } catch (DataIntegrityViolationException | PersistenceException hata) {
+            logYazici.warn("Kullanıcı silinemedi: id=" + id + " " + DatabaseErrorSummary.of(hata));
             throw new ConflictException("Kullanıcının odaları veya oturumları olduğu için silinemez");
         }
     }
