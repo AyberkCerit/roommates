@@ -28,6 +28,7 @@ import com.roommates.room.RoomMembership;
 import com.roommates.room.RoomMembershipRepository;
 import com.roommates.room.RoomType;
 import com.roommates.user.User;
+import com.roommates.user.UserRepository;
 
 /** Oturum yazan her işlem önce odayı kilitler; üyelikler ve oturum kilitten sonra okunur. */
 @Service
@@ -38,6 +39,7 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
 
     private final InterviewSessionRepository mulakatDeposu;
     private final RoomMembershipRepository uyelikDeposu;
+    private final UserRepository kullaniciDeposu;
     private final RoomAccess odaErisimi;
     private final Clock saat;
     private final QuestionProvider teknikSoruSaglayici;
@@ -45,12 +47,14 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
 
     public InterviewSessionServiceImpl(InterviewSessionRepository mulakatDeposu,
                                        RoomMembershipRepository uyelikDeposu,
+                                       UserRepository kullaniciDeposu,
                                        RoomAccess odaErisimi,
                                        Clock saat,
                                        QuestionProvider technicalQuestionProvider,
                                        @Qualifier("behavioral") @Lazy QuestionProvider behavioralQuestionProvider) {
         this.mulakatDeposu = mulakatDeposu;
         this.uyelikDeposu = uyelikDeposu;
+        this.kullaniciDeposu = kullaniciDeposu;
         this.odaErisimi = odaErisimi;
         this.saat = saat;
         this.teknikSoruSaglayici = technicalQuestionProvider;
@@ -108,7 +112,7 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
     public InterviewSessionResponse update(Long id, InterviewSessionUpdateRequest istek, Long userId) {
         InterviewSession mulakat = odayiKilitleyipBul(id, userId);
 
-        odaDegistirilemez(mulakat, istek.roomId());
+        RoomAccess.requireSameRoom(mulakat.getRoom().getId(), istek.roomId());
         katilimcilariDegistir(mulakat, istek.interviewerId(), istek.candidateId());
         durumuDegistir(mulakat, istek.status());
         mulakat.setTopic(istek.topic());
@@ -129,7 +133,7 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
             throw new InvalidRequestException("Birincil anahtar (id) PATCH ile değiştirilemez");
         }
 
-        odaDegistirilemez(mulakat, istek.roomId());
+        RoomAccess.requireSameRoom(mulakat.getRoom().getId(), istek.roomId());
         Long mulakatciId = mulakat.getInterviewer().getId();
         if (istek.interviewerId() != null) {
             mulakatciId = istek.interviewerId();
@@ -193,12 +197,6 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
         mulakat.getRoom().touch(Instant.now(saat));
     }
 
-    private void odaDegistirilemez(InterviewSession mulakat, Long istenen) {
-        if (istenen != null && !istenen.equals(mulakat.getRoom().getId())) {
-            throw new InvalidRequestException("Oturum başka odaya taşınamaz");
-        }
-    }
-
     private void ayniKisiOlamaz(Long mulakatciId, Long adayId) {
         if (mulakatciId.equals(adayId)) {
             throw new InvalidRequestException("Mülakatçı ve aday aynı kişi olamaz");
@@ -231,10 +229,16 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
         return bulunan.get();
     }
 
-    // Olmayan kullanıcı da üye olmayan gibi 400 alır: cevap hangi id'lerin var olduğunu söylemez.
+    // Olmayan kullanıcı 404, odanın üyesi olmayan 400 alır. Yetkiden sonra çağrılır; yoksa yetkisiz biri
+    // hangi id'lerin var olduğunu buradan öğrenirdi.
     private User odaUyesiniBul(Room oda, Long userId) {
-        return uyelikDeposu.findByRoomIdAndUserId(oda.getId(), userId)
-                .map(RoomMembership::getUser)
-                .orElseThrow(() -> new InvalidRequestException("Mülakatçı ve aday odanın üyesi olmalı"));
+        Optional<RoomMembership> uyelik = uyelikDeposu.findByRoomIdAndUserId(oda.getId(), userId);
+        if (uyelik.isPresent()) {
+            return uyelik.get().getUser();
+        }
+        if (kullaniciDeposu.findById(userId).isEmpty()) {
+            throw new ResourceNotFoundException("Kullanıcı", userId);
+        }
+        throw new InvalidRequestException("Mülakatçı ve aday odanın üyesi olmalı");
     }
 }

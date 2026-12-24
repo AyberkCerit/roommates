@@ -106,7 +106,7 @@ public class StudySessionServiceImpl implements StudySessionService {
     public StudySessionResponse update(Long id, StudySessionUpdateRequest istek, Long userId) {
         StudySession oturum = odayiKilitleyipBul(id, userId);
 
-        odaDegistirilemez(oturum, istek.roomId());
+        RoomAccess.requireSameRoom(oturum.getRoom().getId(), istek.roomId());
         durumuDegistir(oturum, istek.status());
         oturum.setTitle(istek.title());
         oturum.setFocusMinutes(istek.focusMinutes());
@@ -126,7 +126,7 @@ public class StudySessionServiceImpl implements StudySessionService {
             throw new InvalidRequestException("Birincil anahtar (id) PATCH ile değiştirilemez");
         }
 
-        odaDegistirilemez(oturum, istek.roomId());
+        RoomAccess.requireSameRoom(oturum.getRoom().getId(), istek.roomId());
         if (istek.status() != null) {
             durumuDegistir(oturum, istek.status());
         }
@@ -176,12 +176,6 @@ public class StudySessionServiceImpl implements StudySessionService {
 
         oturum.setStatus(yeniDurum);
         oturum.getRoom().touch(simdi);
-    }
-
-    private void odaDegistirilemez(StudySession oturum, Long istenen) {
-        if (istenen != null && !istenen.equals(oturum.getRoom().getId())) {
-            throw new InvalidRequestException("Oturum başka odaya taşınamaz");
-        }
     }
 
     /**

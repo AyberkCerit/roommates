@@ -25,6 +25,7 @@ import com.roommates.room.RoomMembershipRepository;
 import com.roommates.room.RoomRole;
 import com.roommates.room.RoomType;
 import com.roommates.user.User;
+import com.roommates.user.UserRepository;
 
 class InterviewSessionServiceTest {
     // Sistem saatinden uzakta: yanlış saat kullanılırsa testler düşer.
@@ -47,8 +48,8 @@ class InterviewSessionServiceTest {
         when(mulakatDeposu.update(any())).thenAnswer(cagri -> cagri.getArgument(0));
         mulakatci = uye(2L);
         aday = uye(3L);
-        servis = new InterviewSessionServiceImpl(mulakatDeposu, uyelikDeposu, odaErisimi,
-                Clock.fixed(SIMDI, ZoneOffset.UTC), konu -> "teknik: " + konu, konu -> "davranışsal: " + konu);
+        servis = new InterviewSessionServiceImpl(mulakatDeposu, uyelikDeposu, mock(UserRepository.class),
+                odaErisimi, Clock.fixed(SIMDI, ZoneOffset.UTC), konu -> "teknik: " + konu, konu -> "davranışsal: " + konu);
     }
 
     @ParameterizedTest

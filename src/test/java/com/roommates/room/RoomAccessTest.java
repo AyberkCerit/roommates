@@ -1,6 +1,7 @@
 package com.roommates.room;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -13,6 +14,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import com.roommates.common.error.ForbiddenOperationException;
+import com.roommates.common.error.InvalidRequestException;
 import com.roommates.common.error.ResourceNotFoundException;
 import com.roommates.user.User;
 
@@ -89,6 +91,16 @@ class RoomAccessTest {
         assertThatThrownBy(() -> erisim.lockRoom(ODA))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessage("Oda bulunamadı: id=7");
+    }
+
+    @Test
+    void requireSameRoom_acceptsTheSameOrNoRoom() {
+        // Aynı nesne değil: id'ler değer olarak karşılaştırılmalı.
+        assertThatCode(() -> RoomAccess.requireSameRoom(1000L, Long.valueOf("1000"))).doesNotThrowAnyException();
+        assertThatCode(() -> RoomAccess.requireSameRoom(1000L, null)).doesNotThrowAnyException();
+        assertThatThrownBy(() -> RoomAccess.requireSameRoom(1000L, 1001L))
+                .isInstanceOf(InvalidRequestException.class)
+                .hasMessage("Oturum başka odaya taşınamaz");
     }
 
     private void denetle(boolean izinli, RoomMembership uyelik, Denetim denetim) {

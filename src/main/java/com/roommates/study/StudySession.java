@@ -19,7 +19,6 @@ import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
 import com.roommates.room.Room;
-import com.roommates.room.RoomAccess;
 
 @Entity
 // Yalnız değişen sütunlar yazılır; bayat okunmuş bir satır başka bir isteğin değişikliğini geri almaz.
@@ -119,7 +118,10 @@ public class StudySession {
         this.startedAt = startedAt;
     }
 
-    /** Oturum açıldığı odada kalır; oda kilidinin kuralı buna dayanır ({@link RoomAccess#lockRoom}). */
+    /**
+     * Oturum açıldığı odada kalır; oda kilidinin kuralı buna dayanır
+     * ({@link com.roommates.room.RoomAccess#lockRoom}).
+     */
     public Room getRoom() {
         return room;
     }

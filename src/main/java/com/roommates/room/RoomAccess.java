@@ -5,6 +5,7 @@ import java.util.Optional;
 import org.springframework.stereotype.Component;
 
 import com.roommates.common.error.ForbiddenOperationException;
+import com.roommates.common.error.InvalidRequestException;
 import com.roommates.common.error.ResourceNotFoundException;
 
 /**
@@ -39,6 +40,17 @@ public class RoomAccess {
     public Room lockRoom(Long roomId) {
         return odaDeposu.findByIdForUpdate(roomId)
                 .orElseThrow(() -> new ResourceNotFoundException("Oda", roomId));
+    }
+
+    /**
+     * Oturum açıldığı odada kalır; {@link #lockRoom}'daki istisna buna dayanır. Başka bir oda istenirse 400.
+     *
+     * @param requestedRoomId istekte gönderilen oda; {@code null} ise gönderilmemiştir
+     */
+    public static void requireSameRoom(Long roomId, Long requestedRoomId) {
+        if (requestedRoomId != null && !requestedRoomId.equals(roomId)) {
+            throw new InvalidRequestException("Oturum başka odaya taşınamaz");
+        }
     }
 
     /** Açık odayı herkes, özel odayı yalnız üyeleri görür. */

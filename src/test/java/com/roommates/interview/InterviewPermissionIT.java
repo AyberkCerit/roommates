@@ -122,20 +122,42 @@ class InterviewPermissionIT extends AbstractIT {
 
     @Test
     void create_participantsMustBeDifferentMembers() {
-        for (Long uyeOlmayan : List.of(disaridan.id(), OLMAYAN)) {
-            for (String govde : List.of(
-                    govde(oda, uyeOlmayan, aday.id(), "Java", "SCHEDULED"),
-                    govde(oda, mulakatci.id(), uyeOlmayan, "Java", "SCHEDULED"))) {
-                MvcTestResult sonuc = send(POST, mulakatci, YOL, govde);
-                assertThat(sonuc).hasStatus(HttpStatus.BAD_REQUEST);
-                // Kullanıcının var olup olmadığı cevaptan anlaşılmaz.
-                assertThat((String) read(sonuc, "$.message")).isEqualTo("Mülakatçı ve aday odanın üyesi olmalı");
-            }
+        for (String govde : List.of(
+                govde(oda, disaridan.id(), aday.id(), "Java", "SCHEDULED"),
+                govde(oda, mulakatci.id(), disaridan.id(), "Java", "SCHEDULED"))) {
+            MvcTestResult sonuc = send(POST, mulakatci, YOL, govde);
+            assertThat(sonuc).hasStatus(HttpStatus.BAD_REQUEST);
+            assertThat((String) read(sonuc, "$.message")).isEqualTo("Mülakatçı ve aday odanın üyesi olmalı");
         }
         assertThat(send(POST, mulakatci, YOL, govde(oda, aday.id(), aday.id(), "Java", "SCHEDULED")))
                 .hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(konular(sahip, "?roomId=" + oda)).isEmpty();
         assertThat(rooms.lastActivity(oda)).isEqualTo(ESKI);
+    }
+
+    /** Kullanıcının olmadığını yalnız yazma yetkisi olan öğrenir; diğerleri 403 alır. */
+    @ParameterizedTest
+    @ValueSource(strings = {"POST", "PUT", "PATCH"})
+    void missingParticipant_isNotFoundAfterThePermissionCheck(HttpMethod metot) {
+        Long oturum = olustur(oda, "Java", ZAMAN);
+        String hedef = yol(oturum);
+        List<TestUser> yetkisizler = List.of(disaridan, users.admin(), ucuncuUye());
+        if (metot == POST) {
+            hedef = YOL;
+            yetkisizler = List.of(disaridan, users.admin());
+        }
+
+        for (String govde : List.of(
+                govde(oda, OLMAYAN, aday.id(), "Yeni", "SCHEDULED"),
+                govde(oda, mulakatci.id(), OLMAYAN, "Yeni", "SCHEDULED"))) {
+            MvcTestResult sonuc = send(metot, mulakatci, hedef, govde);
+            assertThat(sonuc).hasStatus(HttpStatus.NOT_FOUND);
+            assertThat((String) read(sonuc, "$.message")).isEqualTo("Kullanıcı bulunamadı: id=" + OLMAYAN);
+            for (TestUser yetkisiz : yetkisizler) {
+                assertThat(send(metot, yetkisiz, hedef, govde)).hasStatus(HttpStatus.FORBIDDEN);
+            }
+        }
+        assertThat(konular(sahip, "?roomId=" + oda)).containsExactly("Java");
     }
 
     @Test
@@ -193,7 +215,7 @@ class InterviewPermissionIT extends AbstractIT {
         assertThat((String) read(ayniKisiler, "$.topic")).isEqualTo("Yeni");
         assertThat((String) read(ayniKisiler, "$.candidateUsername")).isEqualTo(aday.username());
 
-        for (Long gecersizAday : List.of(disaridan.id(), OLMAYAN, mulakatci.id())) {
+        for (Long gecersizAday : List.of(disaridan.id(), mulakatci.id())) {
             assertThat(send(metot, mulakatci, yol(oturum),
                     govde(null, mulakatci.id(), gecersizAday, "Geçersiz", "SCHEDULED")))
                     .hasStatus(HttpStatus.BAD_REQUEST);

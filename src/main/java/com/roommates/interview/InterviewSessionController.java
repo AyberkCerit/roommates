@@ -90,7 +90,7 @@ public class InterviewSessionController {
     @ApiResponse(responseCode = "400", description = "Geçersiz istek, oda mülakat odası değil, mülakatçı ile aday "
             + "aynı veya biri odanın üyesi değil",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    @ApiResponse(responseCode = "404", description = "Oda yok",
+    @ApiResponse(responseCode = "404", description = "Oda, mülakatçı veya aday yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "401", description = "Giriş yapılmamış",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
@@ -114,7 +114,7 @@ public class InterviewSessionController {
     @ApiResponse(responseCode = "400", description = "Geçersiz istek, başka bir roomId veya odanın üyesi olmayan "
             + "yeni katılımcı",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    @ApiResponse(responseCode = "404", description = "Oturum yok",
+    @ApiResponse(responseCode = "404", description = "Oturum veya yeni katılımcı yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "401", description = "Giriş yapılmamış",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
@@ -133,7 +133,7 @@ public class InterviewSessionController {
     @ApiResponse(responseCode = "400", description = "Geçersiz istek, başka bir roomId, odanın üyesi olmayan yeni "
             + "katılımcı veya gövdede id var",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    @ApiResponse(responseCode = "404", description = "Oturum yok",
+    @ApiResponse(responseCode = "404", description = "Oturum veya yeni katılımcı yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "401", description = "Giriş yapılmamış",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))

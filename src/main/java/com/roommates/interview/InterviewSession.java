@@ -19,7 +19,6 @@ import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
 import com.roommates.room.Room;
-import com.roommates.room.RoomAccess;
 import com.roommates.user.User;
 
 @Entity
@@ -121,7 +120,10 @@ public class InterviewSession {
         this.scheduledAt = scheduledAt;
     }
 
-    /** Oturum açıldığı odada kalır; oda kilidinin kuralı buna dayanır ({@link RoomAccess#lockRoom}). */
+    /**
+     * Oturum açıldığı odada kalır; oda kilidinin kuralı buna dayanır
+     * ({@link com.roommates.room.RoomAccess#lockRoom}).
+     */
     public Room getRoom() {
         return room;
     }
