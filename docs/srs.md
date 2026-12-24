@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Sürüm** | 1.1 |
+| **Sürüm** | 1.2 |
 | **Tarih** | 2026-12-24 |
 | **Ders** | YZMSEC319 Sunucu Uygulama Geliştirme (Dr. Öğr. Üyesi Samet Tonyalı) |
 | **Ekip** | Şevval (A), Pınar (B), Adem (C), Ayberk (D) |
@@ -329,7 +329,7 @@ Gereksinimler `MODÜL-NN` biçiminde numaralanır. "Sistem ... -malıdır" ifade
 
 ### 3.9 Yapay zekâ destekli özellik (YZ)
 
-Özellik **mülakat koçudur**: o turun mülakatçısı, oturumun konusu ve kategorisi için bir soru, beklenen cevap maddeleri ve bir devam sorusu önerisi ister. Öneri, ekibin kendi yazdığı bilgi notlarından bulunan parçalara dayanır ve kaynaklarını gösterir. Beklenen cevabı içerdiği için öneriyi yalnız o turun mülakatçısı görür. Uç nokta `POST /api/interview-sessions/{id}/coach-suggestions`'tır. Özellik şu gereksinimleri karşılamalıdır:
+Özellik **mülakat koçudur**: o turun mülakatçısı, oturumun konusu ve kategorisi için bir soru, beklenen cevap maddeleri ve bir devam sorusu önerisi ister. Öneri, yapay zekâ desteğiyle yazılıp ekibin onayladığı bilgi notlarından bulunan parçalara dayanır ve kaynaklarını gösterir. Beklenen cevabı içerdiği için öneriyi yalnız o turun mülakatçısı görür. Uç nokta `POST /api/interview-sessions/{id}/coach-suggestions`'tır. Özellik şu gereksinimleri karşılamalıdır:
 
 | No | Gereksinim | Etiket |
 |---|---|---|
@@ -386,6 +386,7 @@ Konu bilgi notlarında yoksa dil modeli çağrılmaz ve 400 döner.
 | Mülakat oturumu: oluşturma, görme | 403 | ✓ | ✓ | ✓ |
 | Mülakat oturumu: tur geçişi | 403 | yalnız o turun mülakatçısı | | |
 | Mülakat oturumu: güncelleme, silme | 403 | oturumun iki katılımcısı | | |
+| Mülakat oturumu: mülakatçıyı ve adayı değiştirme | 403 | yalnız o anki mülakatçı, mülakat başlamadan | | |
 | Geri bildirim yazma, okuma, düzenleme | 403 | MUL-07, MUL-08 ve iş kurallarına göre | | |
 | Davet kodu üretme, listeleme, iptal; üye çıkarma | 403 | 403 | ✓ | ✓ |
 | Moderatör atama, oda ayarları | 403 | 403 | 403 | ✓ |
@@ -695,3 +696,4 @@ Kontrol listesindeki 38 maddenin her biri vize tasarım belgesinin 12. bölümü
 |---|---|---|
 | 1.0 | 2026-11-08 | İlk taslak: proje önerisi, vize tasarımı ve ekip kararlarından (oda rolleri, davet, sohbet, iki turlu mülakat, 30 gün etkinlik kuralı, final senkron) derlendi. |
 | 1.1 | 2026-12-24 | Final kararları işlendi: mülakat koçu, yerel dil modeli, rol geçişi, düz oturum yolları. A3 dışındaki açık konular kapandı. Kararların gerekçesi [final tasarım belgesinde](superpowers/specs/2026-12-24-roommates-final-design.md). |
+| 1.2 | 2026-12-25 | Mülakatçıyı ve adayı değiştirme yetkisi daraltıldı (§3.10): aday kendini mülakatçı yapıp koçun önerisini okuyamaz. Bilgi notlarının nasıl yazıldığı açıklandı (§3.9). |
