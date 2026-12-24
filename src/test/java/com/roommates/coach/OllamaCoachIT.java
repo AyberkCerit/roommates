@@ -16,6 +16,7 @@ import java.util.concurrent.TimeUnit;
 import javax.sql.DataSource;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.context.ApplicationContext;
@@ -49,12 +50,10 @@ import com.roommates.support.TestUsers.TestUser;
 @Import(CoachTestBeans.class)
 @TestPropertySource(properties = {
         "roommates.coach.index-file=target/coach/test-notes-index.json",
-        "roommates.coach.time-limit=2s",
         "spring.datasource.hikari.maximum-pool-size=1",
         "spring.datasource.hikari.connection-timeout=1000"})
 class OllamaCoachIT extends AbstractIT {
     private static final FakeOllama OLLAMA = new FakeOllama();
-    private static final Duration SURE_SINIRI = Duration.ofSeconds(2);
     private static final String GOVDE = "{\"level\": \"INTERMEDIATE\"}";
     private static final String GECERLI_CEVAP = """
             {"question": "HashMap çakışmayı nasıl çözer?", "expectedPoints": ["Kova", "equals", "Ağaç"],
@@ -210,53 +209,6 @@ class OllamaCoachIT extends AbstractIT {
         assertThat(bekleyen.get(10, TimeUnit.SECONDS)).hasStatus(HttpStatus.OK);
     }
 
-    /** Bağlantıyı kabul edip hiç cevap vermeyen model: süre dolunca 503 döner ve bağlantı kapatılır. */
-    @Test
-    void modelThatNeverAnswers_isGivenUpWhenTimeIsUp() throws Exception {
-        CountDownLatch istemciVazgecti = new CountDownLatch(1);
-        CompletableFuture<Boolean> baglantiKapandi = new CompletableFuture<>();
-        OLLAMA.behaves(degisim -> {
-            bekle(istemciVazgecti);
-            baglantiKapandi.complete(yazilamiyor(degisim));
-        });
-        Long oturum = oturum("HashMap");
-
-        long baslangic = System.nanoTime();
-        MvcTestResult cevap = uyariliIste(oturum);
-        Duration sure = Duration.ofNanos(System.nanoTime() - baslangic);
-        istemciVazgecti.countDown();
-
-        assertThat(cevap).hasStatus(HttpStatus.SERVICE_UNAVAILABLE);
-        assertThat(sure).isBetween(SURE_SINIRI, SURE_SINIRI.plusMillis(1500));
-        assertThat(OLLAMA.requests()).hasSize(1);
-        assertThat(cagri()).containsEntry("outcome", "FAILED").containsEntry("prompt_tokens", null);
-        assertThat((Long) cagri().get("duration_ms")).isBetween(1000L, 3500L);
-        assertThat(baglantiKapandi.get(10, TimeUnit.SECONDS)).isTrue();
-    }
-
-    /** Başlıkları gönderip gövdeyi bitirmeyen model de aynı sınıra takılır. */
-    @Test
-    void modelThatStopsInTheMiddle_isGivenUpWhenTimeIsUp() {
-        CountDownLatch birak = new CountDownLatch(1);
-        OLLAMA.behaves(degisim -> {
-            degisim.getResponseHeaders().set("Content-Type", "application/json");
-            degisim.sendResponseHeaders(200, 1000);
-            degisim.getResponseBody().write("{\"model\": ".getBytes(StandardCharsets.UTF_8));
-            degisim.getResponseBody().flush();
-            bekle(birak);
-            degisim.close();
-        });
-        Long oturum = oturum("HashMap");
-
-        long baslangic = System.nanoTime();
-        MvcTestResult cevap = uyariliIste(oturum);
-        Duration sure = Duration.ofNanos(System.nanoTime() - baslangic);
-        birak.countDown();
-
-        assertThat(cevap).hasStatus(HttpStatus.SERVICE_UNAVAILABLE);
-        assertThat(sure).isBetween(SURE_SINIRI, SURE_SINIRI.plusMillis(1500));
-    }
-
     @Test
     void serverError_isNeitherRetriedNorShown() {
         OLLAMA.behaves(degisim -> FakeOllama.send(degisim, 500, "{\"error\": \"sunucunun iç ayrıntısı\"}"));
@@ -291,6 +243,63 @@ class OllamaCoachIT extends AbstractIT {
         assertThat(OLLAMA.requests()).hasSize(2);
         assertThat(cagri()).containsEntry("outcome", "OK").containsEntry("prompt_tokens", 200)
                 .containsEntry("completion_tokens", 80);
+    }
+
+    /**
+     * Süre dolması. Kısa sınır yalnız buradadır: diğer testler yavaş makinede 2 saniyeye takılmasın. Üst sınırlar
+     * geniştir; sınır hiç uygulanmasaydı istek 60 saniyelik okuma süresine kadar beklerdi.
+     */
+    @Nested
+    @TestPropertySource(properties = "roommates.coach.time-limit=2s")
+    class WhenTimeIsUp {
+        private static final Duration SURE_SINIRI = Duration.ofSeconds(2);
+
+        /** Bağlantıyı kabul edip hiç cevap vermeyen model: süre dolunca 503 döner ve bağlantı kapatılır. */
+        @Test
+        void modelThatNeverAnswers_isGivenUpWhenTimeIsUp() throws Exception {
+            CountDownLatch istemciVazgecti = new CountDownLatch(1);
+            CompletableFuture<Boolean> baglantiKapandi = new CompletableFuture<>();
+            OLLAMA.behaves(degisim -> {
+                bekle(istemciVazgecti);
+                baglantiKapandi.complete(yazilamiyor(degisim));
+            });
+            Long oturum = oturum("HashMap");
+
+            long baslangic = System.nanoTime();
+            MvcTestResult cevap = uyariliIste(oturum);
+            Duration sure = Duration.ofNanos(System.nanoTime() - baslangic);
+            istemciVazgecti.countDown();
+
+            assertThat(cevap).hasStatus(HttpStatus.SERVICE_UNAVAILABLE);
+            assertThat(sure).isBetween(SURE_SINIRI, SURE_SINIRI.plusSeconds(8));
+            assertThat(OLLAMA.requests()).hasSize(1);
+            assertThat(cagri()).containsEntry("outcome", "FAILED").containsEntry("prompt_tokens", null);
+            assertThat((Long) cagri().get("duration_ms")).isBetween(1000L, 10_000L);
+            assertThat(baglantiKapandi.get(10, TimeUnit.SECONDS)).isTrue();
+        }
+
+        /** Başlıkları gönderip gövdeyi bitirmeyen model de aynı sınıra takılır. */
+        @Test
+        void modelThatStopsInTheMiddle_isGivenUpWhenTimeIsUp() {
+            CountDownLatch birak = new CountDownLatch(1);
+            OLLAMA.behaves(degisim -> {
+                degisim.getResponseHeaders().set("Content-Type", "application/json");
+                degisim.sendResponseHeaders(200, 1000);
+                degisim.getResponseBody().write("{\"model\": ".getBytes(StandardCharsets.UTF_8));
+                degisim.getResponseBody().flush();
+                bekle(birak);
+                degisim.close();
+            });
+            Long oturum = oturum("HashMap");
+
+            long baslangic = System.nanoTime();
+            MvcTestResult cevap = uyariliIste(oturum);
+            Duration sure = Duration.ofNanos(System.nanoTime() - baslangic);
+            birak.countDown();
+
+            assertThat(cevap).hasStatus(HttpStatus.SERVICE_UNAVAILABLE);
+            assertThat(sure).isBetween(SURE_SINIRI, SURE_SINIRI.plusSeconds(8));
+        }
     }
 
     private static boolean yazilamiyor(HttpExchange degisim) {

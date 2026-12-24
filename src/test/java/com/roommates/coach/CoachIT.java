@@ -1,12 +1,13 @@
 package com.roommates.coach;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.doAnswer;
+import static org.awaitility.Awaitility.await;
 import static org.springframework.http.HttpMethod.DELETE;
 import static org.springframework.http.HttpMethod.GET;
 import static org.springframework.http.HttpMethod.PATCH;
 import static org.springframework.http.HttpMethod.POST;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -30,7 +31,6 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -47,7 +47,6 @@ import com.roommates.user.UserRepository;
 /** Koç uç noktası: yetki, günlük sınır ve kayıt. Model sahtedir; gerçek istemci {@link OllamaCoachIT}'tedir. */
 @Import(CoachTestBeans.class)
 @TestPropertySource(properties = "roommates.coach.index-file=target/coach/test-notes-index.json")
-@MockitoSpyBean(types = UserRepository.class)
 class CoachIT extends AbstractIT {
     private static final String GOVDE = "{\"level\": \"INTERMEDIATE\"}";
     private static final Instant BUGUN = Instant.parse("2026-11-10T12:00:00Z");
@@ -242,26 +241,22 @@ class CoachIT extends AbstractIT {
     }
 
     /**
-     * İki istek de kullanıcı satırının kilidinde beklerken bırakılır. Sayım kilitten önce yapılsa ya da anlık görüntü
+     * Kilit, MySQL iki isteğin kilit sorgusunu da beklettiğini gösterene kadar bırakılmaz (kullanıcı kendi
+     * iş parçacıklarını ek yetki olmadan görür). Sayım kilitten önce yapılsa ya da anlık görüntü
      * önceden alınmış olsa ikincisi, birincinin satırını görmez ve sınır aşılırdı.
      */
     @Test
     void limit_twoSimultaneousRequestsForTheLastRight() throws Exception {
         Long oturum = oturum("HashMap");
         cagriEkle(mulakatci, "OK", BUGUN, SINIR - 1);
-        CountDownLatch kilitIstendi = new CountDownLatch(2);
 
         List<CompletableFuture<MvcTestResult>> istekler = islem.execute(durum -> {
             kullaniciDeposu.findByIdForUpdate(mulakatci.id());
-            doAnswer(cagri -> {
-                kilitIstendi.countDown();
-                return cagri.callRealMethod();
-            }).when(kullaniciDeposu).findByIdForUpdate(mulakatci.id());
-
             var baslayanlar = List.of(
                     CompletableFuture.supplyAsync(() -> iste(mulakatci, oturum, GOVDE)),
                     CompletableFuture.supplyAsync(() -> iste(mulakatci, oturum, GOVDE)));
-            bekle(kilitIstendi);
+            // Kilit bizdeyken sorgu ancak bekliyorsa listede kalır.
+            await().atMost(Duration.ofSeconds(10)).pollInSameThread().until(() -> bekleyenKilitSorgusu() == 2);
             return baslayanlar;
         });
 
@@ -442,6 +437,12 @@ class CoachIT extends AbstractIT {
 
         assertThat(model.prompts().getFirst().sections()).isNotEmpty()
                 .allMatch(parca -> parca.category().name().equals(kategori));
+    }
+
+    private int bekleyenKilitSorgusu() {
+        return veritabani.queryForObject("SELECT COUNT(*) FROM information_schema.processlist "
+                + "WHERE db = DATABASE() AND id <> CONNECTION_ID() AND info LIKE '%from users%for update%'",
+                Integer.class);
     }
 
     private void reddedilir(TestUser kisi, Long oturum, HttpStatus durum) {

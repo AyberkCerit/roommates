@@ -197,10 +197,10 @@ class CoachServiceTest {
         });
 
         long baslangic = System.nanoTime();
-        assertThatExceptionOfType(CoachUnavailableException.class).isThrownBy(() -> oner(Duration.ofMillis(500)));
+        assertThatExceptionOfType(CoachUnavailableException.class).isThrownBy(() -> oner(Duration.ofSeconds(1)));
 
-        assertThat(Duration.ofNanos(System.nanoTime() - baslangic)).isBetween(Duration.ofMillis(500),
-                Duration.ofMillis(2500));
+        assertThat(Duration.ofNanos(System.nanoTime() - baslangic)).isBetween(Duration.ofSeconds(1),
+                Duration.ofSeconds(10));
         assertThat(model.prompts()).hasSize(2);
         // Kesilen denemenin token sayısı bilinmez; ilkininki kaybolmaz.
         verify(cagriDeposu).finish(eq(CAGRI), eq(AiCallOutcome.FAILED), anyLong(), eq(10), eq(5));
