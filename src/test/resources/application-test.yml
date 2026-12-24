@@ -1,0 +1,17 @@
+# Testler bu parolalara güvenir; SEED_*_PASSWORD ortam değişkenleri onları değiştirmesin.
+roommates:
+  seed:
+    admin-password: "Admin.2026!"
+    editor-password: "Editor.2026!"
+    viewer-password: "Viewer.2026!"
+    inactive-password: "Pasif.2026!"
+
+spring:
+  main:
+    banner-mode: off
+
+logging:
+  level:
+    root: warn
+    # Testte API belgesinin açık olduğuna dair uyarılar gürültüdür.
+    org.springdoc.core.events.SpringDocAppInitializer: error

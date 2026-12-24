@@ -44,7 +44,7 @@ Gümüşhane Üniversitesi YZMSEC319 Sunucu Uygulama Geliştirme dersi vize proj
    mysql -u root -p < docs/sql/01-create-db-user.sql
    ```
 
-Betik `roommates` veritabanını `utf8mb4` / `utf8mb4_0900_ai_ci` ile ve yalnız bu veritabanına yetkili `roommates` kullanıcısını oluşturur. Tablolar uygulama ilk açıldığında Hibernate tarafından otomatik oluşturulur (`spring.jpa.hibernate.ddl-auto=update`); veriler yeniden başlatmada korunur.
+Betik `roommates` veritabanını `utf8mb4` / `utf8mb4_0900_ai_ci` ile ve yalnız bu veritabanına yetkili `roommates` kullanıcısını oluşturur. Tabloları uygulama açılırken Flyway oluşturur ve günceller (`src/main/resources/db/migration`); Hibernate yalnız doğrular (`ddl-auto=validate`). Veriler yeniden başlatmada korunur.
 
 ## 4. Ortam değişkenleri
 

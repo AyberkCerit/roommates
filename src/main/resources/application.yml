@@ -1,3 +1,46 @@
+spring:
+  application:
+    name: roommates
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/roommates}
+    username: ${DB_USERNAME:roommates}
+    password: ${DB_PASSWORD:}
+  flyway:
+    # Flyway'den önce oluşmuş dolu veritabanı sürüm 1 sayılır; boş veritabanı V1'den kurulur.
+    baseline-on-migrate: true
+    baseline-version: 1
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        type:
+          prefer_native_enum_types: false
+
+roommates:
+  study:
+    default-focus-minutes: 25
+    default-break-minutes: 5
+  seed:
+    admin-password: ${SEED_ADMIN_PASSWORD:Admin.2026!}
+    editor-password: ${SEED_EDITOR_PASSWORD:Editor.2026!}
+    viewer-password: ${SEED_VIEWER_PASSWORD:Viewer.2026!}
+    inactive-password: ${SEED_INACTIVE_PASSWORD:Pasif.2026!}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+      roles: ROLE_ADMIN
+  info:
+    env:
+      enabled: true
+
 info:
   app:
     name: RoomMates
