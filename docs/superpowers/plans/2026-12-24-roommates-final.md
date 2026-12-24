@@ -43,6 +43,10 @@ Tarihler hedeftir, zorunluluk değil. Takvimin sabitleri: 30 Aralık–1 Ocak Ba
 - Daldaki denemeler Ayberk'in `roommates` veritabanına bağlanmaz; ayrı bir MySQL'de, gerekirse yedeğin kopyasıyla yapılır. O veritabanı yalnız `main`'e geçişte, yedek alındıktan sonra taşınır.
 - Testler: `*Test` birim (Docker'sız, `./mvnw test`), `*IT` entegrasyon (`./mvnw verify`).
 - Commit mesajları İngilizce, Conventional Commits.
+- Bir odaya bağlı satır ekleyen veya `Room.touch` çağıran her işlem, ilk veritabanı erişiminde `RoomAccess.lockRoom` ile odayı kilitler.
+- Kilit sırası: birden çok oda kilitlenecekse artan id ile; kullanıcı satırı kilitlenecekse odalardan sonra.
+- PATCH'te gönderilen metin alanı boş veya yalnız boşluk olamaz; POST ve PUT'taki kural aynen geçerlidir. Her yeni istek sınıfının sınırlarını POST, PUT ve PATCH için parametreli bir IT korur.
+- İstemciden gelen `Instant` saklanmadan önce ortak yardımcıyla mikrosaniyeye indirilir ve aralığı denetlenir.
 
 ## Gözden kaçabilecek durumlar
 
@@ -297,7 +301,7 @@ Gereksinimlerde açıkça yazmayan ama kullanıcıyı en olası biçimde etkiley
 - `KnowledgeIndex.search(String query, InterviewCategory category): List<KnowledgeSection>` — en çok 4 parça, eşik `roommates.coach.similarity-threshold` (0.5)
 - `KnowledgeIndex.ensureReady(): void` — indeks yoksa kurar; model kapalıysa `CoachUnavailableException` (503)
 
-**Ayarlar:** `spring.ai.ollama.chat.model=qwen3.5:4b`, `chat.think=false`, `chat.temperature=0.3`, `embedding.model=bge-m3`, `init.pull-model-strategy=never`, `spring.ai.retry.max-attempts=1` (varsayılanı 10; kapalı modelde dakikalarca bekletir), `spring.http.clients.read-timeout=30s` (koç en çok iki deneme yapar, toplam 60 sn).
+**Ayarlar:** `spring.ai.ollama.chat.model=qwen3.5:4b`, `chat.think=false`, `chat.temperature=0.3`, `embedding.model=bge-m3`, `init.pull-model-strategy=never`, `spring.ai.retry.max-attempts=1` (varsayılanı 10; kapalı modelde dakikalarca bekletir), `spring.http.clients.read-timeout=60s`. Model diskten ilk kez 34 saniyede yüklendi; 30 saniye, bilgisayar yeni açıldığında ilk isteği düşürürdü.
 
 - [ ] Başarısız testleri yaz (sahte `EmbeddingModel` ile, Ollama'sız):
   - `load_readsAllNotes` → 12 belge; her parçada `docId`, başlık ve kategori dolu; boş parça yok; `docId`'ler benzersiz.
@@ -306,6 +310,9 @@ Gereksinimlerde açıkça yazmayan ama kullanıcıyı en olası biçimde etkiley
   - `index_isReusedWhenNotesUnchanged` → ikinci kurulumda embedding modeli çağrılmaz; not değişince çağrılır (içerik özeti `data/knowledge-index.json` yanında tutulur).
   - `startup_withoutOllama` → uygulama açılır, `health` UP.
 - [ ] Uygula, `./mvnw verify` yeşil. Commit: `feat(coach): add knowledge base and vector index`
+
+**Denetimden eklenenler (25 Aralık)**
+- Sohbet modeli açılışta arka planda yüklenir. Yükleme başarısız olursa uygulama yine açılır, yalnız uyarı yazılır.
 
 ### Task F10: Koç uç noktası
 
@@ -339,6 +346,12 @@ Gereksinimlerde açıkça yazmayan ama kullanıcıyı en olası biçimde etkiley
   - `prompt_containsNoPersonalData` → modele giden metinde kullanıcı adı ve e-posta yok.
 - [ ] Uygula, `./mvnw verify` yeşil. Gerçek Ollama ile bir istek at; cevabı ve süreyi kaydet.
 - [ ] Commit: `feat(coach): add grounded interview suggestions with daily limit`
+
+**Denetimden eklenenler (25 Aralık)**
+- İki denemenin toplam süresi 60 saniyeyi aşmaz; ikinci deneme yalnız süre kaldıysa yapılır, süre dolunca 503.
+- Önce `RoomAccess.requireMember` çağrılır: odadan çıkarılan mülakatçı `currentInterviewer()` olsa da 403 alır.
+- Mülakatçı ve adayı yalnız `currentInterviewer()`, yalnız `SCHEDULED` durumunda değiştirebilir (403 / 400). Yoksa aday kendini mülakatçı yapıp öneriyi okuyabilir (D14). Öbür alanları iki katılımcı da güncelleyebilir.
+- Sınır denetimi kendi transaction'ında çalışır ve ilk veritabanı erişimi kullanıcı satırının kilididir. Mülakat ve üyelik ondan önce, ayrı bir transaction'da okunur; yoksa sayım bayat görüntüden yapılır.
 
 ### Task F11: Kaynak desteği ve istem enjeksiyonu ölçümü
 
@@ -392,6 +405,9 @@ Gereksinimlerde açıkça yazmayan ama kullanıcıyı en olası biçimde etkiley
   - `docker history` çıktısında parola veya anahtar yok.
 - [ ] Commit: `feat(ops): add Docker image and Compose setup`
 
+**Denetimden eklenenler (25 Aralık)**
+- Testcontainers yolu ilk kez burada çalıştırılır (`TEST_DB_URL` olmadan `./mvnw verify`).
+
 ### Task F14: Postman, README, demo verisi
 
 **Dosyalar:** `postman/*`, `README.md`, `CONTRIBUTING.md`, `scripts/demo-data.sh`; silinir: `scripts/creds.sh`, `scripts/check.sh`, `scripts/checks/` (Basic'e dayanıyor)
@@ -402,6 +418,12 @@ Gereksinimlerde açıkça yazmayan ama kullanıcıyı en olası biçimde etkiley
 - [ ] README: iki kurulum yolu (Docker ile tek komut, yerel), ortam değişkenleri, örnek kullanıcılar, yetki matrisi, koç için Ollama kurulumu, testleri çalıştırma. Boş bir klasöre klonlayıp yalnız README'yi izleyerek kur.
 - [ ] Commit: `docs: update README, Postman collection and demo data for the final stage`
 - [ ] **Taş 1:** Swagger'da bütün uçlar ve hata cevapları görünüyor. Alt agent, SRS'nin Faz 1–4 gereksinimlerini koda karşı denetler; bulgular kapanınca Ayberk'in onayıyla Faz 1–4 `main`'e alınır; öncesinde `roommates` veritabanı yedeklenir ve uygulama onunla bir kez açılıp geçiş doğrulanır.
+
+**Denetimden eklenenler (25 Aralık)**
+- SRS: §3.10 matrisine ve §4.6 tablosuna engel uçları; §4.4'teki 409 satırına "kayıt aynı anda değişiyor"; PLT-04'te `application.yml`.
+- Eski dosya adından veya `ddl-auto=update`'ten söz eden belgeler düzelir: `CONTRIBUTING.md`, `docs/gorev-dagilimi.md`, `docs/yapay-zeka-brifingi.md`.
+- Postman'deki giriş isteği "No Auth" olur; bozuk bir Bearer başlığı girişi de 401 yapar. Listeler artık sayfa nesnesidir.
+- Demo betiği yeni bir mülakat odası açar: eski 10 mülakat odası iki kişilik sınırı aştığı için yeni üye almaz.
 
 ---
 
@@ -420,6 +442,10 @@ Gereksinimlerde açıkça yazmayan ama kullanıcıyı en olası biçimde etkiley
 - [ ] Uygula. F6–F8'deki değiştiren metotlar da ilgili `RoomEvent`'i yayınlar.
 - [ ] `./mvnw verify` yeşil. Commit: `feat(message): add room chat and room events`
 
+**Denetimden eklenenler (25 Aralık)**
+- `room` paketi `video`, `study` ve `interview` paketlerine bağımlı olmaktan çıkar: `room` içinde `RoomContentRemover` arayüzü (`order()`, `removeByRoomId(Long)`), her modül kendi içeriğini silen bir bean verir, `RoomDeletionService` onları sırayla çağırır. Sıra ve tek transaction kuralı değişmez.
+- `changeRole` ve `unban` için `RoomLock.whileRequestWaits` testi eklenir.
+
 ### Task F16: İki turlu mülakat ve geri bildirim
 
 **Dosyalar:** `InterviewStatus`, `InterviewSession`, `InterviewSessionServiceImpl` değişir; yeni `interview/InterviewFeedback.java`, `FeedbackRepository(Impl).java`, `FeedbackService(Impl).java`, `FeedbackController.java`, DTO'lar; `V9__two_round_interviews.sql`; test `interview/InterviewRoundsTest.java`, `FeedbackIT.java`
@@ -434,6 +460,9 @@ Gereksinimlerde açıkça yazmayan ama kullanıcıyı en olası biçimde etkiley
 
 - [ ] Başarısız testleri yaz: geçiş tablosunun tamamı; turu yanlış kişi ilerletirse 403 (ROUND_1→ROUND_2'yi aday yapamaz, ROUND_2→COMPLETED'ı ilk mülakatçı yapamaz); tamamlanmadan geri bildirim 400; ikinci geri bildirim 409; alan kişi okuyabilir ama değiştiremez; 24 saat sonra düzenleme 400; üçüncü kişi 403; COMPLETED oturum güncellenemez (400); koç ROUND_2'de yalnız ilk turun adayına açık; demo verisindeki 24 oturum geçişten sonra duruyor.
 - [ ] Uygula, `./mvnw verify` yeşil. Commit: `feat(interview): add two rounds and private feedback`
+
+**Denetimden eklenenler (25 Aralık)**
+- COMPLETED oturum silinemez (400): SRS §5.3 geçmişi hesap silinene kadar saklar.
 
 ### Task F17: Ortak çalışma zamanlayıcısı
 
@@ -455,6 +484,11 @@ Gereksinimlerde açıkça yazmayan ama kullanıcıyı en olası biçimde etkiley
 - [ ] Uygula. Defter `AFTER_COMMIT`'te güncellenir; `StudyTicker` saniyede bir yalnız defterdeki oturumlara bakar. `@PostConstruct`/`@PreDestroy` kalır.
 - [ ] `./mvnw verify` yeşil. Commit: `feat(study): add shared phases, participants and automatic finish`
 
+**Denetimden eklenenler (25 Aralık)**
+- RUNNING ve FINISHED oturumda çalışma/mola süresi ve tur sayısı değiştirilemez (400); evre ve odak süresi bunlardan hesaplanır.
+- FINISHED oturum silinemez (400): SRS §5.3.
+- Oda silinince çalışan oturumun kaydı defterden de çıkar (bugün bellekte kalıyor).
+
 ### Task F18: Geçmiş, hesap silme, etkinliksiz odalar
 
 **Dosyalar:** `RoomDeletionService`, `AccountServiceImpl` ve `UserServiceImpl` değişir; yeni `account/HistoryService(Impl).java`, `account/dto/HistoryResponse.java`, `AccountDeletionRequest.java`, `room/InactiveRoomCleaner.java`; `V11__history_and_account_deletion.sql`; test `room/RoomDeletionIT.java`, `account/AccountDeletionIT.java`, `room/InactiveRoomCleanerIT.java`
@@ -475,6 +509,13 @@ Gereksinimlerde açıkça yazmayan ama kullanıcıyı en olası biçimde etkiley
   - Etkinliksizlik: 31 günlük oda silinir, 29 günlük kalır; mesaj yazılan eski oda kalır; bir odanın silinmesi hata verirse diğerleri yine silinir; log'da sayı var.
 - [ ] Uygula, `./mvnw verify` yeşil. Commit: `feat(account): add history, account deletion and inactive room cleanup`
 - [ ] Postman, README ve demo verisini F15–F18 için güncelle; Faz 5'i `main`'e al.
+
+**Denetimden eklenenler (25 Aralık)**
+- Sütunlar boş olabilince `JOIN FETCH` yerine `LEFT JOIN FETCH` (mülakat araması ve video listesi); yoksa kayıt listeden düşer ama sayılır. `from()` metotları boş kullanıcıya dayanır.
+- `findRoomId`, odası boşalmış oturumda `NullPointerException` verir. `RoomAccess.lockRoom`'daki "odası hiç değişmez" koşulu da yeniden yazılır.
+- Kilit sırası: odalar artan id ile, sonra kullanıcı.
+- Kullanıcı silinmeden önce ürettiği davet kodları `created_by_id` ile iptal edilir (HSP-10).
+- Etkin son ADMIN silinemez ve devre dışı bırakılamaz (400).
 
 ---
 
@@ -519,6 +560,9 @@ Gereksinimlerde açıkça yazmayan ama kullanıcıyı en olası biçimde etkiley
 - [ ] Uygula. `RoomPresence` bellektedir; tek sunucu varsayımı final raporuna yazılır.
 - [ ] `./mvnw verify` yeşil. Postman veya README'ye kısa bir STOMP denemesi ekle. Commit: `feat(realtime): track online members`
 
+**Denetimden eklenenler (25 Aralık)**
+- `/members` ve `/bans` için sorgu sayısı testi (N+1).
+
 ---
 
 ## Faz 7 — Kapanış
@@ -540,6 +584,9 @@ Gereksinimlerde açıkça yazmayan ama kullanıcıyı en olası biçimde etkiley
 - [ ] Her sayı bir komut çıktısına veya test raporuna bağlı olsun; tahmin yazılmaz.
 - [ ] Bağımsız denetim: yalnız SRS'yi ve Bologna belgesini gören bir alt agent kodu denetler; bulgular kapatılır.
 - [ ] Commit: `docs: add final evaluation report`
+
+**Denetimden eklenenler (25 Aralık)**
+- Bilinen sınırlar arasında: parola değişince eski token'lar en çok 60 dakika daha geçerlidir.
 
 ### Task F24: Spring Data JPA'ya geçiş (yalnız hoca isterse)
 
