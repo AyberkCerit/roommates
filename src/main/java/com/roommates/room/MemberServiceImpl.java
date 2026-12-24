@@ -32,7 +32,6 @@ public class MemberServiceImpl implements MemberService {
             "joinedAt", "m.joinedAt",
             "username", "u.username");
 
-    private final RoomRepository odaDeposu;
     private final RoomMembershipRepository uyelikDeposu;
     private final RoomBanRepository engelDeposu;
     private final RoomInviteRepository davetDeposu;
@@ -40,14 +39,12 @@ public class MemberServiceImpl implements MemberService {
     private final RoomAccess odaErisimi;
     private final Clock saat;
 
-    public MemberServiceImpl(RoomRepository odaDeposu,
-                             RoomMembershipRepository uyelikDeposu,
+    public MemberServiceImpl(RoomMembershipRepository uyelikDeposu,
                              RoomBanRepository engelDeposu,
                              RoomInviteRepository davetDeposu,
                              UserRepository kullaniciDeposu,
                              RoomAccess odaErisimi,
                              Clock saat) {
-        this.odaDeposu = odaDeposu;
         this.uyelikDeposu = uyelikDeposu;
         this.engelDeposu = engelDeposu;
         this.davetDeposu = davetDeposu;
@@ -59,7 +56,7 @@ public class MemberServiceImpl implements MemberService {
     @Override
     @Transactional
     public JoinResult join(Long roomId, Long userId, String inviteCode) {
-        Room oda = odayiKilitle(roomId);
+        Room oda = odaErisimi.lockRoom(roomId);
 
         Optional<RoomMembership> mevcut = uyelikDeposu.findByRoomIdAndUserId(roomId, userId);
         if (mevcut.isPresent()) {
@@ -96,7 +93,7 @@ public class MemberServiceImpl implements MemberService {
     @Override
     @Transactional
     public MemberResponse changeRole(Long roomId, Long targetId, Long userId, MemberPatchRequest istek) {
-        odayiKilitle(roomId);
+        odaErisimi.lockRoom(roomId);
         odaErisimi.requireOwner(roomId, userId);
         RoomMembership hedef = uyeligiBul(roomId, targetId);
 
@@ -117,7 +114,7 @@ public class MemberServiceImpl implements MemberService {
     @Override
     @Transactional
     public void remove(Long roomId, Long targetId, Long userId) {
-        Room oda = odayiKilitle(roomId);
+        Room oda = odaErisimi.lockRoom(roomId);
 
         if (targetId.equals(userId)) {
             ayril(roomId, userId);
@@ -140,7 +137,7 @@ public class MemberServiceImpl implements MemberService {
     @Override
     @Transactional
     public void unban(Long roomId, Long targetId, Long userId) {
-        odayiKilitle(roomId);
+        odaErisimi.lockRoom(roomId);
         odaErisimi.requireModerator(roomId, userId);
 
         RoomBan engel = engelDeposu.findByRoomIdAndUserId(roomId, targetId)
@@ -188,12 +185,6 @@ public class MemberServiceImpl implements MemberService {
         if (!gecerli) {
             throw new InvalidRequestException("Davet kodu geçersiz");
         }
-    }
-
-    // Transaction'ın ilk sorgusu olmalı (bkz. findByIdForUpdate).
-    private Room odayiKilitle(Long roomId) {
-        return odaDeposu.findByIdForUpdate(roomId)
-                .orElseThrow(() -> new ResourceNotFoundException("Oda", roomId));
     }
 
     private RoomMembership uyeligiBul(Long roomId, Long userId) {

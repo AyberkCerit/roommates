@@ -28,14 +28,14 @@ class InviteServiceTest {
 
     @BeforeEach
     void hazirla() {
-        RoomRepository odaDeposu = mock(RoomRepository.class);
         RoomInviteRepository davetDeposu = mock(RoomInviteRepository.class);
         UserRepository kullaniciDeposu = mock(UserRepository.class);
         Room oda = new Room("Oda", null, RoomType.WATCH, RoomVisibility.PRIVATE, 5, mock(User.class), SIMDI);
-        when(odaDeposu.findByIdForUpdate(1L)).thenReturn(Optional.of(oda));
+        RoomAccess odaErisimi = mock(RoomAccess.class);
+        when(odaErisimi.lockRoom(1L)).thenReturn(oda);
         when(kullaniciDeposu.findById(2L)).thenReturn(Optional.of(mock(User.class)));
         when(davetDeposu.save(any())).thenAnswer(cagri -> cagri.getArgument(0));
-        davetServisi = new InviteServiceImpl(odaDeposu, davetDeposu, kullaniciDeposu, mock(RoomAccess.class),
+        davetServisi = new InviteServiceImpl(davetDeposu, kullaniciDeposu, odaErisimi,
                 Clock.fixed(SIMDI, ZoneOffset.UTC));
     }
 

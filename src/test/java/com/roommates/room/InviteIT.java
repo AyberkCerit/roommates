@@ -1,17 +1,13 @@
 package com.roommates.room;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.doAnswer;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Supplier;
 
 import javax.sql.DataSource;
 
@@ -37,6 +33,7 @@ import com.jayway.jsonpath.JsonPath;
 
 import com.roommates.support.AbstractIT;
 import com.roommates.support.CapturedLogs;
+import com.roommates.support.RoomLock;
 import com.roommates.support.TestUsers.TestUser;
 
 @MockitoSpyBean(types = RoomRepository.class)
@@ -283,12 +280,28 @@ class InviteIT extends AbstractIT {
                 Long.class, kod)).isNull();
     }
 
+    /** Engel koddan önce denetlenir: cevap kodun geçerli olup olmadığını söylemez. */
+    @Test
+    void join_bannedUserWithValidCode() {
+        Long oda = ozelOda();
+        String kod = kod(olustur(sahip, oda, ""));
+        assertThat(mvc.delete().uri("/api/rooms/" + oda + "/members/" + uye.id())
+                .header(HttpHeaders.AUTHORIZATION, sahip.bearer())).hasStatus(HttpStatus.NO_CONTENT);
+
+        MvcTestResult gecerliKodla = katil(uye, oda, kod);
+        MvcTestResult bilinmeyenKodla = katil(uye, oda, "AAAAAAAAAAAAAAAAAAAAAA");
+
+        assertThat(gecerliKodla).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(bilinmeyenKodla).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat((String) oku(gecerliKodla, "$.message")).isEqualTo(oku(bilinmeyenKodla, "$.message"));
+    }
+
     /** Görünürlük kilitten sonra okunmalı: kilidi beklerken açılan odaya kod üretilemez. */
     @Test
     void create_seesVisibilityChangedWhileItWaitedForTheLock() throws Exception {
         Long oda = ozelOda();
 
-        CompletableFuture<MvcTestResult> istek = kilitBeklerken(oda,
+        CompletableFuture<MvcTestResult> istek = RoomLock.whileRequestWaits(odaDeposu, islem, oda,
                 () -> olustur(sahip, oda, ""),
                 () -> veritabani.update("UPDATE rooms SET visibility = 'PUBLIC' WHERE id = ?", oda));
 
@@ -301,7 +314,7 @@ class InviteIT extends AbstractIT {
         Long oda = ozelOda();
         Long davet = davetId(olustur(sahip, oda, ""));
 
-        CompletableFuture<MvcTestResult> istek = kilitBeklerken(oda,
+        CompletableFuture<MvcTestResult> istek = RoomLock.whileRequestWaits(odaDeposu, islem, oda,
                 () -> iptal(moderator, oda, davet),
                 () -> veritabani.update("UPDATE room_memberships SET role = 'MEMBER' "
                         + "WHERE room_id = ? AND user_id = ?", oda, moderator.id()));
@@ -315,7 +328,7 @@ class InviteIT extends AbstractIT {
         Long oda = ozelOda();
         String kod = kod(olustur(sahip, oda, ""));
 
-        CompletableFuture<MvcTestResult> istek = kilitBeklerken(oda,
+        CompletableFuture<MvcTestResult> istek = RoomLock.whileRequestWaits(odaDeposu, islem, oda,
                 () -> katil(disaridan, oda, kod),
                 () -> veritabani.update("UPDATE room_invites SET revoked = 1 WHERE room_id = ?", oda));
 
@@ -347,39 +360,13 @@ class InviteIT extends AbstractIT {
         assertThat(kayitlar).allSatisfy(metin -> assertThat(metin).doesNotContain(kod));
     }
 
-    /**
-     * Odayı bu transaction'da kilitler, isteği başlatır; istek kilidi istediğinde {@code arada} çalışıp
-     * commit edilir.
-     */
-    private CompletableFuture<MvcTestResult> kilitBeklerken(Long oda, Supplier<MvcTestResult> istek,
-                                                            Runnable arada) {
-        CountDownLatch kilitIstendi = new CountDownLatch(1);
-        return islem.execute(durum -> {
-            odaDeposu.findByIdForUpdate(oda);
-            doAnswer(cagri -> {
-                kilitIstendi.countDown();
-                return cagri.callRealMethod();
-            }).when(odaDeposu).findByIdForUpdate(oda);
-
-            CompletableFuture<MvcTestResult> bekleyen = CompletableFuture.supplyAsync(istek);
-            try {
-                assertThat(kilitIstendi.await(10, TimeUnit.SECONDS)).isTrue();
-            } catch (InterruptedException hata) {
-                throw new IllegalStateException(hata);
-            }
-            arada.run();
-            return bekleyen;
-        });
-    }
-
     private Long ozelOda() {
         return oda(RoomVisibility.PRIVATE, 5);
     }
 
     /** Sahibi, bir moderatörü ve bir üyesi olan, son etkinliği eski oda. */
     private Long oda(RoomVisibility gorunurluk, int enFazlaUye) {
-        Long oda = rooms.create("Davet Odası", sahip, RoomType.WATCH, gorunurluk, enFazlaUye,
-                ESKI.truncatedTo(ChronoUnit.SECONDS));
+        Long oda = rooms.create("Davet Odası", sahip, RoomType.WATCH, gorunurluk, enFazlaUye, ESKI);
         rooms.addMember(oda, moderator, RoomRole.MODERATOR);
         rooms.addMember(oda, uye, RoomRole.MEMBER);
         return oda;

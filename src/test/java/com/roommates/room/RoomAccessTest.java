@@ -80,6 +80,17 @@ class RoomAccessTest {
         }
     }
 
+    @Test
+    void lockRoom_readsWithTheWriteLock() {
+        Room oda = new Room("Oda", null, RoomType.WATCH, RoomVisibility.PUBLIC, 4, kisi, AN);
+        when(odaDeposu.findByIdForUpdate(ODA)).thenReturn(Optional.of(oda), Optional.empty());
+
+        assertThat(erisim.lockRoom(ODA)).isSameAs(oda);
+        assertThatThrownBy(() -> erisim.lockRoom(ODA))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessage("Oda bulunamadı: id=7");
+    }
+
     private void denetle(boolean izinli, RoomMembership uyelik, Denetim denetim) {
         if (izinli) {
             assertThat(denetim.calistir()).isSameAs(uyelik);

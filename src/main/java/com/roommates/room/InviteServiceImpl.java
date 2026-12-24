@@ -23,18 +23,15 @@ public class InviteServiceImpl implements InviteService {
     // DATETIME sütununun alabileceğinden sonrası.
     private static final Instant SON_TARIH_SINIRI = Instant.parse("+10000-01-01T00:00:00Z");
 
-    private final RoomRepository odaDeposu;
     private final RoomInviteRepository davetDeposu;
     private final UserRepository kullaniciDeposu;
     private final RoomAccess odaErisimi;
     private final Clock saat;
 
-    public InviteServiceImpl(RoomRepository odaDeposu,
-                             RoomInviteRepository davetDeposu,
+    public InviteServiceImpl(RoomInviteRepository davetDeposu,
                              UserRepository kullaniciDeposu,
                              RoomAccess odaErisimi,
                              Clock saat) {
-        this.odaDeposu = odaDeposu;
         this.davetDeposu = davetDeposu;
         this.kullaniciDeposu = kullaniciDeposu;
         this.odaErisimi = odaErisimi;
@@ -44,7 +41,7 @@ public class InviteServiceImpl implements InviteService {
     @Override
     @Transactional
     public InviteResponse create(Long roomId, Long userId, InviteCreateRequest istek) {
-        Room oda = odayiKilitle(roomId);
+        Room oda = odaErisimi.lockRoom(roomId);
         odaErisimi.requireModerator(roomId, userId);
         if (oda.getVisibility() == RoomVisibility.PUBLIC) {
             throw new InvalidRequestException("Davet kodu yalnız özel odalar için üretilebilir");
@@ -77,7 +74,7 @@ public class InviteServiceImpl implements InviteService {
     @Override
     @Transactional
     public void revoke(Long roomId, Long inviteId, Long userId) {
-        odayiKilitle(roomId);
+        odaErisimi.lockRoom(roomId);
         odaErisimi.requireModerator(roomId, userId);
 
         RoomInvite davet = davetDeposu.findByRoomIdAndId(roomId, inviteId)
@@ -98,11 +95,5 @@ public class InviteServiceImpl implements InviteService {
             throw new InvalidRequestException("expiresAt 10000 yılından önce olmalı");
         }
         return sonKullanma;
-    }
-
-    // Transaction'ın ilk sorgusu olmalı (bkz. findByIdForUpdate).
-    private Room odayiKilitle(Long roomId) {
-        return odaDeposu.findByIdForUpdate(roomId)
-                .orElseThrow(() -> new ResourceNotFoundException("Oda", roomId));
     }
 }

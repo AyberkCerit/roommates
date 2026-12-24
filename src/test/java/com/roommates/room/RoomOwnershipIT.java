@@ -12,7 +12,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 import javax.sql.DataSource;
@@ -42,6 +41,7 @@ import com.roommates.interview.InterviewStatus;
 import com.roommates.study.StudySession;
 import com.roommates.study.StudySessionRepository;
 import com.roommates.support.AbstractIT;
+import com.roommates.support.RoomLock;
 import com.roommates.support.TestUsers.TestUser;
 import com.roommates.user.User;
 import com.roommates.user.UserRepository;
@@ -331,22 +331,12 @@ class RoomOwnershipIT extends AbstractIT {
         Long oda = rooms.create(sahip, RoomType.WATCH, RoomVisibility.PUBLIC, 5);
         TestUser ilkKatilan = users.create();
         TestUser ikinciKatilan = users.create();
-        CountDownLatch kilitIstendi = new CountDownLatch(1);
-
-        CompletableFuture<MvcTestResult> bekleyen = islem.execute(durum -> {
-            odaDeposu.findByIdForUpdate(oda);
-            doAnswer(cagri -> {
-                kilitIstendi.countDown();
-                return cagri.callRealMethod();
-            }).when(odaDeposu).findByIdForUpdate(oda);
-
-            CompletableFuture<MvcTestResult> istek = CompletableFuture.supplyAsync(
-                    () -> degistir(metot, sahip, oda, govde("Küçülen Oda", null, 2)));
-            bekle(kilitIstendi);
-            rooms.addMember(oda, ilkKatilan, RoomRole.MEMBER);
-            rooms.addMember(oda, ikinciKatilan, RoomRole.MEMBER);
-            return istek;
-        });
+        CompletableFuture<MvcTestResult> bekleyen = RoomLock.whileRequestWaits(odaDeposu, islem, oda,
+                () -> degistir(metot, sahip, oda, govde("Küçülen Oda", null, 2)),
+                () -> {
+                    rooms.addMember(oda, ilkKatilan, RoomRole.MEMBER);
+                    rooms.addMember(oda, ikinciKatilan, RoomRole.MEMBER);
+                });
 
         assertThat(bekleyen.get(30, TimeUnit.SECONDS)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat((Integer) oku(getir(sahip, oda), "$.maxMembers")).isEqualTo(5);
@@ -419,14 +409,6 @@ class RoomOwnershipIT extends AbstractIT {
     private List<Long> kilitlenebilen(String tablo, Long id) {
         return veritabani.queryForList("SELECT id FROM " + tablo + " WHERE id = ? FOR UPDATE SKIP LOCKED",
                 Long.class, id);
-    }
-
-    private static void bekle(CountDownLatch mandal) {
-        try {
-            assertThat(mandal.await(10, TimeUnit.SECONDS)).isTrue();
-        } catch (InterruptedException hata) {
-            throw new IllegalStateException(hata);
-        }
     }
 
     private static String govde(String ad, String tip, int enFazlaUye) {

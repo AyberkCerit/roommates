@@ -21,6 +21,17 @@ public class RoomAccess {
         this.uyelikDeposu = uyelikDeposu;
     }
 
+    /**
+     * Odayı transaction sonuna kadar yazma kilidiyle okur; oda yoksa 404. Odaya bağlı satır ekleyen,
+     * {@link Room#touch} çağıran veya sayıp sonra yazan işlem bunu transaction'ın ilk veritabanı erişimi
+     * olarak çağırır: MySQL anlık görüntüyü ilk okumada alır, önce okuyup sonra kilitleyen kod eski veriyi
+     * görür. Yetki denetlemez; yetki bundan sonra sorulur.
+     */
+    public Room lockRoom(Long roomId) {
+        return odaDeposu.findByIdForUpdate(roomId)
+                .orElseThrow(() -> new ResourceNotFoundException("Oda", roomId));
+    }
+
     /** Açık odayı herkes, özel odayı yalnız üyeleri görür. */
     public Room requireVisible(Long roomId, Long userId) {
         Room oda = odayiBul(roomId);

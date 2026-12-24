@@ -3,7 +3,6 @@ package com.roommates.room;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.roommates.common.error.ResourceNotFoundException;
 import com.roommates.interview.InterviewSessionRepository;
 import com.roommates.study.StudySessionRepository;
 import com.roommates.video.VideoQueueItemRepository;
@@ -14,6 +13,7 @@ import com.roommates.video.VideoQueueItemRepository;
  */
 @Service
 public class RoomDeletionService {
+    private final RoomAccess odaErisimi;
     private final RoomRepository odaDeposu;
     private final RoomMembershipRepository uyelikDeposu;
     private final RoomBanRepository engelDeposu;
@@ -22,13 +22,15 @@ public class RoomDeletionService {
     private final StudySessionRepository calismaDeposu;
     private final InterviewSessionRepository mulakatDeposu;
 
-    public RoomDeletionService(RoomRepository odaDeposu,
+    public RoomDeletionService(RoomAccess odaErisimi,
+                               RoomRepository odaDeposu,
                                RoomMembershipRepository uyelikDeposu,
                                RoomBanRepository engelDeposu,
                                RoomInviteRepository davetDeposu,
                                VideoQueueItemRepository videoDeposu,
                                StudySessionRepository calismaDeposu,
                                InterviewSessionRepository mulakatDeposu) {
+        this.odaErisimi = odaErisimi;
         this.odaDeposu = odaDeposu;
         this.uyelikDeposu = uyelikDeposu;
         this.engelDeposu = engelDeposu;
@@ -40,8 +42,7 @@ public class RoomDeletionService {
 
     @Transactional
     public void delete(Long roomId) {
-        Room oda = odaDeposu.findByIdForUpdate(roomId)
-                .orElseThrow(() -> new ResourceNotFoundException("Oda", roomId));
+        Room oda = odaErisimi.lockRoom(roomId);
 
         videoDeposu.deleteByRoomId(roomId);
         calismaDeposu.deleteByRoomId(roomId);

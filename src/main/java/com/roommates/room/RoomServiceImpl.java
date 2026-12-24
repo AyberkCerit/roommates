@@ -11,7 +11,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.roommates.common.error.InvalidRequestException;
-import com.roommates.common.error.ResourceNotFoundException;
 import com.roommates.common.web.PageQuery;
 import com.roommates.common.web.PageResponse;
 import com.roommates.common.web.SortParser;
@@ -92,7 +91,7 @@ public class RoomServiceImpl implements RoomService {
     @Override
     @Transactional
     public RoomResponse update(Long id, RoomUpdateRequest istek, Long userId) {
-        Room oda = odayiKilitle(id);
+        Room oda = odaErisimi.lockRoom(id);
         RoomMembership uyelik = odaErisimi.requireOwner(id, userId);
 
         tipDegistirilemez(oda, istek.type());
@@ -108,7 +107,7 @@ public class RoomServiceImpl implements RoomService {
     @Override
     @Transactional
     public RoomResponse patch(Long id, RoomPatchRequest istek, Long userId) {
-        Room oda = odayiKilitle(id);
+        Room oda = odaErisimi.lockRoom(id);
         RoomMembership uyelik = odaErisimi.requireOwner(id, userId);
 
         if (istek.id() != null) {
@@ -136,20 +135,11 @@ public class RoomServiceImpl implements RoomService {
     @Override
     @Transactional
     public void delete(Long id, Long userId, boolean admin) {
-        odayiKilitle(id);
+        odaErisimi.lockRoom(id);
         if (!admin) {
             odaErisimi.requireOwner(id, userId);
         }
         odaSilici.delete(id);
-    }
-
-    // Transaction'ın ilk sorgusu olmalı; üyelik ancak kilitten sonra okunur (bkz. findByIdForUpdate).
-    private Room odayiKilitle(Long id) {
-        Optional<Room> bulunan = odaDeposu.findByIdForUpdate(id);
-        if (bulunan.isEmpty()) {
-            throw new ResourceNotFoundException("Oda", id);
-        }
-        return bulunan.get();
     }
 
     private void tipDegistirilemez(Room oda, RoomType istenen) {

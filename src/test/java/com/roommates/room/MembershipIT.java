@@ -10,7 +10,6 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Supplier;
 
 import javax.sql.DataSource;
 
@@ -31,6 +30,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import com.jayway.jsonpath.JsonPath;
 
 import com.roommates.support.AbstractIT;
+import com.roommates.support.RoomLock;
 import com.roommates.support.TestUsers.TestUser;
 
 @MockitoSpyBean(types = {RoomRepository.class, RoomMembershipRepository.class})
@@ -374,38 +374,13 @@ class MembershipIT extends AbstractIT {
     void kick_seesDemotionMadeWhileItWaitedForTheLock() throws Exception {
         Long oda = acikOda(5);
 
-        CompletableFuture<MvcTestResult> istek = kilitBeklerken(oda,
+        CompletableFuture<MvcTestResult> istek = RoomLock.whileRequestWaits(odaDeposu, islem, oda,
                 () -> cikar(moderator, oda, uye),
                 () -> veritabani.update("UPDATE room_memberships SET role = 'MEMBER' "
                         + "WHERE room_id = ? AND user_id = ?", oda, moderator.id()));
 
         assertThat(istek.get(30, TimeUnit.SECONDS)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(uyeSayisi(oda)).isEqualTo(3);
-    }
-
-    /**
-     * Odayı bu transaction'da kilitler, isteği başlatır; istek kilidi istediğinde {@code arada} çalışıp
-     * commit edilir. Transaction'a {@code TestRooms} gibi JdbcTemplate de katılır.
-     */
-    private CompletableFuture<MvcTestResult> kilitBeklerken(Long oda, Supplier<MvcTestResult> istek,
-                                                            Runnable arada) {
-        CountDownLatch kilitIstendi = new CountDownLatch(1);
-        return islem.execute(durum -> {
-            odaDeposu.findByIdForUpdate(oda);
-            doAnswer(cagri -> {
-                kilitIstendi.countDown();
-                return cagri.callRealMethod();
-            }).when(odaDeposu).findByIdForUpdate(oda);
-
-            CompletableFuture<MvcTestResult> bekleyen = CompletableFuture.supplyAsync(istek);
-            try {
-                assertThat(kilitIstendi.await(10, TimeUnit.SECONDS)).isTrue();
-            } catch (InterruptedException hata) {
-                throw new IllegalStateException(hata);
-            }
-            arada.run();
-            return bekleyen;
-        });
     }
 
     /** Sahibi, bir moderatörü ve bir üyesi olan, son etkinliği eski açık oda. */
