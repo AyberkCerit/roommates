@@ -14,6 +14,7 @@ import org.hibernate.exception.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -124,6 +125,16 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             }
         }
         return false;
+    }
+
+    // Deadlock veya kilit bekleme süresi: transaction geri alınmıştır, istek yeniden denenebilir.
+    @ExceptionHandler(PessimisticLockingFailureException.class)
+    public ResponseEntity<ErrorResponse> kilitHatasiniYakala(PessimisticLockingFailureException hata,
+                                                             HttpServletRequest istek) {
+        logYazici.warn("Kilit çakışması: " + istek.getMethod() + " " + istek.getRequestURI()
+                + " " + DatabaseErrorSummary.of(hata));
+        return cevapOlustur(HttpStatus.CONFLICT,
+                "Kayıt şu anda başka bir işlemle değişiyor, yeniden deneyin", istek);
     }
 
     // AuthenticationServiceException kimliğin değil sunucunun hatasıdır (ör. girişte veritabanı kapalı).

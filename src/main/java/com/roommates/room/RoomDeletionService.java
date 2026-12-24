@@ -47,9 +47,10 @@ public class RoomDeletionService {
         videoDeposu.deleteByRoomId(roomId);
         calismaDeposu.deleteByRoomId(roomId);
         mulakatDeposu.deleteByRoomId(roomId);
-        uyelikDeposu.deleteByRoomId(roomId);
+        // Kullanıcı silme de engel ve davet satırlarını üyelikten önce kilitler; ters sıra deadlock üretir.
         engelDeposu.deleteByRoomId(roomId);
         davetDeposu.deleteByRoomId(roomId);
+        uyelikDeposu.deleteByRoomId(roomId);
         odaDeposu.delete(oda);
     }
 }
