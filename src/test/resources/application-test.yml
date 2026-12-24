@@ -9,8 +9,15 @@ roommates:
     ayse-password: "Ayse.2026!"
     mehmet-password: "Mehmet.2026!"
     inactive-password: "Pasif.2026!"
+  coach:
+    index-file: target/coach/knowledge-index.json
+    warm-up: false
 
 spring:
+  ai:
+    ollama:
+      # Kapalı bir port: testler Ollama'yı asla çağırmaz.
+      base-url: http://127.0.0.1:1
   main:
     banner-mode: off
 

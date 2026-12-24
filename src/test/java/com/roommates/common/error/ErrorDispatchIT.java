@@ -19,6 +19,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
@@ -42,7 +43,8 @@ class ErrorDispatchIT extends AbstractIT {
     void hazirla(ApplicationContext baglam) {
         kullaniciDeposu = baglam.getBean(UserRepository.class);
         adres = "http://localhost:" + baglam.getEnvironment().getRequiredProperty("local.server.port");
-        istemci = RestTestClient.bindToServer().build();
+        // Sınıf yolundaki Netty (Ollama başlatıcısından) yerine, önceden olduğu gibi JDK istemcisi.
+        istemci = RestTestClient.bindToServer(new JdkClientHttpRequestFactory()).build();
     }
 
     @Test

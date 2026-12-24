@@ -21,6 +21,31 @@ spring:
       hibernate:
         type:
           prefer_native_enum_types: false
+  ai:
+    # Mülakat koçunun dil modeli yereldeki Ollama'dır; uygulama model indirmez.
+    ollama:
+      chat:
+        model: qwen3.5:4b
+        think: false
+        temperature: 0.3
+        keep-alive: 30m
+      embedding:
+        model: bge-m3
+      init:
+        pull-model-strategy: never
+    retry:
+      # Varsayılan 10'dur; kapalı modelde istek dakikalarca bekler.
+      max-attempts: 1
+  http:
+    clients:
+      connect-timeout: 5s
+      # Sohbet modelinin diskten ilk yüklenişi yarım dakikayı geçebilir.
+      read-timeout: 60s
+      imperative:
+        # Ollama başlatıcısı Netty'yi de getirir; JDK istemcisi yeter ve yerel kütüphane uyarısı çıkarmaz.
+        factory: jdk
+      reactive:
+        connector: jdk
 
 logging:
   level:
@@ -33,6 +58,10 @@ logging:
     # ("Resolved [...]"), HandlerMethod ise TRACE'te ("Arguments: [...]") yazar.
     org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver: info
     org.springframework.web.method.HandlerMethod: info
+    # İndeks kurulurken her parça için bir INFO satırı yazar.
+    org.springframework.ai.vectorstore.SimpleVectorStore: warn
+    # Her yeniden denemede yığın iziyle model sunucusunun cevabını yazar; hatayı koç kendisi bildirir.
+    org.springframework.ai.retry.autoconfigure.SpringAiRetryAutoConfiguration: error
 
 roommates:
   jwt:
@@ -45,6 +74,12 @@ roommates:
   study:
     default-focus-minutes: 25
     default-break-minutes: 5
+  coach:
+    # Kurulan vektör indeksi; silinirse yeniden kurulur.
+    index-file: data/knowledge-index.json
+    similarity-threshold: 0.5
+    # Açılışta arka planda indeks hazırlanır ve sohbet modeli yüklenir.
+    warm-up: true
   seed:
     admin-password: ${SEED_ADMIN_PASSWORD:Admin.2026!}
     ayse-password: ${SEED_AYSE_PASSWORD:Ayse.2026!}
