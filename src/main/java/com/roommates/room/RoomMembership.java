@@ -15,12 +15,15 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
 import com.roommates.user.User;
 
 @Entity
+// Rol değişirken yalnız rol sütunu yazılır.
+@DynamicUpdate
 @Table(name = "room_memberships", uniqueConstraints = @UniqueConstraint(columnNames = {"room_id", "user_id"}))
 public class RoomMembership {
     @Id
@@ -69,6 +72,10 @@ public class RoomMembership {
 
     public RoomRole getRole() {
         return role;
+    }
+
+    public void setRole(RoomRole role) {
+        this.role = role;
     }
 
     public Instant getJoinedAt() {

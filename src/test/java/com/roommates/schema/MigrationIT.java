@@ -190,6 +190,29 @@ class MigrationIT extends AbstractIT {
         assertThat(uyelikleri(sema)).containsExactly("2/1");
     }
 
+    @Test
+    void bans_areUniqueAndFollowTheirRoomAndUser() throws SQLException {
+        JdbcTemplate sema = vizeSemasi();
+        tasi(sema, "3");
+        kullaniciEkle(sema, 1, "sahip");
+        kullaniciEkle(sema, 2, "engelli");
+        eskiOdaEkle(sema, 1, "WATCH", 4, 1);
+        eskiOdaEkle(sema, 2, "WATCH", 4, 1);
+        tasi(sema);
+        String engelEkle = "INSERT INTO room_bans (room_id, user_id, banned_at) VALUES (?, ?, UTC_TIMESTAMP(6))";
+        String engeller = "SELECT CONCAT(room_id, '/', user_id) FROM room_bans ORDER BY room_id, user_id";
+        sema.update(engelEkle, 1, 2);
+        sema.update(engelEkle, 2, 2);
+
+        assertThatThrownBy(() -> sema.update(engelEkle, 1, 2)).isInstanceOf(DuplicateKeyException.class);
+
+        sema.update("DELETE FROM rooms WHERE id = 1");
+        assertThat(sema.queryForList(engeller, String.class)).containsExactly("2/2");
+        sema.update("DELETE FROM user_roles WHERE user_id = 2");
+        sema.update("DELETE FROM users WHERE id = 2");
+        assertThat(sema.queryForList(engeller, String.class)).isEmpty();
+    }
+
     private static JdbcTemplate vizeSemasi() throws SQLException {
         return vizeSemasi("SYSTEM");
     }

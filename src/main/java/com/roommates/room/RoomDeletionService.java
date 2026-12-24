@@ -16,17 +16,20 @@ import com.roommates.video.VideoQueueItemRepository;
 public class RoomDeletionService {
     private final RoomRepository odaDeposu;
     private final RoomMembershipRepository uyelikDeposu;
+    private final RoomBanRepository engelDeposu;
     private final VideoQueueItemRepository videoDeposu;
     private final StudySessionRepository calismaDeposu;
     private final InterviewSessionRepository mulakatDeposu;
 
     public RoomDeletionService(RoomRepository odaDeposu,
                                RoomMembershipRepository uyelikDeposu,
+                               RoomBanRepository engelDeposu,
                                VideoQueueItemRepository videoDeposu,
                                StudySessionRepository calismaDeposu,
                                InterviewSessionRepository mulakatDeposu) {
         this.odaDeposu = odaDeposu;
         this.uyelikDeposu = uyelikDeposu;
+        this.engelDeposu = engelDeposu;
         this.videoDeposu = videoDeposu;
         this.calismaDeposu = calismaDeposu;
         this.mulakatDeposu = mulakatDeposu;
@@ -41,6 +44,7 @@ public class RoomDeletionService {
         calismaDeposu.deleteByRoomId(roomId);
         mulakatDeposu.deleteByRoomId(roomId);
         uyelikDeposu.deleteByRoomId(roomId);
+        engelDeposu.deleteByRoomId(roomId);
         odaDeposu.delete(oda);
     }
 }

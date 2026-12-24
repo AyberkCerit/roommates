@@ -10,6 +10,8 @@ import jakarta.persistence.EntityManager;
 
 import org.springframework.stereotype.Repository;
 
+import com.roommates.common.web.PageQuery;
+
 @Repository
 public class RoomMembershipRepositoryImpl implements RoomMembershipRepository {
     private final EntityManager entityManager;
@@ -36,6 +38,17 @@ public class RoomMembershipRepositoryImpl implements RoomMembershipRepository {
             return Optional.empty();
         }
         return Optional.of(bulunanlar.get(0));
+    }
+
+    @Override
+    public List<RoomMembership> findPageByRoomId(Long roomId, PageQuery page, String orderBy) {
+        return entityManager
+                .createQuery("SELECT m FROM RoomMembership m JOIN FETCH m.user u "
+                        + "WHERE m.room.id = :roomId ORDER BY " + orderBy, RoomMembership.class)
+                .setParameter("roomId", roomId)
+                .setFirstResult(page.offset())
+                .setMaxResults(page.size())
+                .getResultList();
     }
 
     @Override
@@ -75,6 +88,11 @@ public class RoomMembershipRepositoryImpl implements RoomMembershipRepository {
             roller.put((Long) satir[0], (RoomRole) satir[1]);
         }
         return roller;
+    }
+
+    @Override
+    public void delete(RoomMembership membership) {
+        entityManager.remove(membership);
     }
 
     @Override

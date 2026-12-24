@@ -19,8 +19,8 @@ import org.hibernate.annotations.DynamicUpdate;
 import com.roommates.user.User;
 
 @Entity
-// Yalnız değişen sütunlar yazılır; yoksa kilitsiz okuyup touch çağıran bir istek sahibin ayarlarını eski
-// değerlerle ezerdi.
+// Yalnız değişen sütunlar yazılır; yoksa bayat okunmuş bir satır kaydedilirken başka bir isteğin
+// değiştirdiği ayarlar eski değerlerle ezilirdi.
 @DynamicUpdate
 @Table(name = "rooms")
 public class Room {
@@ -119,7 +119,11 @@ public class Room {
         return lastActivityAt;
     }
 
-    /** Odada etkinlik oldu (ODA-08). Ayarların güncellenmesi etkinlik sayılmaz. */
+    /**
+     * Odada etkinlik oldu (ODA-08). Ayarların güncellenmesi etkinlik sayılmaz.
+     * Çağıran, transaction'ın ilk veritabanı erişiminde odayı {@link RoomRepository#findByIdForUpdate} ile
+     * kilitlemiş olmalıdır; yoksa odaya satır ekleyen eşzamanlı isteklerle deadlock oluşur.
+     */
     public void touch(Instant now) {
         this.lastActivityAt = now;
     }
