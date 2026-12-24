@@ -210,7 +210,7 @@ class InterviewPermissionIT extends AbstractIT {
         assertThat(send(DELETE, aday, yol(oturum), null)).hasStatus(HttpStatus.FORBIDDEN);
 
         MvcTestResult ayniKisiler = send(metot, mulakatci, yol(oturum),
-                govde(null, mulakatci.id(), aday.id(), "Yeni", "IN_PROGRESS"));
+                govde(null, mulakatci.id(), aday.id(), "Yeni", "SCHEDULED"));
         assertThat(ayniKisiler).hasStatus(HttpStatus.OK);
         assertThat((String) read(ayniKisiler, "$.topic")).isEqualTo("Yeni");
         assertThat((String) read(ayniKisiler, "$.candidateUsername")).isEqualTo(aday.username());
@@ -225,9 +225,64 @@ class InterviewPermissionIT extends AbstractIT {
         assertThat(konular(sahip, "?roomId=" + oda)).containsExactly("Yeni");
 
         MvcTestResult yeniAday = send(metot, mulakatci, yol(oturum),
-                govde(null, mulakatci.id(), ucuncuUye.id(), "Yeni", "IN_PROGRESS"));
+                govde(null, mulakatci.id(), ucuncuUye.id(), "Yeni", "SCHEDULED"));
         assertThat(yeniAday).hasStatus(HttpStatus.OK);
         assertThat((String) read(yeniAday, "$.candidateUsername")).isEqualTo(ucuncuUye.username());
+    }
+
+    /** Yoksa aday kendini mülakatçı yapıp koçun verdiği beklenen cevabı okurdu (D14). */
+    @ParameterizedTest
+    @ValueSource(strings = {"PUT", "PATCH"})
+    void participants_areChangedOnlyByTheInterviewer(HttpMethod metot) {
+        TestUser ucuncuUye = ucuncuUye();
+        Long oturum = olustur(oda, "Java", ZAMAN);
+
+        // Yetki, yeni kişinin geçerliliğinden önce denetlenir.
+        for (Long[] kisiler : new Long[][] {
+                {aday.id(), mulakatci.id()}, {ucuncuUye.id(), aday.id()}, {mulakatci.id(), ucuncuUye.id()},
+                {aday.id(), aday.id()}, {OLMAYAN, aday.id()}, {mulakatci.id(), disaridan.id()}}) {
+            MvcTestResult deneme = send(metot, aday, yol(oturum),
+                    govde(null, kisiler[0], kisiler[1], "Geçersiz", "SCHEDULED"));
+            assertThat(deneme).hasStatus(HttpStatus.FORBIDDEN);
+            assertThat((String) read(deneme, "$.message"))
+                    .isEqualTo("Mülakatçıyı ve adayı yalnız oturumun mülakatçısı değiştirebilir");
+        }
+        assertThat(katilimcilar(oturum)).containsExactly(mulakatci.username(), aday.username());
+        assertThat(konular(sahip, "?roomId=" + oda)).containsExactly("Java");
+
+        assertThat(send(metot, mulakatci, yol(oturum),
+                govde(null, aday.id(), mulakatci.id(), "Yer değişti", "SCHEDULED"))).hasStatus(HttpStatus.OK);
+        assertThat(katilimcilar(oturum)).containsExactly(aday.username(), mulakatci.username());
+        // Hak, yeni mülakatçıya geçmiştir.
+        assertThat(send(metot, mulakatci, yol(oturum),
+                govde(null, mulakatci.id(), aday.id(), "Geçersiz", "SCHEDULED"))).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(send(metot, aday, yol(oturum),
+                govde(null, mulakatci.id(), aday.id(), "Geri döndü", "SCHEDULED"))).hasStatus(HttpStatus.OK);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"PUT, IN_PROGRESS", "PUT, COMPLETED", "PATCH, IN_PROGRESS", "PATCH, COMPLETED"})
+    void participants_areFixedOnceTheInterviewStarts(HttpMethod metot, String durum) {
+        Long oturum = olustur(oda, "Java", ZAMAN);
+        assertThat(send(PATCH, aday, yol(oturum), "{\"status\": \"" + durum + "\"}")).hasStatus(HttpStatus.OK);
+
+        // Aynı istekle durumu geri almak da kuralı aşmaz: oturumun o anki durumuna bakılır.
+        for (String yeniDurum : List.of(durum, "SCHEDULED")) {
+            String yerDegisimi = govde(null, aday.id(), mulakatci.id(), "Geçersiz", yeniDurum);
+            MvcTestResult deneme = send(metot, mulakatci, yol(oturum), yerDegisimi);
+            assertThat(deneme).hasStatus(HttpStatus.BAD_REQUEST);
+            assertThat((String) read(deneme, "$.message"))
+                    .isEqualTo("Mülakatçı ve aday yalnız mülakat başlamadan değiştirilebilir");
+            assertThat(send(metot, aday, yol(oturum), yerDegisimi)).hasStatus(HttpStatus.FORBIDDEN);
+        }
+        assertThat(katilimcilar(oturum)).containsExactly(mulakatci.username(), aday.username());
+
+        // Aynı kişileri yineleyen gövde değişiklik sayılmaz; öbür alanları iki katılımcı da günceller.
+        for (TestUser katilimci : List.of(mulakatci, aday)) {
+            assertThat(send(metot, katilimci, yol(oturum),
+                    govde(null, mulakatci.id(), aday.id(), katilimci.username(), durum))).hasStatus(HttpStatus.OK);
+            assertThat(konular(sahip, "?roomId=" + oda)).containsExactly(katilimci.username());
+        }
     }
 
     @ParameterizedTest
@@ -329,7 +384,7 @@ class InterviewPermissionIT extends AbstractIT {
         assertThat(rooms.lastActivity(oda)).isAfter(ESKI);
 
         rooms.setLastActivity(oda, ESKI);
-        assertThat(send(PUT, aday, yol(oturum), govde(oda, aday.id(), mulakatci.id(), "Yeni", "SCHEDULED")))
+        assertThat(send(PUT, mulakatci, yol(oturum), govde(oda, aday.id(), mulakatci.id(), "Yeni", "SCHEDULED")))
                 .hasStatus(HttpStatus.OK);
         assertThat(send(PATCH, aday, yol(oturum),
                 "{\"topic\": \"Yine yeni\", \"scheduledAt\": \"2027-02-01T10:00:00Z\"}")).hasStatus(HttpStatus.OK);
@@ -433,6 +488,12 @@ class InterviewPermissionIT extends AbstractIT {
         MvcTestResult liste = send(GET, kisi, YOL + sorgu, null);
         assertThat(liste).hasStatus(HttpStatus.OK);
         return read(liste, "$.content[*].topic");
+    }
+
+    /** Mülakatçının ve adayın kullanıcı adı. */
+    private List<String> katilimcilar(Long oturum) {
+        MvcTestResult cevap = send(GET, sahip, yol(oturum), null);
+        return List.of(read(cevap, "$.interviewerUsername"), read(cevap, "$.candidateUsername"));
     }
 
     private static String yol(Long oturumId) {

@@ -115,7 +115,7 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
         InterviewSession mulakat = odayiKilitleyipBul(id, userId);
 
         RoomAccess.requireSameRoom(mulakat.getRoom().getId(), istek.roomId());
-        katilimcilariDegistir(mulakat, istek.interviewerId(), istek.candidateId());
+        katilimcilariDegistir(mulakat, istek.interviewerId(), istek.candidateId(), userId);
         durumuDegistir(mulakat, istek.status());
         mulakat.setTopic(istek.topic());
         mulakat.setCategory(istek.category());
@@ -144,7 +144,7 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
         if (istek.candidateId() != null) {
             adayId = istek.candidateId();
         }
-        katilimcilariDegistir(mulakat, mulakatciId, adayId);
+        katilimcilariDegistir(mulakat, mulakatciId, adayId, userId);
 
         if (istek.topic() != null) {
             mulakat.setTopic(istek.topic());
@@ -180,13 +180,28 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
         return teknikSoruSaglayici.nextQuestion(konu);
     }
 
-    // Yalnız değişen kişinin üyeliği aranır: biri odadan ayrılınca diğeri oturumu yine düzenleyebilir.
-    private void katilimcilariDegistir(InterviewSession mulakat, Long mulakatciId, Long adayId) {
+    /**
+     * Katılımcıları yalnız o anki mülakatçı, mülakat başlamadan değiştirir; yoksa aday kendini mülakatçı yapıp
+     * koçun verdiği beklenen cevabı okurdu. Aynı kişileri yineleyen istek değişiklik sayılmaz.
+     */
+    private void katilimcilariDegistir(InterviewSession mulakat, Long mulakatciId, Long adayId, Long userId) {
+        boolean mulakatciDegisti = !mulakatciId.equals(mulakat.getInterviewer().getId());
+        boolean adayDegisti = !adayId.equals(mulakat.getCandidate().getId());
+        if (!mulakatciDegisti && !adayDegisti) {
+            return;
+        }
+        if (!userId.equals(mulakat.currentInterviewer().getId())) {
+            throw new ForbiddenOperationException("Mülakatçıyı ve adayı yalnız oturumun mülakatçısı değiştirebilir");
+        }
+        if (mulakat.getStatus() != InterviewStatus.SCHEDULED) {
+            throw new InvalidRequestException("Mülakatçı ve aday yalnız mülakat başlamadan değiştirilebilir");
+        }
         ayniKisiOlamaz(mulakatciId, adayId);
-        if (!mulakatciId.equals(mulakat.getInterviewer().getId())) {
+        // Yalnız değişen kişinin üyeliği aranır: biri odadan ayrılınca diğeri oturumu yine düzenleyebilir.
+        if (mulakatciDegisti) {
             mulakat.setInterviewer(odaUyesiniBul(mulakat.getRoom(), mulakatciId));
         }
-        if (!adayId.equals(mulakat.getCandidate().getId())) {
+        if (adayDegisti) {
             mulakat.setCandidate(odaUyesiniBul(mulakat.getRoom(), adayId));
         }
     }
