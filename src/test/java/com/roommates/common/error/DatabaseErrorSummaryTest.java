@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.sql.SQLException;
 
+import org.hibernate.PropertyValueException;
 import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -27,6 +28,15 @@ class DatabaseErrorSummaryTest {
 
         assertThat(DatabaseErrorSummary.of(new DataIntegrityViolationException("x", sql)))
                 .isEqualTo("SQLState=22001 kod=1406");
+    }
+
+    @Test
+    void propertyValueError_givesCauseChainEntityAndPropertyWithoutMessage() {
+        Throwable hata = new DataIntegrityViolationException(DEGER,
+                new PropertyValueException(DEGER, "com.roommates.user.User", "email"));
+
+        assertThat(DatabaseErrorSummary.of(hata)).isEqualTo(
+                "DataIntegrityViolationException <- PropertyValueException(com.roommates.user.User.email)");
     }
 
     @Test

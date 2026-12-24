@@ -38,6 +38,10 @@ class RoomLimitsIT extends AbstractIT {
         return yontemlerle(
                 Arguments.of("name", "", false),
                 Arguments.of("name", "   ", false),
+                Arguments.of("name", "a".repeat(100), true),
+                Arguments.of("name", "a".repeat(101), false),
+                Arguments.of("description", "a".repeat(500), true),
+                Arguments.of("description", "a".repeat(501), false),
                 Arguments.of("maxMembers", 1, false),
                 Arguments.of("maxMembers", 2, true),
                 Arguments.of("maxMembers", 50, true),

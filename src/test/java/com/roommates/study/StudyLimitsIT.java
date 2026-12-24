@@ -43,6 +43,7 @@ class StudyLimitsIT extends AbstractIT {
         return yontemlerle(
                 Arguments.of("title", "", false),
                 Arguments.of("title", "   ", false),
+                Arguments.of("title", "\u2003\u3000", false),
                 Arguments.of("title", "a".repeat(100), true),
                 Arguments.of("title", "a".repeat(101), false),
                 Arguments.of("focusMinutes", 0, false),

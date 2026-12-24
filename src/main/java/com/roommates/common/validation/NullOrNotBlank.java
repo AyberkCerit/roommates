@@ -21,7 +21,8 @@ import jakarta.validation.constraints.Pattern;
 @Target({FIELD, METHOD, PARAMETER, RECORD_COMPONENT, ANNOTATION_TYPE})
 @Retention(RUNTIME)
 @Constraint(validatedBy = {})
-@Pattern(regexp = "(?s).*\\S.*")
+// \S yalnız ASCII boşluklarını tanır; javaWhitespace, @NotBlank'in kullandığı tanımdır.
+@Pattern(regexp = "(?s).*\\P{javaWhitespace}.*")
 @ReportAsSingleViolation
 public @interface NullOrNotBlank {
     String message() default "boş olamaz";
