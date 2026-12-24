@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Sürüm** | 1.0 (taslak) |
-| **Tarih** | 2026-11-08 |
+| **Sürüm** | 1.1 |
+| **Tarih** | 2026-12-24 |
 | **Ders** | YZMSEC319 Sunucu Uygulama Geliştirme (Dr. Öğr. Üyesi Samet Tonyalı) |
 | **Ekip** | Şevval (A), Pınar (B), Adem (C), Ayberk (D) |
 | **Yapı** | IEEE Std 830-1998 bölümlerine göre |
@@ -102,7 +102,7 @@ Sunucu içinde katmanlar Controller → Service → Repository → Veritabanı s
 5. İzleme: video kuyruğu ve sırası; finalde eş zamanlı oynatma.
 6. Çalışma: pomodoro oturumu, durum geçişleri, katılımcı durumu.
 7. Mülakat: iki turlu oturum, soru sağlama, karşılıklı kriterli geri bildirim.
-8. Yapay zekâ destekli özellik (konusu açık, bkz. §9).
+8. Mülakat koçu: bilgi notlarına dayanan, kaynak gösteren soru önerisi (§3.9).
 9. Yönetim: platform yöneticisi işlemleri, sağlık denetimi, API belgeleri.
 
 ### 2.3 Kullanıcı sınıfları
@@ -144,7 +144,7 @@ Hedef kitle üniversite öğrencileri, özellikle yazılım öğrencileridir. İ
 
 - Videolar YouTube'dan oynatılır; sunucu yalnız YouTube video kimliğini (11 karakter) ve başlığı saklar. Videonun oynatılması istemcinin işidir.
 - Saat bilgisi sunucunun saatinden (UTC) alınır; istemcinin gönderdiği zamanlara güvenilmez.
-- Dil modeli özelliği için dışarıdan bir sağlayıcı (veya yerel model) kullanılacaktır; seçimi açıktır (§9).
+- Dil modeli yerelde, Ollama ile çalışır; metin dışarıdaki bir servise gönderilmez.
 - E-posta gönderimi (doğrulama, parola sıfırlama) bu sürümde yoktur.
 
 ---
@@ -329,7 +329,7 @@ Gereksinimler `MODÜL-NN` biçiminde numaralanır. "Sistem ... -malıdır" ifade
 
 ### 3.9 Yapay zekâ destekli özellik (YZ)
 
-Özelliğin konusu henüz seçilmedi (§9, A1). Seçilen özellik ne olursa olsun şu gereksinimleri karşılamalıdır:
+Özellik **mülakat koçudur**: o turun mülakatçısı, oturumun konusu ve kategorisi için bir soru, beklenen cevap maddeleri ve bir devam sorusu önerisi ister. Öneri, ekibin kendi yazdığı bilgi notlarından bulunan parçalara dayanır ve kaynaklarını gösterir. Beklenen cevabı içerdiği için öneriyi yalnız o turun mülakatçısı görür. Uç nokta `POST /api/interview-sessions/{id}/coach-suggestions`'tır. Özellik şu gereksinimleri karşılamalıdır:
 
 | No | Gereksinim | Etiket |
 |---|---|---|
@@ -343,7 +343,7 @@ Gereksinimler `MODÜL-NN` biçiminde numaralanır. "Sistem ... -malıdır" ifade
 | YZ-09 | Her dil modeli çağrısının süresi ve kullanılan token sayısı log'a yazılmalı; ortalama gecikme ve tahmini maliyet final raporunda verilmelidir. | [F] |
 | YZ-08 | Dil modeli sağlayıcısı yanıt vermezse veya zaman aşımına uğrarsa uç nokta anlaşılır bir hata (503) dönmeli, uygulamanın geri kalanı etkilenmemelidir. | [F] |
 
-Aday konular: mülakat sorusu üretme, mülakat geri bildirimlerini özetleme, çalışma notlarından soru-cevap, video özeti.
+Konu bilgi notlarında yoksa dil modeli çağrılmaz ve 400 döner.
 
 ### 3.10 Yetkilendirme (YTK)
 
@@ -487,7 +487,7 @@ Her hata, durum kodundan bağımsız olarak aynı gövdeyle döner:
 | Çalışma katılımcıları | `/api/study-sessions/{id}/participants`, `/api/study-sessions/{id}/participants/{userId}` | [F] |
 | Mülakat oturumları | `/api/interview-sessions`, `/api/interview-sessions/{id}` | [V] |
 | Mülakat geri bildirimi | `/api/interview-sessions/{id}/feedback`, `/api/interview-sessions/{id}/feedback/{feedbackId}` | [F] |
-| Yapay zekâ | konuya göre belirlenecek (§9) | [F] |
+| Mülakat koçu | `POST /api/interview-sessions/{id}/coach-suggestions` | [F] |
 | İşletim | `/actuator/health`, `/actuator/info`, `/v3/api-docs`, `/swagger-ui.html` | [V] |
 
 Uç noktaların ayrıntılı şeması Swagger'da tutulur; bu tablo yalnız kaynakların sınırlarını gösterir.
@@ -677,15 +677,15 @@ Kontrol listesindeki 38 maddenin her biri vize tasarım belgesinin 12. bölümü
 
 | # | Konu | Durum |
 |---|---|---|
-| A1 | Yapay zekâ özelliğinin konusu (mülakat sorusu üretme, geri bildirim özeti, çalışma notlarından soru-cevap, video özeti) | Sonra karar verilecek. §3.9 her durumda geçerli. |
-| A2 | Hesap silinince sahibi olunan odalar silinsin mi, bir moderatöre devredilsin mi | Varsayım: silinir (HSP-10). Teyit gerekiyor. |
+| A1 | Yapay zekâ özelliğinin konusu | **Kapandı (2026-12-24, Ayberk):** mülakat koçu, §3.9. |
+| A2 | Hesap silinince sahibi olunan odalar | **Kapandı (2026-12-24):** silinir (HSP-10). |
 | A3 | Finalde Spring Data JPA'ya geçiş | Ders sorumlusuna sorulacak (K2). |
-| A4 | Vizedeki VIEWER/EDITOR rollerinin finalde USER'a taşınması | Geçişte mevcut kullanıcılar USER'a atanacak; ayrıntısı final tasarımında. |
-| A5 | Çalışma ve mülakat oturumlarının yolları `/api/rooms/{roomId}/...` altına taşınsın mı | Vizede düz yollar kalır; finalde tutarlılık için değerlendirilecek. |
-| A6 | Dil modeli sağlayıcısı (bulut veya yerel) | A1 ile birlikte seçilecek; maliyet ve gizlilik ETK-04'te değerlendirilecek. |
-| A7 | Ekip kararı olmadan taslağa konan final değerleri: kayıtta kullanıcı adı ve oda adı alt sınırları, mesaj (1000) ve yorum (2000) uzunlukları, JWT süresi 60 dk, geri bildirimin 24 saat düzenlenebilmesi, YZ günlük sınırı 20, video kuyruğu sınırı 200, PRF-01–PRF-04 değerleri. [V] değerler uygulama planından alındı (K10). | Ekip gözden geçirip onaylayacak. |
-| A8 | Oda silinince geçmiş kayıtlarının korunması (ODA-11) ve hesap silmedeki kayıt tablosu (HSP-10) taslağın önerisidir | Ekip onaylayacak. |
-| A9 | Odadan çıkarılan üyenin kalıcı engellenmesi (UYE-09, RoomBan) taslağın önerisidir; aksi halde açık odada üye çıkarmanın etkisi olmaz | Ekip onaylayacak. |
+| A4 | Vizedeki VIEWER/EDITOR rollerinin finalde USER'a taşınması | **Kapandı (2026-12-24):** mevcut herkes USER olur; ADMIN'ler ADMIN rolünü korur. |
+| A5 | Çalışma ve mülakat oturumlarının yolları | **Kapandı (2026-12-24):** düz yollar kalır; `roomId` verilmezse yalnız üyesi olunan odaların oturumları döner. |
+| A6 | Dil modeli sağlayıcısı | **Kapandı (2026-12-24):** yerel model (Ollama). Maliyet ve gizlilik ETK-04'te değerlendirilecek. |
+| A7 | Ekip kararı olmadan taslağa konan final değerleri: kayıtta kullanıcı adı ve oda adı alt sınırları, mesaj (1000) ve yorum (2000) uzunlukları, JWT süresi 60 dk, geri bildirimin 24 saat düzenlenebilmesi, YZ günlük sınırı 20, video kuyruğu sınırı 200, PRF-01–PRF-04 değerleri. [V] değerler uygulama planından alındı (K10). | **Kabul edildi (2026-12-24).** |
+| A8 | Oda silinince geçmiş kayıtlarının korunması (ODA-11) ve hesap silmedeki kayıt tablosu (HSP-10) taslağın önerisidir | **Kabul edildi (2026-12-24).** |
+| A9 | Odadan çıkarılan üyenin kalıcı engellenmesi (UYE-09, RoomBan) taslağın önerisidir; aksi halde açık odada üye çıkarmanın etkisi olmaz | **Kabul edildi (2026-12-24).** |
 
 ---
 
@@ -694,3 +694,4 @@ Kontrol listesindeki 38 maddenin her biri vize tasarım belgesinin 12. bölümü
 | Sürüm | Tarih | Değişiklik |
 |---|---|---|
 | 1.0 | 2026-11-08 | İlk taslak: proje önerisi, vize tasarımı ve ekip kararlarından (oda rolleri, davet, sohbet, iki turlu mülakat, 30 gün etkinlik kuralı, final senkron) derlendi. |
+| 1.1 | 2026-12-24 | Final kararları işlendi: mülakat koçu, yerel dil modeli, rol geçişi, düz oturum yolları. A3 dışındaki açık konular kapandı. Kararların gerekçesi [final tasarım belgesinde](superpowers/specs/2026-12-24-roommates-final-design.md). |
