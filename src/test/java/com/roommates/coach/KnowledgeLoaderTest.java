@@ -11,7 +11,6 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -44,7 +43,6 @@ class KnowledgeLoaderTest {
     Path klasor;
 
     @Test
-    @Disabled("notes arrive in a separate commit")
     void load_readsAllNotes() {
         var parcalar = new KnowledgeLoader("classpath:knowledge/*.md").load();
 
