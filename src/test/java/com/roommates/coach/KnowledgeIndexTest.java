@@ -6,12 +6,16 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 
 import com.roommates.interview.InterviewCategory;
@@ -53,11 +57,14 @@ class KnowledgeIndexTest {
     void search_filtersByCategory() {
         var indeks = indeks(new FakeEmbeddingModel());
 
-        // Dört teknik parça da "ekip" sorgusuna uyar; süzme ilk dörtten sonra yapılsaydı sonuç boş kalabilirdi.
-        assertThat(indeks.search("ekip anlaşmazlık", InterviewCategory.BEHAVIORAL))
-                .extracting(KnowledgeSection::docId).containsExactly("davranissal-star");
+        // "ekip" sorgusunda dört teknik parça davranışsal parçadan yüksek puan alır ...
         assertThat(indeks.search("ekip", InterviewCategory.TECHNICAL))
-                .extracting(KnowledgeSection::category).containsOnly(InterviewCategory.TECHNICAL);
+                .extracting(KnowledgeSection::section)
+                .containsExactlyInAnyOrder("Ekipte kod incelemesi", "Ekipte ölçüm", "Ekipte şema değişikliği",
+                        "Ekipte hata ayıklama");
+        // ... süzme ilk dörtten sonra yapılsaydı davranışsal arama boş dönerdi.
+        assertThat(indeks.search("ekip", InterviewCategory.BEHAVIORAL))
+                .extracting(KnowledgeSection::docId).containsExactly("davranissal-star");
     }
 
     @Test
@@ -170,11 +177,64 @@ class KnowledgeIndexTest {
                 .isThrownBy(() -> indeks.search("hashmap", InterviewCategory.TECHNICAL));
     }
 
+    @Test
+    @Timeout(value = 10, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+    void ensureReady_waitingCallersShareOneFailedAttempt() throws Exception {
+        var model = new FakeEmbeddingModel();
+        var birak = new CountDownLatch(1);
+        var girildi = model.blockUntil(birak);
+        model.unreachable(true);
+        var indeks = indeks(model);
+        var hatalar = new ConcurrentLinkedQueue<Throwable>();
+        Runnable cagri = () -> {
+            try {
+                indeks.ensureReady();
+            } catch (RuntimeException hata) {
+                hatalar.add(hata);
+            }
+        };
+
+        var ilk = Thread.ofPlatform().start(cagri);
+        girildi.await();
+        var ikinci = Thread.ofPlatform().start(cagri);
+        // İkinci çağrı süren denemeyi beklemeye başlamadan modeli serbest bırakma.
+        while (ikinci.getState() != Thread.State.TIMED_WAITING && ikinci.getState() != Thread.State.BLOCKED) {
+            Thread.onSpinWait();
+        }
+        birak.countDown();
+        ilk.join();
+        ikinci.join();
+
+        assertThat(hatalar).hasSize(2).allSatisfy(h -> assertThat(h).isInstanceOf(CoachUnavailableException.class));
+        assertThat(model.attempts()).isEqualTo(1);
+    }
+
+    @Test
+    @Timeout(value = 10, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+    void ensureReady_callerGivesUpWhileTheBuildGoesOn() {
+        var model = new FakeEmbeddingModel();
+        var birak = new CountDownLatch(1);
+        model.blockUntil(birak);
+        var indeks = indeks(model, "sahte-model", Duration.ofSeconds(1));
+
+        assertThatExceptionOfType(CoachUnavailableException.class).isThrownBy(indeks::ensureReady);
+
+        birak.countDown();
+        indeks.ensureReady();
+        assertThat(model.embeddedDocuments()).isEqualTo(PARCA_SAYISI);
+        assertThat(model.attempts()).isEqualTo(PARCA_SAYISI);
+    }
+
     private KnowledgeIndex indeks(FakeEmbeddingModel model) {
         return indeks(model, "sahte-model");
     }
 
     private KnowledgeIndex indeks(FakeEmbeddingModel model, String modelAdi) {
-        return new KnowledgeIndex(new KnowledgeLoader(notlar.toUri() + "*.md"), model, modelAdi, indeksDosyasi, 0.5);
+        return indeks(model, modelAdi, Duration.ofSeconds(30));
+    }
+
+    private KnowledgeIndex indeks(FakeEmbeddingModel model, String modelAdi, Duration bekleme) {
+        return new KnowledgeIndex(new KnowledgeLoader(notlar.toUri() + "*.md"), model, modelAdi, indeksDosyasi, 0.5,
+                bekleme);
     }
 }

@@ -34,8 +34,8 @@ spring:
       init:
         pull-model-strategy: never
     retry:
-      # Varsayılan 10'dur; kapalı modelde istek dakikalarca bekler.
-      max-attempts: 1
+      # Adı yanıltıcıdır: deneme değil yeniden deneme sayısıdır (varsayılan 10). Kapalı model hemen bildirilsin.
+      max-attempts: 0
   http:
     clients:
       connect-timeout: 5s
@@ -60,7 +60,7 @@ logging:
     org.springframework.web.method.HandlerMethod: info
     # İndeks kurulurken her parça için bir INFO satırı yazar.
     org.springframework.ai.vectorstore.SimpleVectorStore: warn
-    # Her yeniden denemede yığın iziyle model sunucusunun cevabını yazar; hatayı koç kendisi bildirir.
+    # Her başarısız çağrıda yığın iziyle model sunucusunun cevabını yazar; hatayı koç kendisi bildirir.
     org.springframework.ai.retry.autoconfigure.SpringAiRetryAutoConfiguration: error
 
 roommates:

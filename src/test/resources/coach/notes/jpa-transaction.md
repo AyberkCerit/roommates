@@ -1,12 +1,12 @@
 ---
 id: jpa-transaction
-title: JPA ve Transaction
+title: JPA Kullanımı
 category: TECHNICAL
 license: CC BY 4.0
 origin: Test verisi
 ---
 
-# JPA ve Transaction
+# JPA Kullanımı
 
 ## Transaction sınırı
 Transaction, birkaç veritabanı işlemini ya hep birlikte uygular ya da hiç uygulamaz.

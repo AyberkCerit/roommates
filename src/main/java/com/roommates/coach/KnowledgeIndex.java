@@ -7,11 +7,16 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,29 +37,49 @@ public class KnowledgeIndex {
     private static final int EN_COK_PARCA = 4;
     private static final String KATEGORI = "category";
 
+    private static final Duration BEKLEME_SINIRI = Duration.ofSeconds(30);
+
     private final Map<String, KnowledgeSection> parcalar = new LinkedHashMap<>();
+    private final List<Document> belgeler = new ArrayList<>();
+    private final Duration beklemeSiniri;
     private final EmbeddingModel model;
     private final Path indeksDosyasi;
     private final Path ozetDosyasi;
     private final double esik;
     private final String icerikOzeti;
-    private volatile SimpleVectorStore depo;
+    /** Süren ya da bitmiş tek deneme; yalnız başarısız olmuşsa yenisi başlatılır. */
+    private CompletableFuture<SimpleVectorStore> deneme;
 
     public KnowledgeIndex(KnowledgeLoader loader, EmbeddingModel model, String modelName, Path indexFile,
                           double threshold) {
+        this(loader, model, modelName, indexFile, threshold, BEKLEME_SINIRI);
+    }
+
+    KnowledgeIndex(KnowledgeLoader loader, EmbeddingModel model, String modelName, Path indexFile,
+                   double threshold, Duration waitLimit) {
+        StringBuilder gomulen = new StringBuilder(modelName);
         for (KnowledgeSection parca : loader.load()) {
-            parcalar.put(parca.docId() + "#" + parcalar.size(), parca);
+            String id = parca.docId() + "#" + parcalar.size();
+            parcalar.put(id, parca);
+            // Başlıklar da gömülür: bölüm metni konusunu her cümlede tekrar etmez.
+            Document belge = new Document(id, parca.docTitle() + " - " + parca.section() + "\n" + parca.text(),
+                    Map.of(KATEGORI, parca.category().name()));
+            belgeler.add(belge);
+            gomulen.append('\n').append(id).append('\n').append(belge.getText()).append('\n')
+                    .append(belge.getMetadata());
         }
         this.model = model;
         this.indeksDosyasi = indexFile.toAbsolutePath();
         this.ozetDosyasi = indeksDosyasi.resolveSibling(indeksDosyasi.getFileName() + ".sha256");
         this.esik = threshold;
-        // Kayıtların metin gösterimi bütün alanlarını içerir.
-        this.icerikOzeti = sha256((modelName + '\n' + KnowledgeLoader.SPLIT_RULES + '\n' + parcalar)
-                .getBytes(StandardCharsets.UTF_8));
+        this.beklemeSiniri = waitLimit;
+        this.icerikOzeti = sha256(gomulen.toString().getBytes(StandardCharsets.UTF_8));
     }
 
-    /** İndeks hazır değilse dosyadan okur, olmazsa kurar. Aynı anda gelen istekler tek kurulumu bekler. */
+    /**
+     * İndeks hazır değilse dosyadan okur, olmazsa kurar. Aynı anda gelen çağrılar tek denemenin sonucunu
+     * paylaşır; sınır dolunca çağıran vazgeçer, kurulum arka planda sürer.
+     */
     public void ensureReady() {
         hazirDepo();
     }
@@ -79,17 +104,33 @@ public class KnowledgeIndex {
     }
 
     private SimpleVectorStore hazirDepo() {
-        SimpleVectorStore hazir = depo;
-        if (hazir != null) {
-            return hazir;
+        try {
+            return suregelenDeneme().get(beklemeSiniri.toNanos(), TimeUnit.NANOSECONDS);
+        } catch (ExecutionException hata) {
+            throw new CoachUnavailableException(hata.getCause());
+        } catch (TimeoutException hata) {
+            throw new CoachUnavailableException(hata);
+        } catch (InterruptedException hata) {
+            Thread.currentThread().interrupt();
+            throw new CoachUnavailableException(hata);
         }
-        synchronized (this) {
-            if (depo == null) {
-                SimpleVectorStore okunan = dosyadanOku();
-                depo = okunan != null ? okunan : kur();
-            }
-            return depo;
+    }
+
+    private synchronized CompletableFuture<SimpleVectorStore> suregelenDeneme() {
+        if (deneme == null || deneme.isCompletedExceptionally()) {
+            CompletableFuture<SimpleVectorStore> yeni = new CompletableFuture<>();
+            Thread.ofVirtual().name("coach-index").start(() -> {
+                try {
+                    SimpleVectorStore okunan = dosyadanOku();
+                    yeni.complete(okunan != null ? okunan : kur());
+                } catch (Throwable hata) {
+                    // Deneme her durumda sonuçlanmalı; yoksa sonraki çağrılar sonsuza dek onu bekler.
+                    yeni.completeExceptionally(hata);
+                }
+            });
+            deneme = yeni;
         }
+        return deneme;
     }
 
     private SimpleVectorStore dosyadanOku() {
@@ -109,20 +150,11 @@ public class KnowledgeIndex {
 
     private SimpleVectorStore kur() {
         SimpleVectorStore yeni = SimpleVectorStore.builder(model).build();
-        List<Document> belgeler = new ArrayList<>();
-        // Başlıklar da gömülür: bölüm metni konusunu her cümlede tekrar etmez.
-        parcalar.forEach((id, parca) -> belgeler.add(new Document(id,
-                parca.docTitle() + " - " + parca.section() + "\n" + parca.text(),
-                Map.of(KATEGORI, parca.category().name()))));
         if (belgeler.isEmpty()) {
             return yeni;
         }
         long baslangic = System.nanoTime();
-        try {
-            yeni.add(belgeler);
-        } catch (RuntimeException hata) {
-            throw new CoachUnavailableException(hata);
-        }
+        yeni.add(belgeler);
         logYazici.info("Bilgi indeksi kuruldu: {} parça, {} ms.", belgeler.size(),
                 (System.nanoTime() - baslangic) / 1_000_000);
         dosyayaYaz(yeni);

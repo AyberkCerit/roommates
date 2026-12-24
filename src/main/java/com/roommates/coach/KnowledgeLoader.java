@@ -26,9 +26,6 @@ import com.roommates.interview.InterviewCategory;
  */
 public class KnowledgeLoader {
     private static final int PARCA_TOKEN_SINIRI = 800;
-    /** İndeksin özetine girer: bölme kuralı değişirse indeks yeniden kurulur. */
-    static final String SPLIT_RULES = "bolum+token:" + PARCA_TOKEN_SINIRI;
-
     private static final Set<String> ANAHTARLAR = Set.of("id", "title", "category", "license", "origin");
 
     private final String desen;
@@ -83,27 +80,41 @@ public class KnowledgeLoader {
                 .findFirst()
                 .orElseThrow(() -> hata(dosyaAdi, "bilinmeyen category"));
         return bolumleriOku(dosyaAdi, id, bilgiler.get("title"), kategori,
-                satirlar.subList(sira + 1, satirlar.size()));
+                satirlar, sira + 1);
     }
 
     private List<KnowledgeSection> bolumleriOku(String dosyaAdi, String id, String baslik,
-                                                InterviewCategory kategori, List<String> satirlar) {
+                                                InterviewCategory kategori, List<String> satirlar,
+                                                int govdeBaslangici) {
         Map<String, StringBuilder> bolumler = new LinkedHashMap<>();
         StringBuilder govde = null;
         boolean kodBlogu = false;
-        for (String satir : satirlar) {
+        boolean baslikVar = false;
+        for (int sira = govdeBaslangici; sira < satirlar.size(); sira++) {
+            String satir = satirlar.get(sira);
+            int satirNo = sira + 1;
             if (satir.stripLeading().startsWith("```")) {
                 kodBlogu = !kodBlogu;
             }
             if (!kodBlogu && satir.startsWith("## ")) {
+                if (!baslikVar) {
+                    throw hata(dosyaAdi, satirNo + ". satır: ilk bölümden önce '# " + baslik + "' başlığı yok");
+                }
                 govde = new StringBuilder();
                 if (bolumler.put(satir.substring(3).strip(), govde) != null) {
-                    throw hata(dosyaAdi, "aynı bölüm başlığı iki kez geçiyor");
+                    throw hata(dosyaAdi, satirNo + ". satır: aynı bölüm başlığı iki kez geçiyor");
                 }
+            } else if (!kodBlogu && satir.startsWith("#")) {
+                if (baslikVar || !satir.equals("# " + baslik)) {
+                    throw hata(dosyaAdi, satirNo + ". satır: beklenmeyen başlık; yalnız bir '# " + baslik
+                            + "' ve '## ' bölümleri olabilir");
+                }
+                baslikVar = true;
             } else if (govde != null) {
                 govde.append(satir).append('\n');
-            } else if (!satir.isBlank() && !satir.equals("# " + baslik)) {
-                throw hata(dosyaAdi, "ilk bölümden önce yalnız '# " + baslik + "' başlığı olabilir");
+            } else if (!satir.isBlank()) {
+                throw hata(dosyaAdi, satirNo + ". satır: ilk bölümden önce yalnız '# " + baslik
+                        + "' başlığı olabilir");
             }
         }
         if (kodBlogu) {

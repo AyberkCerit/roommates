@@ -17,6 +17,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.roommates.interview.InterviewCategory;
 
@@ -60,6 +61,15 @@ class KnowledgeLoaderTest {
             assertThat(parca.docTitle()).isNotBlank();
             assertThat(parca.section()).isNotBlank();
             assertThat(parca.text()).isNotBlank();
+        });
+        // Sayı sınırları yükleyicide değil burada denetlenir; test notları küçük kalabilsin.
+        Map<String, Map<String, Integer>> kelimeler = parcalar.stream().collect(Collectors.groupingBy(
+                KnowledgeSection::docId, Collectors.toMap(KnowledgeSection::section,
+                        p -> p.text().split("\\s+").length, Integer::sum)));
+        assertThat(kelimeler).allSatisfy((not, bolumler) -> {
+            assertThat(bolumler).as(not).hasSizeBetween(6, 10);
+            assertThat(bolumler).allSatisfy((bolum, sayi) -> assertThat(sayi).as(not + " / " + bolum)
+                    .isBetween(80, 250));
         });
     }
 
@@ -115,6 +125,9 @@ class KnowledgeLoaderTest {
                 Arguments.of("bilinmeyen kategori", GECERLI.replace("TECHNICAL", "TEKNIK")),
                 Arguments.of("id dosya adından farklı", GECERLI.replace("id: ornek", "id: baska")),
                 Arguments.of("başlık title'dan farklı", GECERLI.replace("# Örnek", "# Başka")),
+                Arguments.of("başlık yok", GECERLI.replace("# Örnek\n", "")),
+                Arguments.of("başlık iki kez", GECERLI.replace("# Örnek\n", "# Örnek\n# Örnek\n")),
+                Arguments.of("bölümden sonra başlık", GECERLI + "# Örnek\n"),
                 Arguments.of("bölümden önce metin", GECERLI.replace("# Örnek\n", "# Örnek\nGiriş.\n")),
                 Arguments.of("yinelenen bölüm", GECERLI.replace("## İkinci", "## Birinci")),
                 Arguments.of("boş bölüm", GECERLI.replace("İkinci bölümün metni.", "")),
@@ -128,6 +141,16 @@ class KnowledgeLoaderTest {
         yaz("ornek.md", icerik);
 
         assertThatIllegalStateException().isThrownBy(this::yukle).withMessageContaining("ornek.md");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"##Bitişik", "### Alt başlık", "# Başka", "##"})
+    void load_rejectsMistypedHeading_namingTheFileAndLine(String satir) throws IOException {
+        yaz("ornek.md", GECERLI.replace("Birinci bölümün metni.", "Birinci bölümün metni.\n" + satir));
+
+        // Eklenen satır dosyanın 13. satırıdır.
+        assertThatIllegalStateException().isThrownBy(this::yukle)
+                .withMessageContaining("ornek.md").withMessageContaining("13. satır");
     }
 
     private void yaz(String ad, String icerik) throws IOException {

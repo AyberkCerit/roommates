@@ -3,6 +3,7 @@ package com.roommates.coach;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.springframework.ai.document.Document;
@@ -18,6 +19,22 @@ class FakeEmbeddingModel implements EmbeddingModel {
     private final AtomicInteger parcaSayaci = new AtomicInteger();
     private volatile boolean kapali;
     private volatile long gecikme;
+
+    private final AtomicInteger denemeSayaci = new AtomicInteger();
+    private volatile CountDownLatch girildi = new CountDownLatch(0);
+    private volatile CountDownLatch birak = new CountDownLatch(0);
+
+    /** Vektör isteklerini {@code serbest} açılana kadar tutar; dönen mandal ilk istek gelince açılır. */
+    CountDownLatch blockUntil(CountDownLatch serbest) {
+        birak = serbest;
+        girildi = new CountDownLatch(1);
+        return girildi;
+    }
+
+    /** Başarısız olanlar dahil modele yapılan istek sayısı. */
+    int attempts() {
+        return denemeSayaci.get();
+    }
 
     int embeddedDocuments() {
         return parcaSayaci.get();
@@ -53,6 +70,13 @@ class FakeEmbeddingModel implements EmbeddingModel {
     }
 
     private float[] vektor(String metin) {
+        denemeSayaci.incrementAndGet();
+        girildi.countDown();
+        try {
+            birak.await();
+        } catch (InterruptedException hata) {
+            throw new IllegalStateException(hata);
+        }
         if (kapali) {
             throw new IllegalStateException("bağlantı yok");
         }
