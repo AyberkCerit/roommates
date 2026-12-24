@@ -3,6 +3,8 @@ package com.roommates.user;
 import java.util.List;
 import java.util.Optional;
 
+import com.roommates.common.web.PageQuery;
+
 public interface UserRepository {
     User save(User user);
     Optional<User> findById(Long id);
@@ -11,6 +13,11 @@ public interface UserRepository {
     void delete(User user);
 
     List<User> findByEnabled(Boolean enabled);
+
+    /** Rolleri yüklü tek sayfa; {@code orderBy} yalnız {@code SortParser} çıktısı olmalıdır. */
+    List<User> search(Boolean enabled, PageQuery page, String orderBy);
+
+    long count(Boolean enabled);
 
     Optional<User> findByUsername(String username);
 

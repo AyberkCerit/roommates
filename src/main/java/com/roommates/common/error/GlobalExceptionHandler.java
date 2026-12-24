@@ -9,12 +9,14 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+import org.apache.tomcat.util.http.InvalidParameterException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -24,6 +26,9 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.validation.FieldError;
+import org.springframework.web.HttpMediaTypeNotAcceptableException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -72,6 +77,14 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ResponseEntity<ErrorResponse> yasakIslemHatasiniYakala(ForbiddenOperationException hata,
                                                                   HttpServletRequest istek) {
         return cevapOlustur(HttpStatus.FORBIDDEN, hata.getMessage(), istek);
+    }
+
+    // Sorgu dizesi controller parametreleri okunurken çözülür. Hatanın metni gönderilen değeri taşır; gövdeye
+    // ve günlüğe yazılmaz.
+    @ExceptionHandler(InvalidParameterException.class)
+    public ResponseEntity<ErrorResponse> parametreHatasiniYakala(InvalidParameterException hata,
+                                                                 HttpServletRequest istek) {
+        return cevapOlustur(HttpStatus.valueOf(hata.getErrorCode()), "İstek parametreleri okunamadı", istek);
     }
 
     // Controller ve servisten çıkan güvenlik hataları, filtreden çıkanlarla aynı yazıcılardan geçer.
@@ -132,7 +145,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         String mesaj = turkceMesajSec(hata, springinCevabi, durum);
         ErrorResponse cevap = ErrorResponse.of(saat, durum, mesaj, istekYolunuBul(istek), null);
 
-        return super.handleExceptionInternal(hata, cevap, basliklar, durum, istek);
+        // Tür açıkça yazılır; yoksa Accept'i JSON içermeyen istemcide (ör. 406) gövde yazılamaz. Spring'in
+        // başlıkları (Allow, Accept) korunur.
+        HttpHeaders jsonBasliklari = new HttpHeaders();
+        jsonBasliklari.addAll(basliklar);
+        jsonBasliklari.setContentType(MediaType.APPLICATION_JSON);
+
+        return super.handleExceptionInternal(hata, cevap, jsonBasliklari, durum, istek);
     }
 
     private String turkceMesajSec(Exception hata, Object springinCevabi, HttpStatusCode durum) {
@@ -148,6 +167,18 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         if (hata instanceof MissingServletRequestParameterException) {
             MissingServletRequestParameterException eksikParametre = (MissingServletRequestParameterException) hata;
             return eksikParametre.getParameterName() + " parametresi eksik";
+        }
+
+        if (hata instanceof HttpRequestMethodNotSupportedException) {
+            return "Bu yol için HTTP metodu desteklenmiyor";
+        }
+
+        if (hata instanceof HttpMediaTypeNotAcceptableException) {
+            return "İstenen yanıt türü desteklenmiyor";
+        }
+
+        if (hata instanceof HttpMediaTypeNotSupportedException) {
+            return "İstek gövdesinin içerik türü desteklenmiyor";
         }
 
         if (hata instanceof NoResourceFoundException) {
@@ -172,7 +203,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                                                        String mesaj,
                                                        HttpServletRequest istek) {
         ErrorResponse cevap = ErrorResponse.of(saat, durum, mesaj, istek.getRequestURI(), null);
-        return ResponseEntity.status(durum).body(cevap);
+        return ResponseEntity.status(durum).contentType(MediaType.APPLICATION_JSON).body(cevap);
     }
 
     private String istekYolunuBul(WebRequest istek) {

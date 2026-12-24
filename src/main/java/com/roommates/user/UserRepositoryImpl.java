@@ -7,6 +7,8 @@ import jakarta.persistence.EntityManager;
 
 import org.springframework.stereotype.Repository;
 
+import com.roommates.common.web.PageQuery;
+
 @Repository
 public class UserRepositoryImpl implements UserRepository {
     private final EntityManager entityManager;
@@ -52,6 +54,38 @@ public class UserRepositoryImpl implements UserRepository {
                         + "ORDER BY u.id", User.class)
                 .setParameter("enabled", enabled)
                 .getResultList();
+    }
+
+    @Override
+    public List<User> search(Boolean enabled, PageQuery page, String orderBy) {
+        List<User> sayfadakiler = entityManager
+                .createQuery("SELECT u FROM User u "
+                        + "WHERE (:enabled IS NULL OR u.enabled = :enabled) "
+                        + "ORDER BY " + orderBy, User.class)
+                .setParameter("enabled", enabled)
+                .setFirstResult(page.offset())
+                .setMaxResults(page.size())
+                .getResultList();
+
+        // Koleksiyon JOIN FETCH ile sayfalanırsa Hibernate bütün tabloyu çekip bellekte keser. Roller bu yüzden
+        // ikinci, tek bir sorguyla yukarıdaki (aynı) nesnelere yüklenir.
+        if (!sayfadakiler.isEmpty()) {
+            entityManager
+                    .createQuery("SELECT u FROM User u LEFT JOIN FETCH u.roles "
+                            + "WHERE u IN :kullanicilar", User.class)
+                    .setParameter("kullanicilar", sayfadakiler)
+                    .getResultList();
+        }
+        return sayfadakiler;
+    }
+
+    @Override
+    public long count(Boolean enabled) {
+        return entityManager
+                .createQuery("SELECT COUNT(u) FROM User u "
+                        + "WHERE (:enabled IS NULL OR u.enabled = :enabled)", Long.class)
+                .setParameter("enabled", enabled)
+                .getSingleResult();
     }
 
     @Override

@@ -1,7 +1,7 @@
 package com.roommates.user;
 
-import java.util.List;
-
+import com.roommates.common.web.PageQuery;
+import com.roommates.common.web.PageResponse;
 import com.roommates.user.dto.UserCreateRequest;
 import com.roommates.user.dto.UserPatchRequest;
 import com.roommates.user.dto.UserResponse;
@@ -13,7 +13,7 @@ public interface UserService {
                           String mehmetPassword,
                           String inactivePassword);
 
-    List<UserResponse> findAll(Boolean enabled);
+    PageResponse<UserResponse> findAll(Boolean enabled, PageQuery page);
 
     UserResponse findById(Long id);
 

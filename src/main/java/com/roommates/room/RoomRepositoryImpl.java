@@ -4,11 +4,18 @@ import java.util.List;
 import java.util.Optional;
 
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.TypedQuery;
 
 import org.springframework.stereotype.Repository;
 
+import com.roommates.common.web.PageQuery;
+
 @Repository
 public class RoomRepositoryImpl implements RoomRepository {
+    private static final String ARAMA_KOSULU = "WHERE (:type IS NULL OR r.type = :type) "
+            + "AND (:visibility IS NULL OR r.visibility = :visibility) "
+            + "AND (:adDeseni IS NULL OR LOWER(r.name) LIKE LOWER(:adDeseni) ESCAPE '!') ";
+
     private final EntityManager entityManager;
 
     public RoomRepositoryImpl(EntityManager entityManager) {
@@ -45,14 +52,35 @@ public class RoomRepositoryImpl implements RoomRepository {
     }
 
     @Override
-    public List<Room> findByFilter(RoomType type, RoomVisibility visibility) {
-        return entityManager
-                .createQuery("SELECT r FROM Room r "
-                        + "WHERE (:type IS NULL OR r.type = :type) "
-                        + "AND (:visibility IS NULL OR r.visibility = :visibility) "
-                        + "ORDER BY r.id", Room.class)
-                .setParameter("type", type)
-                .setParameter("visibility", visibility)
+    public List<Room> search(RoomSearch filter, PageQuery page, String orderBy) {
+        TypedQuery<Room> sorgu = entityManager.createQuery(
+                "SELECT r FROM Room r JOIN FETCH r.owner " + ARAMA_KOSULU + "ORDER BY " + orderBy, Room.class);
+        return aramaDegerleriniBagla(sorgu, filter)
+                .setFirstResult(page.offset())
+                .setMaxResults(page.size())
                 .getResultList();
+    }
+
+    @Override
+    public long count(RoomSearch filter) {
+        TypedQuery<Long> sorgu = entityManager.createQuery(
+                "SELECT COUNT(r) FROM Room r " + ARAMA_KOSULU, Long.class);
+        return aramaDegerleriniBagla(sorgu, filter).getSingleResult();
+    }
+
+    private <T> TypedQuery<T> aramaDegerleriniBagla(TypedQuery<T> sorgu, RoomSearch filtre) {
+        return sorgu
+                .setParameter("type", filtre.type())
+                .setParameter("visibility", filtre.visibility())
+                .setParameter("adDeseni", iceriyorDeseni(filtre.nameContains()));
+    }
+
+    // Aranan metindeki %, _ ve kaçış karakteri (!) joker değil, sıradan karakterdir.
+    private String iceriyorDeseni(String aranan) {
+        if (aranan == null || aranan.isEmpty()) {
+            return null;
+        }
+        String kacisli = aranan.replace("!", "!!").replace("%", "!%").replace("_", "!_");
+        return "%" + kacisli + "%";
     }
 }

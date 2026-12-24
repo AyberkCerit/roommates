@@ -39,6 +39,8 @@ import com.jayway.jsonpath.JsonPath;
 
 import com.roommates.common.error.ForbiddenOperationException;
 import com.roommates.common.security.TokenService;
+import com.roommates.common.web.PageQuery;
+import com.roommates.common.web.PageResponse;
 import com.roommates.support.AbstractIT;
 import com.roommates.support.CapturedLogs;
 import com.roommates.support.TestUsers;
@@ -371,8 +373,8 @@ class AuthIT extends AbstractIT {
         }
 
         @GetMapping("/api/test/users")
-        List<UserResponse> kullanicilar() {
-            return kullaniciServisi.findAll(null);
+        PageResponse<UserResponse> kullanicilar() {
+            return kullaniciServisi.findAll(null, new PageQuery(0, 20, null));
         }
 
         @GetMapping("/api/test/forbidden")

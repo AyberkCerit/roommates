@@ -1,14 +1,14 @@
 package com.roommates.room;
 
-import java.util.List;
-
+import com.roommates.common.web.PageQuery;
+import com.roommates.common.web.PageResponse;
 import com.roommates.room.dto.RoomCreateRequest;
 import com.roommates.room.dto.RoomPatchRequest;
 import com.roommates.room.dto.RoomResponse;
 import com.roommates.room.dto.RoomUpdateRequest;
 
 public interface RoomService {
-    List<RoomResponse> findAll(RoomType type, RoomVisibility visibility);
+    PageResponse<RoomResponse> findAll(RoomSearch filter, PageQuery page);
 
     RoomResponse findById(Long id);
 

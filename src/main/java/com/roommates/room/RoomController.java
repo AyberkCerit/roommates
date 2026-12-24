@@ -1,7 +1,6 @@
 package com.roommates.room;
 
 import java.net.URI;
-import java.util.List;
 
 import jakarta.validation.Valid;
 
@@ -21,12 +20,15 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import com.roommates.common.error.ErrorResponse;
 import com.roommates.common.security.CurrentUser;
+import com.roommates.common.web.PageQuery;
+import com.roommates.common.web.PageResponse;
 import com.roommates.room.dto.RoomCreateRequest;
 import com.roommates.room.dto.RoomPatchRequest;
 import com.roommates.room.dto.RoomResponse;
 import com.roommates.room.dto.RoomUpdateRequest;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -43,17 +45,27 @@ public class RoomController {
     }
 
     @GetMapping
-    @Operation(summary = "Odaları listele (type ve visibility ile filtrelenebilir)")
-    @ApiResponse(responseCode = "200", description = "Liste döndü")
-    @ApiResponse(responseCode = "400", description = "Geçersiz filtre değeri",
+    @Operation(summary = "Odaları sayfalı listele (ada göre arama; type ve visibility filtresi)")
+    @ApiResponse(responseCode = "200", description = "Sayfa döndü")
+    @ApiResponse(responseCode = "400", description = "Geçersiz filtre, sayfa veya sıralama değeri",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "401", description = "Giriş yapılmamış",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    public List<RoomResponse> odalariListele(@RequestParam(required = false) RoomType type,
-                                             @RequestParam(required = false) RoomVisibility visibility) {
-        return odaServisi.findAll(type, visibility);
+    public PageResponse<RoomResponse> odalariListele(
+            @RequestParam(required = false) RoomType type,
+            @RequestParam(required = false) RoomVisibility visibility,
+            @Parameter(description = "Adda geçen metin; büyük/küçük harf ayrımı yok")
+            @RequestParam(required = false) String q,
+            @Parameter(description = "Sayfa numarası, 0'dan başlar")
+            @RequestParam(defaultValue = PageQuery.DEFAULT_PAGE) int page,
+            @Parameter(description = "Sayfadaki kayıt sayısı, 1-100")
+            @RequestParam(defaultValue = PageQuery.DEFAULT_SIZE) int size,
+            @Parameter(description = "alan,asc|desc; alanlar: name, createdAt. "
+                    + "Verilmezse createdAt,desc")
+            @RequestParam(required = false) String sort) {
+        return odaServisi.findAll(new RoomSearch(type, visibility, q), new PageQuery(page, size, sort));
     }
 
     @GetMapping("/{id}")

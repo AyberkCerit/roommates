@@ -1,7 +1,6 @@
 package com.roommates.user;
 
 import java.net.URI;
-import java.util.List;
 
 import jakarta.validation.Valid;
 
@@ -19,12 +18,15 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import com.roommates.common.error.ErrorResponse;
+import com.roommates.common.web.PageQuery;
+import com.roommates.common.web.PageResponse;
 import com.roommates.user.dto.UserCreateRequest;
 import com.roommates.user.dto.UserPatchRequest;
 import com.roommates.user.dto.UserResponse;
 import com.roommates.user.dto.UserUpdateRequest;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -41,14 +43,24 @@ public class UserController {
     }
 
     @GetMapping
-    @Operation(summary = "Kullanıcıları listele (enabled ile filtrelenebilir)")
-    @ApiResponse(responseCode = "200", description = "Liste döndü")
+    @Operation(summary = "Kullanıcıları sayfalı listele (enabled ile filtrelenebilir)")
+    @ApiResponse(responseCode = "200", description = "Sayfa döndü")
+    @ApiResponse(responseCode = "400", description = "Geçersiz filtre, sayfa veya sıralama değeri",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "401", description = "Giriş yapılmamış",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    public List<UserResponse> kullanicilariListele(@RequestParam(required = false) Boolean enabled) {
-        return kullaniciServisi.findAll(enabled);
+    public PageResponse<UserResponse> kullanicilariListele(
+            @RequestParam(required = false) Boolean enabled,
+            @Parameter(description = "Sayfa numarası, 0'dan başlar")
+            @RequestParam(defaultValue = PageQuery.DEFAULT_PAGE) int page,
+            @Parameter(description = "Sayfadaki kayıt sayısı, 1-100")
+            @RequestParam(defaultValue = PageQuery.DEFAULT_SIZE) int size,
+            @Parameter(description = "alan,asc|desc; alanlar: "
+                    + "username, createdAt. Verilmezse username,asc")
+            @RequestParam(required = false) String sort) {
+        return kullaniciServisi.findAll(enabled, new PageQuery(page, size, sort));
     }
 
     @GetMapping("/{id}")

@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
@@ -11,6 +12,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.roommates.common.error.InvalidRequestException;
 import com.roommates.common.error.ResourceNotFoundException;
+import com.roommates.common.web.PageQuery;
+import com.roommates.common.web.PageResponse;
+import com.roommates.common.web.SortParser;
 import com.roommates.room.dto.RoomCreateRequest;
 import com.roommates.room.dto.RoomPatchRequest;
 import com.roommates.room.dto.RoomResponse;
@@ -21,6 +25,10 @@ import com.roommates.video.VideoQueueItemRepository;
 
 @Service
 public class RoomServiceImpl implements RoomService {
+    private static final Map<String, String> SIRALAMA_ALANLARI = Map.of(
+            "name", "r.name",
+            "createdAt", "r.createdAt");
+
     private final RoomRepository odaDeposu;
     private final UserRepository kullaniciDeposu;
     private final VideoQueueItemRepository videoDeposu;
@@ -38,14 +46,15 @@ public class RoomServiceImpl implements RoomService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<RoomResponse> findAll(RoomType type, RoomVisibility visibility) {
-        List<Room> odalar = odaDeposu.findByFilter(type, visibility);
+    public PageResponse<RoomResponse> findAll(RoomSearch filtre, PageQuery sayfa) {
+        String siralama = SortParser.toOrderBy(sayfa.sort(), SIRALAMA_ALANLARI, "createdAt,desc");
+        List<Room> odalar = odaDeposu.search(filtre, sayfa, siralama);
 
         List<RoomResponse> cevaplar = new ArrayList<>();
         for (Room oda : odalar) {
             cevaplar.add(RoomResponse.from(oda));
         }
-        return cevaplar;
+        return PageResponse.of(cevaplar, sayfa, odaDeposu.count(filtre));
     }
 
     @Override

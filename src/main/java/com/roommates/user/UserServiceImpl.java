@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -22,6 +23,9 @@ import com.roommates.common.error.ConflictException;
 import com.roommates.common.error.DatabaseErrorSummary;
 import com.roommates.common.error.InvalidRequestException;
 import com.roommates.common.error.ResourceNotFoundException;
+import com.roommates.common.web.PageQuery;
+import com.roommates.common.web.PageResponse;
+import com.roommates.common.web.SortParser;
 import com.roommates.user.dto.UserCreateRequest;
 import com.roommates.user.dto.UserPatchRequest;
 import com.roommates.user.dto.UserResponse;
@@ -30,6 +34,9 @@ import com.roommates.user.dto.UserUpdateRequest;
 @Service
 public class UserServiceImpl implements UserService {
     private static final Logger logYazici = LoggerFactory.getLogger(UserServiceImpl.class);
+    private static final Map<String, String> SIRALAMA_ALANLARI = Map.of(
+            "username", "u.username",
+            "createdAt", "u.createdAt");
 
     private final UserRepository kullaniciDeposu;
     private final RoleRepository rolDeposu;
@@ -52,14 +59,15 @@ public class UserServiceImpl implements UserService {
     @Override
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional(readOnly = true)
-    public List<UserResponse> findAll(Boolean enabled) {
-        List<User> kullanicilar = kullaniciDeposu.findByEnabled(enabled);
+    public PageResponse<UserResponse> findAll(Boolean enabled, PageQuery sayfa) {
+        String siralama = SortParser.toOrderBy(sayfa.sort(), SIRALAMA_ALANLARI, "username,asc");
+        List<User> kullanicilar = kullaniciDeposu.search(enabled, sayfa, siralama);
 
         List<UserResponse> cevaplar = new ArrayList<>();
         for (User kullanici : kullanicilar) {
             cevaplar.add(UserResponse.from(kullanici));
         }
-        return cevaplar;
+        return PageResponse.of(cevaplar, sayfa, kullaniciDeposu.count(enabled));
     }
 
     @Override
