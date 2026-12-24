@@ -13,7 +13,6 @@ import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Service;
 
 import com.roommates.auth.dto.TokenResponse;
-import com.roommates.user.User;
 
 @Service
 public class TokenService {
@@ -30,11 +29,11 @@ public class TokenService {
     }
 
     /** Token yalnız kullanıcının id'sini taşır; ad ve roller değişebildiği için her istekte veritabanından okunur. */
-    public TokenResponse issue(User user) {
+    public TokenResponse issue(Long userId) {
         Instant simdi = Instant.now(saat);
         JwtClaimsSet icerik = JwtClaimsSet.builder()
                 .issuer(JwtConfig.ISSUER)
-                .subject(user.getId().toString())
+                .subject(userId.toString())
                 .issuedAt(simdi)
                 .expiresAt(simdi.plus(sure))
                 .build();

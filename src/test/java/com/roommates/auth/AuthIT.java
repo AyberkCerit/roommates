@@ -1,16 +1,21 @@
 package com.roommates.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.doAnswer;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.ApplicationContext;
@@ -19,8 +24,13 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.AuthenticationServiceException;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -38,6 +48,7 @@ import com.roommates.user.UserService;
 import com.roommates.user.dto.UserResponse;
 
 @Import(AuthIT.ErrorProbeController.class)
+@MockitoSpyBean(types = UserRepository.class)
 class AuthIT extends AbstractIT {
     private static final String HATALI_GIRIS = "Kullanıcı adı veya parola hatalı";
     private static final String GECERSIZ_TOKEN = "Token geçersiz veya süresi dolmuş";
@@ -89,6 +100,28 @@ class AuthIT extends AbstractIT {
     }
 
     @Test
+    void login_nameMovesToAnotherAccountMeanwhile_tokenStaysWithVerifiedAccount() {
+        TestUser dogrulanan = users.create();
+        TestUser baskasi = users.create();
+        JdbcTemplate veritabani = baglam.getBean(JdbcTemplate.class);
+        // Parolası denetlenecek hesap okunduktan hemen sonra adı başka hesaba geçer.
+        doAnswer(cagri -> {
+            Object okunan = cagri.callRealMethod();
+            veritabani.update("UPDATE users SET username = ? WHERE id = ?",
+                    "eski-" + dogrulanan.username(), dogrulanan.id());
+            veritabani.update("UPDATE users SET username = ? WHERE id = ?",
+                    dogrulanan.username(), baskasi.id());
+            return okunan;
+        }).when(baglam.getBean(UserRepository.class)).findByUsernameWithRoles(dogrulanan.username());
+
+        MvcTestResult giris = girisYap(dogrulanan.username(), TestUsers.PASSWORD);
+
+        assertThat(giris).hasStatus(HttpStatus.OK);
+        assertThat(baglam.getBean(JwtDecoder.class).decode(alan(giris, "$.accessToken")).getSubject())
+                .isEqualTo(dogrulanan.id().toString());
+    }
+
+    @Test
     void login_blankFields_returns400() {
         MvcTestResult giris = girisYap("", "");
 
@@ -118,10 +151,8 @@ class AuthIT extends AbstractIT {
         TestUser kullanici = users.create();
         Clock altmisBirDakikaOnce = Clock.offset(Clock.systemUTC(), Duration.ofMinutes(-61));
         TokenService eskiServis = new TokenService(baglam.getBean(JwtEncoder.class), altmisBirDakikaOnce, 60);
-        String eskiToken = eskiServis.issue(
-                baglam.getBean(UserRepository.class).findById(kullanici.id()).orElseThrow()).accessToken();
 
-        assertTokenReddedilir("Bearer " + eskiToken);
+        assertTokenReddedilir("Bearer " + eskiServis.issue(kullanici.id()).accessToken());
     }
 
     @Test
@@ -140,6 +171,22 @@ class AuthIT extends AbstractIT {
                 .encodeToString("{\"alg\":\"none\"}".getBytes(StandardCharsets.UTF_8));
 
         assertTokenReddedilir("Bearer " + baslik + "." + icerik + ".");
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = "abc")
+    void token_whoseSubjectIsNotAUserId(String sub) {
+        Instant simdi = Instant.now();
+        JwtClaimsSet.Builder icerik = JwtClaimsSet.builder()
+                .issuer("roommates").issuedAt(simdi).expiresAt(simdi.plusSeconds(60));
+        if (sub != null) {
+            icerik.subject(sub);
+        }
+        String token = baglam.getBean(JwtEncoder.class)
+                .encode(JwtEncoderParameters.from(icerik.build())).getTokenValue();
+
+        assertTokenReddedilir("Bearer " + token);
     }
 
     @Test

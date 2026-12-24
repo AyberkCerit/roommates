@@ -61,7 +61,7 @@ public class TestUsers {
             yeni.setRoles(roller);
             return kullaniciDeposu.save(yeni);
         });
-        String bearer = "Bearer " + tokenServisi.issue(kullanici).accessToken();
+        String bearer = "Bearer " + tokenServisi.issue(kullanici.getId()).accessToken();
         return new TestUser(kullanici.getId(), ad, bearer);
     }
 

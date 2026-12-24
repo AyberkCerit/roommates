@@ -27,7 +27,7 @@ public class UserJwtAuthenticationConverter implements Converter<Jwt, AbstractAu
 
     @Override
     public AbstractAuthenticationToken convert(Jwt token) {
-        Optional<User> bulunan = kullaniciDeposu.findByIdWithRoles(Long.valueOf(token.getSubject()));
+        Optional<User> bulunan = kullaniciDeposu.findByIdWithRoles(kullaniciIdsiniOku(token));
         if (bulunan.isEmpty() || !bulunan.get().isEnabled()) {
             throw new InvalidBearerTokenException("Token'ın kullanıcısı yok veya pasif");
         }
@@ -37,5 +37,13 @@ public class UserJwtAuthenticationConverter implements Converter<Jwt, AbstractAu
             yetkiler.add(new SimpleGrantedAuthority(rol.getName()));
         }
         return new JwtAuthenticationToken(token, yetkiler);
+    }
+
+    private Long kullaniciIdsiniOku(Jwt token) {
+        try {
+            return Long.valueOf(token.getSubject());
+        } catch (NumberFormatException hata) {
+            throw new InvalidBearerTokenException("Token'ın sub alanı kullanıcı id'si değil", hata);
+        }
     }
 }

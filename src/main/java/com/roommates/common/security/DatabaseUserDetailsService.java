@@ -1,8 +1,12 @@
 package com.roommates.common.security;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -29,18 +33,12 @@ public class DatabaseUserDetailsService implements UserDetailsService {
         User kullanici = bulunan.get();
 
         Set<Role> roller = kullanici.getRoles();
-        String[] rolAdlari = new String[roller.size()];
-        int sira = 0;
+        List<GrantedAuthority> yetkiler = new ArrayList<>();
         for (Role rol : roller) {
-            rolAdlari[sira] = rol.getName();
-            sira++;
+            yetkiler.add(new SimpleGrantedAuthority(rol.getName()));
         }
 
-        return org.springframework.security.core.userdetails.User
-                .withUsername(kullanici.getUsername())
-                .password(kullanici.getPassword())
-                .authorities(rolAdlari)
-                .disabled(!kullanici.isEnabled())
-                .build();
+        return new DatabaseUserDetails(kullanici.getId(), kullanici.getUsername(), kullanici.getPassword(),
+                kullanici.isEnabled(), yetkiler);
     }
 }

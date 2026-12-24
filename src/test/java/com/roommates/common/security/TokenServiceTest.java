@@ -3,8 +3,6 @@ package com.roommates.common.security;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
@@ -27,7 +25,6 @@ import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 
 import com.roommates.auth.dto.TokenResponse;
-import com.roommates.user.User;
 
 class TokenServiceTest {
     // HS512 denemesi için 64 bayt.
@@ -96,9 +93,7 @@ class TokenServiceTest {
     }
 
     private TokenResponse tokenUret() {
-        User kullanici = mock(User.class);
-        when(kullanici.getId()).thenReturn(42L);
-        return new TokenService(ayar.jwtEncoder(), sabitSaat(SIMDI), SURE.toMinutes()).issue(kullanici);
+        return new TokenService(ayar.jwtEncoder(), sabitSaat(SIMDI), SURE.toMinutes()).issue(42L);
     }
 
     private JwtDecoder cozucu(Instant an) {
