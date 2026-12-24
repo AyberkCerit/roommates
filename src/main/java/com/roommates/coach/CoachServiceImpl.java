@@ -17,6 +17,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 import com.roommates.coach.dto.CoachRequest;
 import com.roommates.coach.dto.CoachSuggestionResponse;
 import com.roommates.coach.dto.CoachSuggestionResponse.Source;
+import com.roommates.common.error.CoachUnavailableException;
+import com.roommates.common.error.DailyLimitExceededException;
 import com.roommates.common.error.ForbiddenOperationException;
 import com.roommates.common.error.InvalidRequestException;
 import com.roommates.common.error.ResourceNotFoundException;

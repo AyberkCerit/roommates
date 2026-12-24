@@ -36,6 +36,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import com.roommates.coach.dto.CoachRequest;
 import com.roommates.coach.dto.CoachSuggestionResponse;
 import com.roommates.coach.dto.CoachSuggestionResponse.Source;
+import com.roommates.common.error.CoachUnavailableException;
 import com.roommates.interview.InterviewCategory;
 import com.roommates.interview.InterviewSession;
 import com.roommates.interview.InterviewSessionRepository;

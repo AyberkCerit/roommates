@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 
+import com.roommates.common.error.CoachUnavailableException;
 import com.roommates.interview.InterviewCategory;
 import com.roommates.support.CapturedLogs;
 

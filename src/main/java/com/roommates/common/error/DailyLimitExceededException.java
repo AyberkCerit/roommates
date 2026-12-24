@@ -1,4 +1,4 @@
-package com.roommates.coach;
+package com.roommates.common.error;
 
 /** Kullanıcı o günkü koç hakkını bitirdi. */
 public class DailyLimitExceededException extends RuntimeException {

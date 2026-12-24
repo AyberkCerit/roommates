@@ -21,6 +21,7 @@ import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.ollama.api.OllamaChatOptions;
 
+import com.roommates.common.error.CoachUnavailableException;
 import com.roommates.interview.InterviewCategory;
 import com.roommates.support.CapturedLogs;
 

@@ -7,6 +7,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Supplier;
 
+import com.roommates.common.error.CoachUnavailableException;
+
 /**
  * Birkaç adımın toplam süresi. Her adım ayrı iş parçacığında çalışır: süre dolunca çağıran beklemeyi bırakır ve
  * adım kesilir; bağlantıyı kabul edip hiç cevap vermeyen bir sunucu da sınırı aşamaz.

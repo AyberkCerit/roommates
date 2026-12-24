@@ -14,6 +14,8 @@ import org.springframework.stereotype.Component;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
+import com.roommates.common.error.CoachUnavailableException;
+
 /** Pakette Spring AI'ın sohbet türlerini bilen tek sınıf (ısıtma dışında). */
 @Component
 public class SpringAiCoachModel implements CoachModel {

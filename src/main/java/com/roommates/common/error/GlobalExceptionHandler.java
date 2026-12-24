@@ -42,9 +42,6 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
-import com.roommates.coach.CoachUnavailableException;
-import com.roommates.coach.DailyLimitExceededException;
-
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     private static final Logger logYazici = LoggerFactory.getLogger(GlobalExceptionHandler.class);

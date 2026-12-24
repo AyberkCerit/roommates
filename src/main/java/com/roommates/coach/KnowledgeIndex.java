@@ -27,6 +27,7 @@ import org.springframework.ai.vectorstore.SimpleVectorStore;
 import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
 import org.springframework.core.NestedExceptionUtils;
 
+import com.roommates.common.error.CoachUnavailableException;
 import com.roommates.interview.InterviewCategory;
 
 /**

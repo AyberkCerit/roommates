@@ -1,4 +1,4 @@
-package com.roommates.coach;
+package com.roommates.common.error;
 
 /** Yerel dil modeline ulaşılamıyor, süre doldu ya da model kullanılabilir bir cevap üretemedi. */
 public class CoachUnavailableException extends RuntimeException {

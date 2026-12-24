@@ -36,6 +36,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import com.roommates.coach.CoachTestBeans.TestClock;
+import com.roommates.common.error.CoachUnavailableException;
 import com.roommates.room.RoomRole;
 import com.roommates.room.RoomType;
 import com.roommates.room.RoomVisibility;
