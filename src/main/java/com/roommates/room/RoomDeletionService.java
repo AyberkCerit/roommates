@@ -17,6 +17,7 @@ public class RoomDeletionService {
     private final RoomRepository odaDeposu;
     private final RoomMembershipRepository uyelikDeposu;
     private final RoomBanRepository engelDeposu;
+    private final RoomInviteRepository davetDeposu;
     private final VideoQueueItemRepository videoDeposu;
     private final StudySessionRepository calismaDeposu;
     private final InterviewSessionRepository mulakatDeposu;
@@ -24,12 +25,14 @@ public class RoomDeletionService {
     public RoomDeletionService(RoomRepository odaDeposu,
                                RoomMembershipRepository uyelikDeposu,
                                RoomBanRepository engelDeposu,
+                               RoomInviteRepository davetDeposu,
                                VideoQueueItemRepository videoDeposu,
                                StudySessionRepository calismaDeposu,
                                InterviewSessionRepository mulakatDeposu) {
         this.odaDeposu = odaDeposu;
         this.uyelikDeposu = uyelikDeposu;
         this.engelDeposu = engelDeposu;
+        this.davetDeposu = davetDeposu;
         this.videoDeposu = videoDeposu;
         this.calismaDeposu = calismaDeposu;
         this.mulakatDeposu = mulakatDeposu;
@@ -45,6 +48,7 @@ public class RoomDeletionService {
         mulakatDeposu.deleteByRoomId(roomId);
         uyelikDeposu.deleteByRoomId(roomId);
         engelDeposu.deleteByRoomId(roomId);
+        davetDeposu.deleteByRoomId(roomId);
         odaDeposu.delete(oda);
     }
 }

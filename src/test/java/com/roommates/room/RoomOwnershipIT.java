@@ -52,7 +52,7 @@ import com.roommates.video.VideoQueueItemRepository;
 class RoomOwnershipIT extends AbstractIT {
     private static final long OLMAYAN_ODA = 999_999_999L;
     private static final List<String> ODAYA_BAGLI_TABLOLAR = List.of(
-            "room_memberships", "room_bans", "video_queue_items", "study_sessions", "interview_sessions");
+            "room_memberships", "room_bans", "room_invites", "video_queue_items", "study_sessions", "interview_sessions");
 
     private ApplicationContext baglam;
     private RoomRepository odaDeposu;
@@ -316,7 +316,7 @@ class RoomOwnershipIT extends AbstractIT {
                 (tablo, kalan) -> assertThat(kalan).as(tablo).isZero());
         assertThat(getir(sahip, oda)).hasStatus(HttpStatus.OK);
         assertThat(satirSayisi("room_memberships", oda)).isEqualTo(2);
-        for (String tablo : List.of("room_bans", "video_queue_items", "study_sessions", "interview_sessions")) {
+        for (String tablo : List.of("room_bans", "room_invites", "video_queue_items", "study_sessions", "interview_sessions")) {
             assertThat(satirSayisi(tablo, oda)).as(tablo).isEqualTo(1);
         }
     }
@@ -386,7 +386,7 @@ class RoomOwnershipIT extends AbstractIT {
         assertThat(sonuc).bodyJson().extractingPath("$.lastActivityAt").isEqualTo("2026-12-20T08:30:00Z");
     }
 
-    /** İki üyesi, bir engellisi, bir videosu, bir çalışma ve bir mülakat oturumu olan oda. */
+    /** İki üyesi, bir engellisi, bir davet kodu, bir videosu, bir çalışma ve bir mülakat oturumu olan oda. */
     private Long doluOda() {
         TestUser uye = users.create();
         TestUser engelli = users.create();
@@ -399,6 +399,8 @@ class RoomOwnershipIT extends AbstractIT {
             Instant simdi = Instant.now();
             veritabani.update("INSERT INTO room_bans (room_id, user_id, banned_at) VALUES (?, ?, UTC_TIMESTAMP(6))",
                     oda, engelli.id());
+            veritabani.update("INSERT INTO room_invites (room_id, code, revoked, created_at) "
+                    + "VALUES (?, ?, 0, UTC_TIMESTAMP(6))", oda, UUID.randomUUID().toString().substring(0, 22));
             baglam.getBean(VideoQueueItemRepository.class)
                     .save(new VideoQueueItem("dQw4w9WgXcQ", "Video", 1, kayit, ikinci, simdi));
             baglam.getBean(StudySessionRepository.class).save(new StudySession("Çalışma", 25, 5, 4, kayit));

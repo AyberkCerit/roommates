@@ -213,6 +213,30 @@ class MigrationIT extends AbstractIT {
         assertThat(sema.queryForList(engeller, String.class)).isEmpty();
     }
 
+    @Test
+    void invites_haveUniqueCaseSensitiveCodesAndFollowTheirRoom() throws SQLException {
+        JdbcTemplate sema = vizeSemasi();
+        tasi(sema, "3");
+        kullaniciEkle(sema, 1, "sahip");
+        kullaniciEkle(sema, 2, "moderator");
+        eskiOdaEkle(sema, 1, "WATCH", 4, 1);
+        eskiOdaEkle(sema, 2, "WATCH", 4, 1);
+        tasi(sema);
+        String davetEkle = "INSERT INTO room_invites (room_id, created_by_id, code, revoked, created_at) "
+                + "VALUES (?, ?, ?, 0, UTC_TIMESTAMP(6))";
+        String davetler = "SELECT CONCAT(room_id, '/', code, '/', COALESCE(created_by_id, '-')) "
+                + "FROM room_invites ORDER BY id";
+        sema.update(davetEkle, 1, 2, "abc");
+        sema.update(davetEkle, 2, 2, "ABC");
+
+        assertThatThrownBy(() -> sema.update(davetEkle, 2, 2, "abc")).isInstanceOf(DuplicateKeyException.class);
+
+        sema.update("DELETE FROM rooms WHERE id = 1");
+        sema.update("DELETE FROM user_roles WHERE user_id = 2");
+        sema.update("DELETE FROM users WHERE id = 2");
+        assertThat(sema.queryForList(davetler, String.class)).containsExactly("2/ABC/-");
+    }
+
     private static JdbcTemplate vizeSemasi() throws SQLException {
         return vizeSemasi("SYSTEM");
     }

@@ -32,6 +32,7 @@ public class RoomServiceImpl implements RoomService {
 
     private final RoomRepository odaDeposu;
     private final RoomMembershipRepository uyelikDeposu;
+    private final RoomInviteRepository davetDeposu;
     private final UserRepository kullaniciDeposu;
     private final RoomAccess odaErisimi;
     private final RoomDeletionService odaSilici;
@@ -39,12 +40,14 @@ public class RoomServiceImpl implements RoomService {
 
     public RoomServiceImpl(RoomRepository odaDeposu,
                            RoomMembershipRepository uyelikDeposu,
+                           RoomInviteRepository davetDeposu,
                            UserRepository kullaniciDeposu,
                            RoomAccess odaErisimi,
                            RoomDeletionService odaSilici,
                            Clock saat) {
         this.odaDeposu = odaDeposu;
         this.uyelikDeposu = uyelikDeposu;
+        this.davetDeposu = davetDeposu;
         this.kullaniciDeposu = kullaniciDeposu;
         this.odaErisimi = odaErisimi;
         this.odaSilici = odaSilici;
@@ -95,7 +98,7 @@ public class RoomServiceImpl implements RoomService {
         tipDegistirilemez(oda, istek.type());
         adiDegistir(oda, istek.name());
         oda.setDescription(istek.description());
-        oda.setVisibility(istek.visibility());
+        gorunurluguDegistir(oda, istek.visibility());
         enFazlaUyeyiDegistir(oda, istek.maxMembers());
 
         Room guncel = odaDeposu.update(oda);
@@ -120,7 +123,7 @@ public class RoomServiceImpl implements RoomService {
             oda.setDescription(istek.description());
         }
         if (istek.visibility() != null) {
-            oda.setVisibility(istek.visibility());
+            gorunurluguDegistir(oda, istek.visibility());
         }
         if (istek.maxMembers() != null) {
             enFazlaUyeyiDegistir(oda, istek.maxMembers());
@@ -164,6 +167,14 @@ public class RoomServiceImpl implements RoomService {
             throw new InvalidRequestException("Oda adı en az " + AD_EN_AZ + " karakter olmalı");
         }
         oda.setName(yeniAd);
+    }
+
+    // Açılan odanın açık davet kodları aynı transaction'da iptal edilir; oda yeniden özel olunca canlanmazlar.
+    private void gorunurluguDegistir(Room oda, RoomVisibility yeni) {
+        if (oda.getVisibility() == RoomVisibility.PRIVATE && yeni == RoomVisibility.PUBLIC) {
+            davetDeposu.revokeOpenByRoomId(oda.getId(), Instant.now(saat));
+        }
+        oda.setVisibility(yeni);
     }
 
     // Sınırını zaten aşan eski odalar, sınır değişmedikçe düzenlenebilir.

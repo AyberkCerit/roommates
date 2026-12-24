@@ -118,9 +118,9 @@ class MembershipIT extends AbstractIT {
         assertThat(uyeSayisi(oda)).isEqualTo(3);
     }
 
-    /** F7'ye kadar hiçbir kod geçerli değildir; kod, doluluktan önce denetlenir. */
+    /** Kod, doluluktan önce denetlenir; geçerli kodlar {@link InviteIT}'te. */
     @Test
-    void join_privateWithCode() {
+    void join_privateWithUnknownCode() {
         String govde = "{\"inviteCode\": \"ABC123\"}";
 
         assertThat(katil(disaridan, ozelOda(5), govde)).hasStatus(HttpStatus.BAD_REQUEST);

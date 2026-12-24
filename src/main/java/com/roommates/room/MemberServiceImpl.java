@@ -35,6 +35,7 @@ public class MemberServiceImpl implements MemberService {
     private final RoomRepository odaDeposu;
     private final RoomMembershipRepository uyelikDeposu;
     private final RoomBanRepository engelDeposu;
+    private final RoomInviteRepository davetDeposu;
     private final UserRepository kullaniciDeposu;
     private final RoomAccess odaErisimi;
     private final Clock saat;
@@ -42,12 +43,14 @@ public class MemberServiceImpl implements MemberService {
     public MemberServiceImpl(RoomRepository odaDeposu,
                              RoomMembershipRepository uyelikDeposu,
                              RoomBanRepository engelDeposu,
+                             RoomInviteRepository davetDeposu,
                              UserRepository kullaniciDeposu,
                              RoomAccess odaErisimi,
                              Clock saat) {
         this.odaDeposu = odaDeposu;
         this.uyelikDeposu = uyelikDeposu;
         this.engelDeposu = engelDeposu;
+        this.davetDeposu = davetDeposu;
         this.kullaniciDeposu = kullaniciDeposu;
         this.odaErisimi = odaErisimi;
         this.saat = saat;
@@ -167,7 +170,8 @@ public class MemberServiceImpl implements MemberService {
         engelDeposu.save(new RoomBan(oda, hedef.getUser(), Instant.now(saat)));
     }
 
-    // F7 davet kodlarını burada doğrular; o zamana kadar özel odaya hiçbir kod geçmez.
+    // Süresi geçmiş, iptal edilmiş, bilinmeyen ve başka odanın kodu aynı cevabı alır: cevap kod hakkında
+    // bilgi vermez.
     private void davetKodunuDenetle(Room oda, String davetKodu) {
         if (oda.getVisibility() == RoomVisibility.PUBLIC) {
             return;
@@ -175,7 +179,15 @@ public class MemberServiceImpl implements MemberService {
         if (davetKodu == null) {
             throw new ForbiddenOperationException("Özel odaya davet kodu olmadan katılamazsınız");
         }
-        throw new InvalidRequestException("Davet kodu geçersiz");
+
+        Instant simdi = Instant.now(saat);
+        boolean gecerli = InviteCode.isWellFormed(davetKodu)
+                && davetDeposu.findByRoomIdAndCode(oda.getId(), davetKodu)
+                        .filter(davet -> davet.isValidAt(simdi))
+                        .isPresent();
+        if (!gecerli) {
+            throw new InvalidRequestException("Davet kodu geçersiz");
+        }
     }
 
     // Transaction'ın ilk sorgusu olmalı (bkz. findByIdForUpdate).
