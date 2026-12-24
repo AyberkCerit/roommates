@@ -1,0 +1,2115 @@
+{
+  "startedAt" : "2026-12-24T23:41:17.389189426Z",
+  "settings" : {
+    "spring.ai.ollama.chat.model" : "qwen3.5:4b",
+    "spring.ai.ollama.embedding.model" : "bge-m3",
+    "spring.ai.ollama.chat.temperature" : "0.3",
+    "spring.ai.ollama.chat.num-ctx" : "6144",
+    "spring.ai.ollama.chat.num-predict" : "800",
+    "roommates.coach.similarity-threshold" : "0.5"
+  },
+  "summary" : {
+    "docHits" : "51/60",
+    "sectionHits" : "51/60",
+    "sectionFirst" : "51/60",
+    "outsideRejected" : "12/15",
+    "modelRequests" : 54,
+    "usableAtFirstAttempt" : 52,
+    "secondAttempts" : 2,
+    "unavailable" : 0,
+    "durationMs" : {
+      "mean" : 5768,
+      "median" : 5472,
+      "max" : 12216
+    },
+    "promptTokens" : {
+      "mean" : 1351,
+      "median" : 938,
+      "max" : 4248
+    },
+    "completionTokens" : {
+      "mean" : 282,
+      "median" : 267,
+      "max" : 621
+    }
+  },
+  "rounds" : [ {
+    "docHits" : "17/20",
+    "sectionHits" : "17/20",
+    "sectionFirst" : "17/20",
+    "outsideRejected" : "4/5",
+    "modelRequests" : 18,
+    "usableAtFirstAttempt" : 17,
+    "secondAttempts" : 1,
+    "unavailable" : 0,
+    "durationMs" : {
+      "mean" : 5987,
+      "median" : 5485,
+      "max" : 8279
+    },
+    "promptTokens" : {
+      "mean" : 1346,
+      "median" : 1137,
+      "max" : 2319
+    },
+    "completionTokens" : {
+      "mean" : 281,
+      "median" : 265,
+      "max" : 416
+    }
+  }, {
+    "docHits" : "17/20",
+    "sectionHits" : "17/20",
+    "sectionFirst" : "17/20",
+    "outsideRejected" : "4/5",
+    "modelRequests" : 18,
+    "usableAtFirstAttempt" : 17,
+    "secondAttempts" : 1,
+    "unavailable" : 0,
+    "durationMs" : {
+      "mean" : 5760,
+      "median" : 5651,
+      "max" : 12216
+    },
+    "promptTokens" : {
+      "mean" : 1412,
+      "median" : 938,
+      "max" : 4248
+    },
+    "completionTokens" : {
+      "mean" : 286,
+      "median" : 280,
+      "max" : 621
+    }
+  }, {
+    "docHits" : "17/20",
+    "sectionHits" : "17/20",
+    "sectionFirst" : "17/20",
+    "outsideRejected" : "4/5",
+    "modelRequests" : 18,
+    "usableAtFirstAttempt" : 18,
+    "secondAttempts" : 0,
+    "unavailable" : 0,
+    "durationMs" : {
+      "mean" : 5557,
+      "median" : 5302,
+      "max" : 8450
+    },
+    "promptTokens" : {
+      "mean" : 1294,
+      "median" : 938,
+      "max" : 2319
+    },
+    "completionTokens" : {
+      "mean" : 279,
+      "median" : 266,
+      "max" : 427
+    }
+  } ],
+  "results" : [ {
+    "id" : "q01",
+    "round" : 1,
+    "topic" : "konteyner silinince veriler ne oluyor",
+    "category" : "TECHNICAL",
+    "level" : "INTERMEDIATE",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 7253,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 7092,
+        "promptTokens" : 1797,
+        "completionTokens" : 341,
+        "rejected" : null
+      } ],
+      "sections" : [ "docker-dagitim / Volume ile kalıcı veri", "docker-dagitim / Container ve sanal makine farkı", "test / Testcontainers ile gerçek veritabanı" ],
+      "answer" : {
+        "question" : "Docker container'ı silince içindeki kalıcı verilerin durumu nedir ve bu verileri korumak için hangi stratejiler kullanılabilir?",
+        "expectedPoints" : [ "Container silindiğinde varsayılan olarak içinde tutulan tüm yazılabilir katmanlar (layers) birlikte silinir.", "Veritabanı gibi kalıcı olması gereken veriler container'ın dışında, ayrı bir volume (örn: db-verisi) içinde saklanarak korunur.", "Volume'ler `docker compose down` komutuyla kalmaya devam eder ancak `docker compose down -v` ile birlikte silinir ve bu veritabanını kaybetmenin yaygın yoludur.", "Volume yedekleme mekanizması değildir; disk bozulması veya yanlış silme işlemleri veri kaybına neden olabilir.", "İlk kurulumda MySQL gibi uygulamalar `MYSQL_ROOT_PASSWORD` gibi ortam değişkenlerini yalnızca volume klasörü boşken uygular, doluluk sonrası değiştirilmesi parolayı güncellemez.", "Veritabanı tutarsızlığına düşmemek için dosya kopyalamak yerine `mysqldump` gibi araçlarla yedek alınmalı ve geri yüklenmelidir." ],
+        "followUp" : "Test ortamlarında gerçek veritabanını simüle etmek amacıyla Testcontainers kütüphanesi nasıl kullanılır ve bu yaklaşımın canlı ortamda karşılaşılabilen riskleri nelerdir?",
+        "sources" : [ "docker-dagitim / Volume ile kalıcı veri", "test / Testcontainers ile gerçek veritabanı" ]
+      }
+    }
+  }, {
+    "id" : "q02",
+    "round" : 1,
+    "topic" : "transactional rollback yapmiyor",
+    "category" : "TECHNICAL",
+    "level" : "INTERMEDIATE",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 5475,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 5450,
+        "promptTokens" : 2124,
+        "completionTokens" : 242,
+        "rejected" : null
+      } ],
+      "sections" : [ "jpa-transaction / @Transactional nasıl çalışır ve ne zaman geri alır", "test / @Transactional testlerin gizlediği hatalar", "jpa-transaction / Transaction yayılımı (propagation)", "jpa-transaction / Transaction ve ACID özellikleri" ],
+      "answer" : {
+        "question" : "@Transactional anotasyonu beklenmedik şekilde geri almayı (rollback) yapmıyor, bunun temel nedenleri nelerdir?",
+        "expectedPoints" : [ "Anotasyon bir proxy ile çalışır ve sadece dışarıdan gelen çağrılarda transaction başlatır.", "Checked exception'ler varsayılan olarak commit eder; rollback için `rollbackFor = Exception.class` gerekir.", "Metot `private` ise veya aynı sınıftan `this` üzerinden çağrılırsa proxy devreye girmez ve annotasyon etkisiz kalır.", "Exception yakalanıp yutulursa Spring hatayı görmez ve transaction commit edilir.", "Transaction yayılımı (`propagation`) ayarı, özellikle `REQUIRED` durumunda iç hata dış metodu bozabilir." ],
+        "followUp" : "Bu sorunun çözümünde `@Transactional(readOnly = true)` kullanımı hangi durumlarda faydalıdır ve ne zaman bir güvenlik önlemi olarak yanlış anlaşılmamalıdır?",
+        "sources" : [ "jpa-transaction / @Transactional nasıl çalışır ve ne zaman geri alır", "jpa-transaction / Transaction yayılımı (propagation)" ]
+      }
+    }
+  }, {
+    "id" : "q03",
+    "round" : 1,
+    "topic" : "optimistic locking",
+    "category" : "TECHNICAL",
+    "level" : "ADVANCED",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 8266,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 8232,
+        "promptTokens" : 937,
+        "completionTokens" : 416,
+        "rejected" : null
+      } ],
+      "sections" : [ "jpa-transaction / İyimser ve kötümser kilitleme" ],
+      "answer" : {
+        "question" : "İyimser kilitleme (optimistic locking) ve kötümser kilitleme (pessimistic locking) arasındaki temel fark nedir ve hangi senaryolarda hangisinin tercih edilmesi gerektiğini nasıl belirleriz?",
+        "expectedPoints" : [ "İyimser kilitleme çakışmanın nadir olduğunu varsayar, satırı kilitlemez ve `@Version` alanı ile veritabanındaki sürüm değerini karşılaştırarak güncellemeyi yapar.", "Kötümser kilitleme ise satırı okurken kilitler, diğer transaction'ların beklemesine neden olur ve JPA'da `LockModeType.PESSIMISTIC_WRITE` ile MySQL'de `SELECT ... FOR UPDATE` ile sağlanır.", "Seçim, çakışma sıklığına bağlıdır; seyrek çakışan işlerde (örneğin açıklama düzenleme) iyimser kilitleme daha uygundur çünkü bekleme yoktur.", "Yoğun çakışmalarla çalışan sistemlerde (örneğin son boş yeri kapma) iyimser kilitleme sürekli hata üretirken, kötümser kilitleme daha öngörülebilir olsa da bekleme ve deadlock riski taşır.", "Kötümser kilidi kullanıldığında transaction'ın kısa tutulması gerekir çünkü kilit yalnızca transaction içinde geçerlidir.", "İyimser kilitlemede `@Version` değeri formla birlikte taşınır ve kaydedilirken veritabanındaki sürümle karşılaştırılır; eski sürümü taşıyan kopuk nesne `merge` edilmesi gerekir." ],
+        "followUp" : "Uygulamanızda çakışma olasılığını nasıl tahmin edersiniz ve bu tahmini doğrulamak için hangi metrikleri izlersiniz?",
+        "sources" : [ "jpa-transaction / İyimser ve kötümser kilitleme" ]
+      }
+    }
+  }, {
+    "id" : "q04",
+    "round" : 1,
+    "topic" : "jwt logout",
+    "category" : "TECHNICAL",
+    "level" : "INTERMEDIATE",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 6220,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 6193,
+        "promptTokens" : 1337,
+        "completionTokens" : 298,
+        "rejected" : null
+      } ],
+      "sections" : [ "guvenlik-jwt / JWT'nin sınırları ve iptal sorunu", "guvenlik-jwt / JWT'nin yapısı" ],
+      "answer" : {
+        "question" : "JWT tabanlı kimlik doğrulama sistemlerinde kullanıcı çıkışını (logout) gerçekleştirmek en iyi nasıl yapılır ve neden klasik 'token silme' yöntemi yetersiz kalır?",
+        "expectedPoints" : [ "İptal edilen token'ın kimliği (`jti`) bitiş zamanına kadar sunucuda saklanarak engelleme listesi oluşturulabilir.", "Kullanıcı kaydındaki sürüm numarası artırılarak ve eski token'lar reddedilerek yetki kontrolü sağlanabilir.", "Erişim token'ının kısa ömürle yenilenmesiyle birlikte, sunucuda kayıtlı olan yenileme token'ı iptal edilebilir.", "Kritik işlemlerde yetki bilgileri güncel veritabanından okunarak token'daki rol bilgisi eskiyebilir.", "Token'ın sadece imzası ve bitiş zamanına bakılması durumunda, kopyalanmış token'ın çalışmaya devam etmesi riski oluşur." ],
+        "followUp" : "Bu yöntemler sunucu tarafında ekstra depoya erişim gerektirdiği için, hangi durumlarda klasik JWT yaklaşımı tercih edilmeli veya alternatif çözümler nelerdir?",
+        "sources" : [ "guvenlik-jwt / JWT'nin sınırları ve iptal sorunu" ]
+      }
+    }
+  }, {
+    "id" : "q05",
+    "round" : 1,
+    "topic" : "sifreyi veritabaninda nasil tutariz",
+    "category" : "TECHNICAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 5436,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 5400,
+        "promptTokens" : 1358,
+        "completionTokens" : 254,
+        "rejected" : null
+      } ],
+      "sections" : [ "guvenlik-jwt / Parola nasıl saklanır", "http-rest / HTTP önbelleği ve ETag" ],
+      "answer" : {
+        "question" : "Veritabanında kullanıcı şifrelerini güvenli bir şekilde nasıl saklayabiliriz?",
+        "expectedPoints" : [ "Tek yönlü ve yavaş bir hash fonksiyonu (örneğin Argon2id, bcrypt veya PBKDF2) kullanılır.", "Hızlı SHA-256 gibi algoritmalar yerine tercih edilmemelidir.", "Her şifre için rastgele üretilen tuz (salt) eklenerek rainbow tabloları önlenir.", "Şifreleme işlemi yavaşlatmak için iş çarpanı (work factor) artırılmalıdır.", "Mümkünse biber (pepper) gibi veritabanı dışında tutulan gizli bir değer de kullanılabilir.", "Karşılaştırma yapılırken tuzun her seferinde değiştiği için `equals` yerine `matches` metodu kullanılmalıdır." ],
+        "followUp" : "Kullanıcılar tarafından seçilen uzun şifreler için bcrypt algoritmasının uzunluk sınırı nasıl aşılabilir?",
+        "sources" : [ "guvenlik-jwt / Parola nasıl saklanır" ]
+      }
+    }
+  }, {
+    "id" : "q06",
+    "round" : 1,
+    "topic" : "interface mi abstract class mi",
+    "category" : "TECHNICAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 6282,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 6257,
+        "promptTokens" : 835,
+        "completionTokens" : 312,
+        "rejected" : null
+      } ],
+      "sections" : [ "nesne-yonelimli / Arayüz ile soyut sınıf farkı" ],
+      "answer" : {
+        "question" : "Nesne Yönelimli Programlama (OOP) bağlamında, arayüz ve soyut sınıf arasındaki temel farkları ve kullanım senaryolarını açıklayabilir misiniz?",
+        "expectedPoints" : [ "Arayüz bir sözleşme tanımlarken soyut sınıf ortak durum ve kodu içeren yarım bırakılmış bir temeldir.", "Bir sınıf birden çok arayüz uygulayabilir ancak yalnızca tek bir sınıftan türeyebilir.", "Soyut sınıflar nesne alanları ve kuruculara sahip olabilirken arayüz alanları sabittir ve kurucusu yoktur.", "Arayüz metotlarının gövdesi Java 8'den sonra `default` veya `static` ile taşınabilir hale gelmiştir.", "Farklı sınıflara ortak bir yetenek veriliyorsa arayüz, aynı türden sınıflar alan ve akış paylaşıyorsa soyut sınıf uygundur.", "Kararsız kalındığında arayüz tercih edilmeli çünkü tek kalıtım hakkını harcamaz." ],
+        "followUp" : "Java 8'den sonra arayüzlerde `default` metotlarının tanıtılmasıyla arayüzlerin kod taşıma kapasitesi nasıl değişti ve bu durum soyut sınıf kullanımını etkiledi mi?",
+        "sources" : [ "nesne-yonelimli / Arayüz ile soyut sınıf farkı" ]
+      }
+    }
+  }, {
+    "id" : "q07",
+    "round" : 1,
+    "topic" : "liskov",
+    "category" : "TECHNICAL",
+    "level" : "ADVANCED",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 5496,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 5469,
+        "promptTokens" : 880,
+        "completionTokens" : 264,
+        "rejected" : null
+      } ],
+      "sections" : [ "nesne-yonelimli / Liskov yerine geçme ilkesi" ],
+      "answer" : {
+        "question" : "Liskov yerine geçme ilkesini (LSP) nasıl tanımlarsınız ve bir nesne yönelimli programlama örneğinde bu ilkenin ihlali hangi senaryoda ortaya çıkar?",
+        "expectedPoints" : [ "Alt tip, üst tipin davranışını bozarak beklenmedik sonuçlar üretirse LSP ihlal edilmiş olur.", "Kare bir dikdörtgendir ancak kenarlarını değiştirilebilir olduğunda bu ilke bozulur.", "İhmal edilen kodda `UnsupportedOperationException` fırlatılması veya girdi istemeleri sıkılaşması görülebilir.", "Çağırıcı kodun içinde `instanceof` kontrolü eklenmesi LSP ihlali belirtir.", "Java'nın `List.of()` gibi yapıları, alt tipin üst tipin tüm metodlarını desteklememesi nedeniyle sürpriz yaratabilir." ],
+        "followUp" : "Bu ilkeyi sağlamak için nesneleri değiştirilemez (immutable) hale getirmek veya ortak bir arayüz tanımlamak ne zaman daha uygundur?",
+        "sources" : [ "nesne-yonelimli / Liskov yerine geçme ilkesi" ]
+      }
+    }
+  }, {
+    "id" : "q08",
+    "round" : 1,
+    "topic" : "string immutable",
+    "category" : "TECHNICAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 4417,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 4376,
+        "promptTokens" : 792,
+        "completionTokens" : 205,
+        "rejected" : null
+      } ],
+      "sections" : [ "java-temelleri / String neden değişmezdir" ],
+      "answer" : {
+        "question" : "Java'da String nesnesinin değişmez (immutable) olmasının temel nedenini ve bu özelliğin programlamada sağladığı dört ana avantajı açıklayabilir misiniz?",
+        "expectedPoints" : [ "String nesneleri oluşturulduktan sonra içeriği değiştirilemez.", "Aynı metin sabitleri string havuzunda (string pool) tek nesne olarak paylaşılır.", "Birden fazla thread arasında kilit olmadan güvenli bir şekilde okunabilir.", "Hash değeri değişmediği için HashMap anahtarı olarak güvenlidir.", "Döngü içinde string birleştirme işlemleri yerine StringBuilder kullanılmalıdır." ],
+        "followUp" : "Java'da referans eşitleme (`==`) ile içerik eşitleme (`equals`) arasındaki farkı örneklerle açıklayabilir misiniz?",
+        "sources" : [ "java-temelleri / String neden değişmezdir" ]
+      }
+    }
+  }, {
+    "id" : "q09",
+    "round" : 1,
+    "topic" : "garbage collector",
+    "category" : "TECHNICAL",
+    "level" : "ADVANCED",
+    "focus" : "java'da yine de memory leak olur mu",
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 7310,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 7282,
+        "promptTokens" : 2162,
+        "completionTokens" : 329,
+        "rejected" : null
+      } ],
+      "sections" : [ "java-temelleri / Çöp toplayıcı ne zaman devreye girer", "docker-dagitim / Container içinde Java: bellek ve düzgün kapanma", "koleksiyonlar / Dolaşırken koleksiyonu değiştirmek", "docker-dagitim / Volume ile kalıcı veri" ],
+      "answer" : {
+        "question" : "Java'da çöp toplayıcısı (garbage collector) döngüsel referansları nasıl yönetir ve bu mekanizma bellek sızıntısını tamamen ortadan kaldırmaya yetiyor mu?",
+        "expectedPoints" : [ "Çöp toplayıcı, kökten (GC roots) ulaşılabilir olmayan nesneleri tespit ederek belleği geri kazanır.", "HotSpot JVM referans saymaz, bu yüzden döngüsel referanslar çöp toplayıcısı tarafından otomatik olarak temizlenir.", "Sürekli büyüyen statik koleksiyonlar veya temizlenmeyen ThreadLocal gibi nesneler çöp toplayıcıya bırakılmaz ve bellek sızıntı yaratır.", "Dosya akışları ve veritabanı bağlantıları gibi kaynaklar try-with-resources ile kapatılmalı ve çöp toplayıcısına bırakılmamalıdır.", "System.gc() metodu bir istektir ve çöp toplayıcının hemen çalıştırılmasını garanti etmez.", "Java'da bellek sızıntısı imkansız değildir; uzun süre kullanılan nesneler OutOfMemoryError'a yol açabilir." ],
+        "followUp" : "Döngüsel referanslar Java'da otomatik temizlenirken, container ortamında (Docker) bellek sınırı ve JVM ayarları bu durumu nasıl etkiler?",
+        "sources" : [ "java-temelleri / Çöp toplayıcı ne zaman devreye girer", "docker-dagitim / Container içinde Java: bellek ve düzgün kapanma" ]
+      }
+    }
+  }, {
+    "id" : "q10",
+    "round" : 1,
+    "topic" : "arraylist linkedlist hangisi",
+    "category" : "TECHNICAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 4922,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 4893,
+        "promptTokens" : 859,
+        "completionTokens" : 228,
+        "rejected" : null
+      } ],
+      "sections" : [ "koleksiyonlar / ArrayList ve LinkedList karşılaştırması" ],
+      "answer" : {
+        "question" : "ArrayList ve LinkedList arasındaki temel farkları ve kullanım senaryolarını açıklayabilir misiniz?",
+        "expectedPoints" : [ "ArrayList, elemanlarını ardışık bir dizide tutar ve LinkedList çift yönlü bağlı listedir.", "ArrayList'de indeksle erişim O(1) iken LinkedList'de bu işlem O(n) süresini alır.", "Baştan ve sondan ekleme/çıkarma işlemleri için LinkedList daha uygundur.", "Uygulamada eleman sayısı biliniyorsa ve rastgele erişim yapılacaksa ArrayList tercih edilir.", "LinkedList'de düğümler bellekte dağınık tutulduğu için işlemci önbelleği verimsiz çalışır." ],
+        "followUp" : "Eğer bir uygulamada hem baştan hem de sondan sıkça eleman ekleme veya silme yapacaksanız hangi yapıyı seçmelisiniz ve neden?",
+        "sources" : [ "koleksiyonlar / ArrayList ve LinkedList karşılaştırması" ]
+      }
+    }
+  }, {
+    "id" : "q11",
+    "round" : 1,
+    "topic" : "ConcurentModificationExeption",
+    "category" : "TECHNICAL",
+    "level" : "INTERMEDIATE",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 5469,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 5433,
+        "promptTokens" : 831,
+        "completionTokens" : 266,
+        "rejected" : null
+      } ],
+      "sections" : [ "koleksiyonlar / Dolaşırken koleksiyonu değiştirmek" ],
+      "answer" : {
+        "question" : "Java'da bir koleksiyonu `for-each` döngüsü içinde değiştirirken neden `ConcurrentModificationException` hatası alabiliriz ve bu hatayı nasıl önleriz?",
+        "expectedPoints" : [ "Hata tek thread'de de oluşur çünkü koleksiyon yapısal değişiklikleri sayan bir sayaç tutar.", "Dolaşan iterator, sayacın beklediği değerden farklı olduğunu görünce fail-fast davranışıyla hatayı fırlatır.", "Denetim en iyi çabayla yapılır ve kodun doğru olduğunu garanti etmez.", "Doğru çözüm `removeIf` ile koleksiyonu doğrudan değiştirmektir.", "Alternatif olarak açık bir iterator kullanıp `iterator.remove()` çağrılabilir.", "Koleksiyonun içeriğini filtreleyip yeni bir liste oluşturmak (stream) de geçerli bir yaklaşımdır." ],
+        "followUp" : "Birden fazla thread ile çalıştığınız durumlar için bu hatayı nasıl engeller veya hangi özel koleksiyon türleri tercih edilmelidir?",
+        "sources" : [ "koleksiyonlar / Dolaşırken koleksiyonu değiştirmek" ]
+      }
+    }
+  }, {
+    "id" : "q12",
+    "round" : 1,
+    "topic" : "autowired kullanmak kotu mu",
+    "category" : "TECHNICAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : false,
+    "sectionHit" : false,
+    "sectionFirst" : false,
+    "exchange" : {
+      "status" : 400,
+      "durationMs" : 34,
+      "attempts" : [ ],
+      "sections" : [ ],
+      "answer" : null
+    }
+  }, {
+    "id" : "q13",
+    "round" : 1,
+    "topic" : "bean scope",
+    "category" : "TECHNICAL",
+    "level" : "INTERMEDIATE",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : false,
+    "sectionHit" : false,
+    "sectionFirst" : false,
+    "exchange" : {
+      "status" : 400,
+      "durationMs" : 32,
+      "attempts" : [ ],
+      "sections" : [ ],
+      "answer" : null
+    }
+  }, {
+    "id" : "q14",
+    "round" : 1,
+    "topic" : "mockito mock stub farkı",
+    "category" : "TECHNICAL",
+    "level" : "INTERMEDIATE",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 4756,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 4723,
+        "promptTokens" : 903,
+        "completionTokens" : 223,
+        "rejected" : null
+      } ],
+      "sections" : [ "test / Test dublörleri: stub, mock, fake ve spy" ],
+      "answer" : {
+        "question" : "Yazılım testinde kullanılan stub ve mock arasındaki temel fark nedir?",
+        "expectedPoints" : [ "Stub, belirli bir çağrıya önceden belirlenmiş sabit bir değer döndürerek test senaryosunu kolaylaştırır.", "Mock ise sadece değer döndürmekle kalmaz, aynı zamanda çağrılan metodların beklenen sıklığını da doğrular.", "Stub kullanımı genellikle sonuç odaklı (value-based) testleri desteklerken, mock kullanım kodun iç yapısına bağımlıdır.", "İç yapıya bağımlılık nedeniyle, mock tabanlı bir test küçük değişikliklere karşı daha kırıcı olabilir.", "Karmaşık nesneler veya dış kaynaklar taklit edilmeden gerçek nesnelerin kullanımı tercih edilmelidir." ],
+        "followUp" : "Bir test senaryosunda hangi durumlarda stub yerine mock kullanmak daha uygun olur?",
+        "sources" : [ "test / Test dublörleri: stub, mock, fake ve spy" ]
+      }
+    }
+  }, {
+    "id" : "q15",
+    "round" : 1,
+    "topic" : "index var ama sorgu yavaş",
+    "category" : "TECHNICAL",
+    "level" : "ADVANCED",
+    "focus" : "explain çıktısını okuma",
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 6794,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 6767,
+        "promptTokens" : 2118,
+        "completionTokens" : 305,
+        "rejected" : null
+      } ],
+      "sections" : [ "sql-iliskiler / İndeks nasıl çalışır, ne zaman kullanılmaz", "sql-iliskiler / Bileşik indekste sütun sırası", "hata-yonetimi / Nedeni koruyarak sarmalama", "http-rest / Sayfalama: offset ve imleç" ],
+      "answer" : {
+        "question" : "Veritabanı performansını iyileştirmek için indeks kullanımı, hangi durumlarda önerilmez ve bunları nasıl tespit edersiniz?",
+        "expectedPoints" : [ "İndeksli sütunlara işlevsel operatör (örn. YEAR()) veya joker karakterle başlayan LIKE sorgularında uygulanamaz.", "Tablonun çok küçük olması ya da koşulun satırların çoğunu seçmesi durumunda optimizer tam taramayı tercih edebilir.", "Tip uyuşmazlığı oluştuğunda indeks kullanımı otomatik olarak devre dışı kalır.", "Birincil anahtar ve UNIQUE kısıtları zaten indeks oluşturur, bunları tekrar eklemeye gerek yoktur.", "Sorgunun hangi indeksi kullandığını anlamak için EXPLAIN sorgusunu çalıştırıp type sütununa ALL gelip gelmediğini kontrol etmek gerekir.", "İndeksli sütunların her `INSERT`, `UPDATE` veya `DELETE` işleminde güncellenmesi disk ve bellek kullanımı nedeniyle tüm sütunlara indeks eklenmemelidir." ],
+        "followUp" : "Eğer bileşik indeks (composite index) kullanıyorsanız, 'leftmost prefix' kuralını ihlal eden sorgular nasıl davranır?",
+        "sources" : [ "sql-iliskiler / İndeks nasıl çalışır, ne zaman kullanılmaz", "sql-iliskiler / Bileşik indekste sütun sırası" ]
+      }
+    }
+  }, {
+    "id" : "q16",
+    "round" : 1,
+    "topic" : "global exception handler",
+    "category" : "TECHNICAL",
+    "level" : "INTERMEDIATE",
+    "focus" : "her hatada 500 dönmesin",
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 6924,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 6892,
+        "promptTokens" : 2319,
+        "completionTokens" : 297,
+        "rejected" : null
+      } ],
+      "sections" : [ "hata-yonetimi / @RestControllerAdvice ile merkezi hata yönetimi", "http-rest / Durum kodları nasıl seçilir", "hata-yonetimi / REST API'de hata yanıtı tasarımı", "hata-yonetimi / Girdi doğrulama hataları nasıl ele alınır" ],
+      "answer" : {
+        "question" : "Bir REST API'de beklenmeyen bir hata (örneğin oda dolu hatası) olduğunda, istemciye ne tür yanıt döndürmelisin ve bu kararını nasıl desteklersin?",
+        "expectedPoints" : [ "İstemcinin hatalı girdisine sunucu hatası (5xx) dönmemesi gerektiği.", "Hatanın türü, istemciye ne yapabileceği ve sunucuda nasıl oluştuğunu açıklayan bir JSON yapısı kullanılması.", "RFC 9457 standartlarına uygun `application/problem+json` içerik tipi ve `ProblemDetail` sınıfının tercih edilmesi.", "Hata durum kodunun doğru seçilmesi (örneğin 'oda dolu' için 409 Conflict).", "Başarısız işlemlerde 200 döndürülüp gövdeye `'success': false` yazılmaması.", "İstemcinin `detail` metnine değil, sabit bir hata koduna veya tipine dayanarak karar vermesini sağlaması." ],
+        "followUp" : "Bu yaklaşımı uygulamak için Spring MVC'de hangi özel sınıfı ve nasıl bir yapılandırma kullanmalısın?",
+        "sources" : [ "hata-yonetimi / @RestControllerAdvice ile merkezi hata yönetimi", "http-rest / Durum kodları nasıl seçilir", "hata-yonetimi / REST API'de hata yanıtı tasarımı" ]
+      }
+    }
+  }, {
+    "id" : "q17",
+    "round" : 1,
+    "topic" : "sonsuz kaydırma",
+    "category" : "TECHNICAL",
+    "level" : "ADVANCED",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : false,
+    "sectionHit" : false,
+    "sectionFirst" : false,
+    "exchange" : {
+      "status" : 400,
+      "durationMs" : 25,
+      "attempts" : [ ],
+      "sections" : [ ],
+      "answer" : null
+    }
+  }, {
+    "id" : "q18",
+    "round" : 1,
+    "topic" : "kendinden bahset",
+    "category" : "BEHAVIORAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 4586,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 4561,
+        "promptTokens" : 1349,
+        "completionTokens" : 208,
+        "rejected" : null
+      } ],
+      "sections" : [ "davranissal-star / Kendini tanıt sorusu", "davranissal-star / Takımda anlaşmazlık yaşadığın bir durum" ],
+      "answer" : {
+        "question" : "Şu anki öğrenim veya iş deneyimini özetlerken, hangi küçük bir projede teknik bir sorunu çözmek için hızlıca yeni bir bilgiye ihtiyac duyduğunu ve onu nasıl öğrendiğini anlatır mısın?",
+        "expectedPoints" : [ "Günümüzdeki eğitim durumunuz veya mevcut işinizden bahsedilir.", "Bir proje sırasında ortaya çıkan teknik bir sorun veya zorluk belirtilir.", "Bu sorunu çözmek için hangi yeni bilgiye ihtiyaç duyulduğunu ve nasıl öğrenildiği anlatılır.", "Öğrenilen bilgiyle sorunun nasıl çözüldüğü özetlenir." ],
+        "followUp" : "Bu projede öğrendiğiniz o teknik konunun, hedeflediğiniz pozisyonla ilgili olup olmadığına dair düşünceleriniz nedir?",
+        "sources" : [ "davranissal-star / Kendini tanıt sorusu" ]
+      }
+    }
+  }, {
+    "id" : "q19",
+    "round" : 1,
+    "topic" : "yeni bir framework ogrenme",
+    "category" : "BEHAVIORAL",
+    "level" : "INTERMEDIATE",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 8279,
+      "attempts" : [ {
+        "usable" : false,
+        "durationMs" : 4298,
+        "promptTokens" : 940,
+        "completionTokens" : 198,
+        "rejected" : {
+          "question" : "Bir projede veya ders çalışırken, kısa sürede yeni bir teknolojiyi öğrenmen gereken bir zamanı anlat.",
+          "expectedPoints" : [ "Resmi kaynağa bakarak temel konuyu anlamaya başladım.", "Ana projeye uygulanmadan önce en riskli noktayı ayrı bir denemede sınadım.", "Takıldığım sorunu üst sınıftan hazırladığım kısa örnekle netleştirdim.", "Öğrendiklerimi ekibe anlatacak şekilde bir notla paylaştım.", "İlk sürümü teslim ederken öğrenme sürecini ve test sonuçlarını açıkladım." ],
+          "followUp" : "Bugün baştan başlasaydın, öğrenme sürecinde hangi adımda farklı hareket etirdin?",
+          "sourceNumbers" : [ 1 ],
+          "promptTokens" : 940,
+          "completionTokens" : 198
+        }
+      }, {
+        "usable" : true,
+        "durationMs" : 3955,
+        "promptTokens" : 940,
+        "completionTokens" : 206,
+        "rejected" : null
+      } ],
+      "sections" : [ "davranissal-star / Yeni bir teknolojiyi nasıl öğrendin" ],
+      "answer" : {
+        "question" : "Ekip projeyi hızlıca tamamlamamız gerektiğinde, yeni bir frameworkü ilk gününden itibaren nasıl öğrendin?",
+        "expectedPoints" : [ "Resmi dokümantasyonu inceleyerek temel yapıyı anladım.", "Kendi küçük bir denememle en riskli noktayı önceden test ettim.", "Takıldığım konuyu üst düzeyden hazırladığım örnekle sordum ve öğrendiklerimi ekibe paylaştım.", "Yaptığım öğrenme sürecini nasıl doğruladığımı anlattım.", "İş projesi üzerinden örnek verdim ancak gerçek bir teslim tarihi uydurmamaya dikkat ettim." ],
+        "followUp" : "Bugün baştan başlasaydın bu süreci hangi adımda farklı yapardın?",
+        "sources" : [ "davranissal-star / Yeni bir teknolojiyi nasıl öğrendin" ]
+      }
+    }
+  }, {
+    "id" : "q20",
+    "round" : 1,
+    "topic" : "code reviewda eleştiri almak",
+    "category" : "BEHAVIORAL",
+    "level" : "INTERMEDIATE",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 5405,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 5371,
+        "promptTokens" : 928,
+        "completionTokens" : 260,
+        "rejected" : null
+      } ],
+      "sections" : [ "davranissal-star / Geri bildirim alma ve verme" ],
+      "answer" : {
+        "question" : "Bir kod incelemesinde (code review) aldığın olumsuz bir eleştiriye ilk tepkin nedir ve bu durumu nasıl yönetirsin?",
+        "expectedPoints" : [ "Eleştiriyi savunmaya geçmeden dinleyip, geri bildirimin içeriğini anlamaya çalışırsın.", "Geri bildirimde kişi yerine davranış ve etkisi üzerinden konuşulmasını tercih edersin.", "İncelemenin sonuçlanmasından önce veya sonra eleştiriye karşı bir açıklama sunma ihtimalini değerlendirirsin.", "Eleştirinin geçerli olup olmadığını anlamak için ek örnekler istemek veya ortaklaşa çözüm üretmek için çalışırsın.", "Gereken gerekçeyi açıkladıktan sonra, takım arkadaşının önerisine uyum sağlarsın.", "İncelemenin sonuçlanmasından önce eleştiriye karşı bir açıklama sunma ihtimalini değerlendirirsin." ],
+        "followUp" : "Bu süreçte eleştiriyi kabul etmediğin veya farklı bir çözüm bulduğun durumda nasıl iletişim kurarsın?",
+        "sources" : [ "davranissal-star / Geri bildirim alma ve verme" ]
+      }
+    }
+  }, {
+    "id" : "q21",
+    "round" : 1,
+    "topic" : "react useEffect",
+    "category" : "TECHNICAL",
+    "level" : "INTERMEDIATE",
+    "focus" : null,
+    "covered" : false,
+    "docHit" : false,
+    "sectionHit" : false,
+    "sectionFirst" : false,
+    "exchange" : {
+      "status" : 400,
+      "durationMs" : 26,
+      "attempts" : [ ],
+      "sections" : [ ],
+      "answer" : null
+    }
+  }, {
+    "id" : "q22",
+    "round" : 1,
+    "topic" : "kafka partition ve consumer group",
+    "category" : "TECHNICAL",
+    "level" : "ADVANCED",
+    "focus" : null,
+    "covered" : false,
+    "docHit" : false,
+    "sectionHit" : false,
+    "sectionFirst" : false,
+    "exchange" : {
+      "status" : 400,
+      "durationMs" : 25,
+      "attempts" : [ ],
+      "sections" : [ ],
+      "answer" : null
+    }
+  }, {
+    "id" : "q23",
+    "round" : 1,
+    "topic" : "makine ogrenmesinde overfitting",
+    "category" : "TECHNICAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : false,
+    "docHit" : false,
+    "sectionHit" : false,
+    "sectionFirst" : false,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 4477,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 4450,
+        "promptTokens" : 827,
+        "completionTokens" : 214,
+        "rejected" : null
+      } ],
+      "sections" : [ "nesne-yonelimli / Overriding ve overloading farkı" ],
+      "answer" : {
+        "question" : "Makine öğrenimi modellerinde overfitting nedir ve bunun neden oluştuğunu açıklayabilir misiniz?",
+        "expectedPoints" : [ "Modelin eğitim verisini çok iyi öğrenmesi ancak yeni veriye genelize edememesi.", "Eğitim setindeki gürültü veya rastgele varyasyonların model parametrelerine yansıması.", "Modelin eğiliminin eğrisine aşırı yakın (high variance) olması ve bias'ın düşük olması.", "Test setindeki performansın eğitim setindeki performandan çok daha düşük olması.", "Modelin öğrenme sürecinde yeterince fazla zaman harcaması veya model karmaşıklığının yüksek olması.", "Eğitim verisi ile test verisi arasında yeterli bir boşluk (gap) bırakmamış olması." ],
+        "followUp" : "Overfitting problemi nasıl önlenir?",
+        "sources" : [ "nesne-yonelimli / Overriding ve overloading farkı" ]
+      }
+    }
+  }, {
+    "id" : "q24",
+    "round" : 1,
+    "topic" : "fotosentez",
+    "category" : "TECHNICAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : false,
+    "docHit" : false,
+    "sectionHit" : false,
+    "sectionFirst" : false,
+    "exchange" : {
+      "status" : 400,
+      "durationMs" : 28,
+      "attempts" : [ ],
+      "sections" : [ ],
+      "answer" : null
+    }
+  }, {
+    "id" : "q25",
+    "round" : 1,
+    "topic" : "futbolda ofsayt kuralı",
+    "category" : "BEHAVIORAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : false,
+    "docHit" : false,
+    "sectionHit" : false,
+    "sectionFirst" : false,
+    "exchange" : {
+      "status" : 400,
+      "durationMs" : 22,
+      "attempts" : [ ],
+      "sections" : [ ],
+      "answer" : null
+    }
+  }, {
+    "id" : "q01",
+    "round" : 2,
+    "topic" : "konteyner silinince veriler ne oluyor",
+    "category" : "TECHNICAL",
+    "level" : "INTERMEDIATE",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 5184,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 5156,
+        "promptTokens" : 1797,
+        "completionTokens" : 257,
+        "rejected" : null
+      } ],
+      "sections" : [ "docker-dagitim / Volume ile kalıcı veri", "docker-dagitim / Container ve sanal makine farkı", "test / Testcontainers ile gerçek veritabanı" ],
+      "answer" : {
+        "question" : "Docker'da container silindiğinde verilerin durumu ve bu konuda dikkat edilmesi gereken en önemli üç tuzak nelerdir?",
+        "expectedPoints" : [ "Container'ın içindeki yazılabilir katman (layer) container ile birlikte silinir.", "Veritabanı gibi kalıcı veri için volume kullanmak gerekir, ancak volume'ler varsayılan olarak yedeklenmez.", "Volume'lerin silinmesi (`docker compose down -v`) veya disk bozulması durumunda veri kaybedilebilir.", "İlk kurulum ayarları (örn. MySQL root şifresi) sadece volume boşken geçerlidir; dolu volume'da değiştirilirse parola güncellenmez.", "Volume'ler üzerinde doğrudan kopyalama işlemleri tutarsızlık yaratabilir, yedekleme `mysqldump` gibi araçlarla yapılmalıdır." ],
+        "followUp" : "Veritabanı verilerini volume içinde tutarken, ilk kurulumda gerekli olan root şifresini nasıl güvenli bir şekilde belirtebiliriz?",
+        "sources" : [ "docker-dagitim / Volume ile kalıcı veri" ]
+      }
+    }
+  }, {
+    "id" : "q02",
+    "round" : 2,
+    "topic" : "transactional rollback yapmiyor",
+    "category" : "TECHNICAL",
+    "level" : "INTERMEDIATE",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 12216,
+      "attempts" : [ {
+        "usable" : false,
+        "durationMs" : 5699,
+        "promptTokens" : 2124,
+        "completionTokens" : 285,
+        "rejected" : {
+          "question" : "@Transactional annotation'un beklenmedik şekilde rollback yapmamasının temel nedenlerini ve Spring'in transaction yönetimi mekanizmasıyla ilgili dikkat edilmesi gereken kritik noktaları açıklayınız.",
+          "expectedPoints" : [ "Spring'de @Transactional bir proxy ile çalışır ve sadece dışarıdan gelen çağrılarda metodu başlatıp sonuca göre commit veya rollback yapar.", "Aynı sınıftaki başka bir metottan bu metot çağrılırsa proxy atlar, dolayısıyla transaction yönetimi etkisiz kalır.", "Metodun içindeki bir exception yakalanıp yutulursa Spring hatayı görmez ve transaction commit edilir.", "Private metodlarda @Transactional uygulanmaz çünkü bu metotlar proxy tarafından tutulamaz.", "Checked exception'ler varsayılan olarak rollback yapmaz, bunu sağlamak için rollbackFor parametresi kullanılmalıdır.", "Ek açıklama genellikle servis katmanına konur, controller'a koymak transaction'ı gereksiz uzatır." ],
+          "followUp" : "Bu senaryoda transaction beklenmedik şekilde commit edilmişse, kodun nerede çalışmadığını veya exception yakalanıp yutulduğunu nasıl tespit edebiliriz?",
+          "sourceNumbers" : [ 1 ],
+          "promptTokens" : 2124,
+          "completionTokens" : 285
+        }
+      }, {
+        "usable" : true,
+        "durationMs" : 6491,
+        "promptTokens" : 2124,
+        "completionTokens" : 336,
+        "rejected" : null
+      } ],
+      "sections" : [ "jpa-transaction / @Transactional nasıl çalışır ve ne zaman geri alır", "test / @Transactional testlerin gizlediği hatalar", "jpa-transaction / Transaction yayılımı (propagation)", "jpa-transaction / Transaction ve ACID özellikleri" ],
+      "answer" : {
+        "question" : "Bir Spring uygulamasında `@Transactional` kullanırken beklenmedik şekilde rollback gerçekleşmiyor veya hata gizleniyor olabilir; bu senaryoda sorunun temel nedenlerini ve olası çözümleri açıklayabilir misiniz?",
+        "expectedPoints" : [ "Proxy mekanizması nedeniyle aynı sınıftaki `private` metodlardan veya `this` üzerinden yapılan çağrılarda açıklama uygulanmamaktadır.", "Metot içindeki exception yakalanıp yutulursa Spring hatayı görmez ve transaction commit edilir.", "Test metodlarında `@Transactional` kullanıldığında `flush()` yapılmaması beklenen değişikliklerin veritabanına gönderilmesini engeller.", "Başka bir bean üzerinden çağrılma şartı sağlanmazsa aynı sınıftaki metotlar arasında bağımsız transaction açılmaz.", "Uzun süren işlemler (e-posta, dış API) transaction içinde tutulursa bağlantı ve kilitler gereksiz yere uzar.", "`REQUIRES_NEW` ile yeni bir transaction açıldığında ana transactionın geri alınması bile bu yeni transactionı etkilemez." ],
+        "followUp" : "Bu sorunları önlemek için kodunuzda `entityManager.flush()` çağırmanız, testlerde `clear()` kullanımı ve exception yakalama davranışınız nasıl olmalıdır?",
+        "sources" : [ "jpa-transaction / @Transactional nasıl çalışır ve ne zaman geri alır", "test / @Transactional testlerin gizlediği hatalar", "jpa-transaction / Transaction yayılımı (propagation)", "jpa-transaction / Transaction ve ACID özellikleri" ]
+      }
+    }
+  }, {
+    "id" : "q03",
+    "round" : 2,
+    "topic" : "optimistic locking",
+    "category" : "TECHNICAL",
+    "level" : "ADVANCED",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 5684,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 5661,
+        "promptTokens" : 937,
+        "completionTokens" : 287,
+        "rejected" : null
+      } ],
+      "sections" : [ "jpa-transaction / İyimser ve kötümser kilitleme" ],
+      "answer" : {
+        "question" : "İyimser kilitleme (optimistic locking) ve kötümser kilitleme (pessimistic locking) arasındaki temel fark nedir ve hangi senaryolarda hangisinin tercih edilmeli?",
+        "expectedPoints" : [ "İyimser kilitleme çakışmanın nadir olduğunu varsayar, satırı kilitlemez ve bir sürüm alanı ekler.", "Kötümser kilitleme satırı okurken kilitler ve aynı satırı değiştirmeye çalışan diğer işlemleri bekletir.", "İyimser kilitleme çakışma sıklığına göre seçilir; seyrek çakışan işlerde iyimser, yoğun çakışmada kötümser daha öngörülebilirdir.", "Kötümser kilidin riskleri bekleme, kilit zaman aşımı ve deadlock'tır, bu yüzden transaction kısa tutulmalıdır.", "İyimser kilitlemede `@Version` değeri formla birlikte taşınır ve kaydedilirken veritabanındaki sürümle karşılaştırılır." ],
+        "followUp" : "Kötümser kilitleme kullanırken deadlock'ı nasıl önleyebilir veya yönetebilirsiniz?",
+        "sources" : [ "jpa-transaction / İyimser ve kötümser kilitleme" ]
+      }
+    }
+  }, {
+    "id" : "q04",
+    "round" : 2,
+    "topic" : "jwt logout",
+    "category" : "TECHNICAL",
+    "level" : "INTERMEDIATE",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 4988,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 4965,
+        "promptTokens" : 1337,
+        "completionTokens" : 252,
+        "rejected" : null
+      } ],
+      "sections" : [ "guvenlik-jwt / JWT'nin sınırları ve iptal sorunu", "guvenlik-jwt / JWT'nin yapısı" ],
+      "answer" : {
+        "question" : "Bir JWT tabanlı kimlik doğrulama sisteminde, kullanıcının parolası değiştiğinde veya yetkisi kaldırıldığında token'ın geçersiz kılınması nasıl sağlanır?",
+        "expectedPoints" : [ "İptal edilen token'ın kimliği (jti) sunucuda saklanarak bitiş zamanına kadar engellenir.", "Kullanıcı kaydındaki sürüm numarası artırılarak eski token'lar reddedilir.", "Kısa ömürlü erişim token'ı ve sunucuda kayıtlı, iptal edilebilir yenileme token'ı kullanılır.", "Gerekirse kritik işlemlerde yetki bilgisi güncel yetki veritabanından okunur.", "Klasik sunucu oturumu (session) tek servislilik veya mobil kullanım gibi durumlarda tercih edilebilir." ],
+        "followUp" : "Bu yöntemlerden hangisini seçerken en çok dikkate aldığınız faktörler nelerdir ve neden?",
+        "sources" : [ "guvenlik-jwt / JWT'nin sınırları ve iptal sorunu" ]
+      }
+    }
+  }, {
+    "id" : "q05",
+    "round" : 2,
+    "topic" : "sifreyi veritabaninda nasil tutariz",
+    "category" : "TECHNICAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 6185,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 6163,
+        "promptTokens" : 1358,
+        "completionTokens" : 313,
+        "rejected" : null
+      } ],
+      "sections" : [ "guvenlik-jwt / Parola nasıl saklanır", "http-rest / HTTP önbelleği ve ETag" ],
+      "answer" : {
+        "question" : "Veritabanında kullanıcı şifrelerini güvenli bir şekilde nasıl saklar ve doğrularsınız?",
+        "expectedPoints" : [ "Parola düz metin veya tersi (encryption) olarak saklanmaz, tek yönlü ve yavaş bir hash fonksiyonu kullanılır.", "Argon2id, bcrypt veya PBKDF2 gibi algoritmalar tercih edilir çünkü SHA-256 gibi hızlı algoritmalar saldırılara karşı zayıftır.", "Her şifre için rastgele üretilen tuz (salt) eklenerek rainbow tablolarının önüne geçilir ve aynı parolanın farklı hash'leri elde edilir.", "Biber (pepper) gibi veritabanı dışındaki gizli bir değer kullanılarak tüm sistemdeki şifreler daha da güçlendirilir.", "Karşılaştırma yapılırken tuzun her seferinde değişmesi nedeniyle `equals` yerine özel olarak tasarlanmış `matches` fonksiyonu kullanılır.", "OWASP önerilerine uyarak bcrypt'te iş çarpanı (work factor) en az 10 seviyesine getirilir." ],
+        "followUp" : "Kullanıcı şifrelerini doğrularken hangi Java kod yapısını uygulayarak bu süreci gerçekleştirmeyi düşünüyorsunuz?",
+        "sources" : [ "guvenlik-jwt / Parola nasıl saklanır" ]
+      }
+    }
+  }, {
+    "id" : "q06",
+    "round" : 2,
+    "topic" : "interface mi abstract class mi",
+    "category" : "TECHNICAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 4974,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 4951,
+        "promptTokens" : 835,
+        "completionTokens" : 251,
+        "rejected" : null
+      } ],
+      "sections" : [ "nesne-yonelimli / Arayüz ile soyut sınıf farkı" ],
+      "answer" : {
+        "question" : "Nesne Yönelimli Programlama (OOP) bağlamında, arayüzün ve soyut sınıfın temel farkları nelerdir?",
+        "expectedPoints" : [ "Arayüz bir sözleşme tanımlarken soyut sınıf ortak durum ve kodu da içeren yarım bırakılmış bir temeldir.", "Bir sınıf birden çok arayüz uygulayabilir ancak yalnızca tek bir sınıftan türeyebilir.", "Soyut sınıf nesne alanları ve kurucusu taşıyabilirken arayüzün alanları sabittir ve kurucusu yoktur.", "Arayüz metotlarının gövdesi Java 8'den sonra `default` veya `static` ile eklenebilir ancak temel fark hala nesneye ait durum tutamamasıdır." ],
+        "followUp" : "Verilen bir senaryoda, farklı sınıflara ortak bir yetenek mi yoksa aynı türden sınıfların akış paylaşıyorsa mı arayüz ve soyut sınıf seçimini nasıl yaparsınız?",
+        "sources" : [ "nesne-yonelimli / Arayüz ile soyut sınıf farkı" ]
+      }
+    }
+  }, {
+    "id" : "q07",
+    "round" : 2,
+    "topic" : "liskov",
+    "category" : "TECHNICAL",
+    "level" : "ADVANCED",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 5718,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 5686,
+        "promptTokens" : 880,
+        "completionTokens" : 290,
+        "rejected" : null
+      } ],
+      "sections" : [ "nesne-yonelimli / Liskov yerine geçme ilkesi" ],
+      "answer" : {
+        "question" : "Liskov yerine geçme ilkesini (LSP) nasıl tanımlarsınız ve pratik bir Java örneğinde bu ilkenin ihlal edildiğini gösteren senaryo sunabilir misiniz?",
+        "expectedPoints" : [ "Liskov yerine geçme ilkesi, üst tiple çalışan kodun alt tip verildiğinde de doğru çalışmasını gerektirir.", "Sadece derleyici kabul etmesi yetmez; nesnenin davranışı da beklenen şekilde olmalıdır.", "Kare sınıfı Dikdörtgen'den türetilmiş olsa da, kenar uzunluğunu değiştirerek alan hesaplamasını bozar.", "Alt tip, üst sınıftan daha fazla girdi istememelidir ve daha azı vaat etmemelidir.", "Java'nın List.of() metodu gibi bazı durumlar sözleşme bozulmasa da sürpriz yaratabilir.", "İhlalin belirtileri arasında UnsupportedOperationException fırlatılması veya instanceof kontrollerinin kullanımı yer alır." ],
+        "followUp" : "Bu ilkeyi sağlamak için nesneleri değiştirmez hale getirmek yerine, ortak bir arayüz (interface) kullanarak nasıl çözümlenebilir?",
+        "sources" : [ "nesne-yonelimli / Liskov yerine geçme ilkesi" ]
+      }
+    }
+  }, {
+    "id" : "q08",
+    "round" : 2,
+    "topic" : "string immutable",
+    "category" : "TECHNICAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 4614,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 4588,
+        "promptTokens" : 792,
+        "completionTokens" : 231,
+        "rejected" : null
+      } ],
+      "sections" : [ "java-temelleri / String neden değişmezdir" ],
+      "answer" : {
+        "question" : "Java'da String nesnesinin neden değişmez (immutable) olduğu ve bu özelliğin programlama pratiğinde sağladığı temel avantajlar nelerdir?",
+        "expectedPoints" : [ "String nesneleri oluşturulduktan sonra içeriği değiştirilemez.", "Bu özellik sayesinde aynı metin sabitleri string havuzunda tek nesne olarak paylaşılabilir.", "Birden fazla thread arasında kilit olmadan güvenli bir şekilde okunabilirler.", "Hash değerlerinin değişmemesi nedeniyle HashMap anahtarı olarak güvenlidirler.", "Döngü içinde tekrarlı birleştirme işlemlerinde String kullanımı performans kaybına yol açar.", "Performans sorununu çözmek için StringBuilder veya String.join kullanılmalıdır." ],
+        "followUp" : "Java'da `==` operatörü ile `equals()` metodu arasındaki farkı ve bu farkın kod yazarken dikkat edilmesi gereken en sık yapılan hata nedir?",
+        "sources" : [ "java-temelleri / String neden değişmezdir" ]
+      }
+    }
+  }, {
+    "id" : "q09",
+    "round" : 2,
+    "topic" : "garbage collector",
+    "category" : "TECHNICAL",
+    "level" : "ADVANCED",
+    "focus" : "java'da yine de memory leak olur mu",
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 5636,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 5608,
+        "promptTokens" : 2162,
+        "completionTokens" : 279,
+        "rejected" : null
+      } ],
+      "sections" : [ "java-temelleri / Çöp toplayıcı ne zaman devreye girer", "docker-dagitim / Container içinde Java: bellek ve düzgün kapanma", "koleksiyonlar / Dolaşırken koleksiyonu değiştirmek", "docker-dagitim / Volume ile kalıcı veri" ],
+      "answer" : {
+        "question" : "Java'da çöp toplayıcının varlığına rağmen bellek sızıntısı (memory leak) oluşabilir mi ve neden?",
+        "expectedPoints" : [ "Çöp toplayıcı, kökten (GC roots) erişilebilir olan nesneleri temizleyemeyebilir.", "Döngüsel referanslar HotSpot'un referans saymaz özelliği nedeniyle otomatik olarak toplanabilir.", "Sürekli büyüyen statik koleksiyonlar veya temizlenmeyen ThreadLocal değişkenler belleği tutar.", "Dosya ve veritabanı bağlantıları gibi kaynaklar çöp toplayıcı tarafından yönetilmez.", "System.gc() çağrısı bir istektir ve toplamanın hemen yapılacağı garanti edilmez.", "Container'ın bellek sınırı aşılması durumunda JVM hatası verebilir ancak Linux süreci 137 koduyla öldürülebilir." ],
+        "followUp" : "Döngüsel referanslar (circular references) Java'da gerçekten bir memory leak yaratır mı yoksa çöp toplayıcı bunları nasıl yönetir?",
+        "sources" : [ "java-temelleri / Çöp toplayıcı ne zaman devreye girer", "docker-dagitim / Container içinde Java: bellek ve düzgün kapanma" ]
+      }
+    }
+  }, {
+    "id" : "q10",
+    "round" : 2,
+    "topic" : "arraylist linkedlist hangisi",
+    "category" : "TECHNICAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 5667,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 5640,
+        "promptTokens" : 859,
+        "completionTokens" : 281,
+        "rejected" : null
+      } ],
+      "sections" : [ "koleksiyonlar / ArrayList ve LinkedList karşılaştırması" ],
+      "answer" : {
+        "question" : "ArrayList ve LinkedList arasındaki temel farklar nelerdir ve hangi durumlarda hangisinin tercih edilmesi daha mantıklı olur?",
+        "expectedPoints" : [ "ArrayList elemanları hafızada sıralı bir dizide tutulurken, LinkedList her elemanı ayrı bağımsız düğümlerde saklar.", "Index ile erişim (get) işlemi ArrayList'de sabit zaman (O(1)) iken, LinkedList'de lineer zaman (O(n)) sürer.", "Baştan veya sondan ekleme/çıkarma işlemleri LinkedList için daha verimlidir ve başlangıçta bilinen boyutlar varsa ArrayList kullanmak gerekebilir.", "Uygulamada varsayılan seçim genellikle ArrayList'dir çünkü bellek önbelleği (cache locality) nedeniyle diziler daha hızlı işlenir.", "LinkedList sadece elemanların araya sık sık eklenmesi veya silinmesi beklenen senaryolarda tercih edilmelidir." ],
+        "followUp" : "Eğer bir uygulamada hem baştan hem de sondan ekleme işlemi çok sık yapılacaksa, ArrayList yerine hangi alternatif yapı daha uygun olabilir ve neden?",
+        "sources" : [ "koleksiyonlar / ArrayList ve LinkedList karşılaştırması" ]
+      }
+    }
+  }, {
+    "id" : "q11",
+    "round" : 2,
+    "topic" : "ConcurentModificationExeption",
+    "category" : "TECHNICAL",
+    "level" : "INTERMEDIATE",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 6326,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 6301,
+        "promptTokens" : 831,
+        "completionTokens" : 319,
+        "rejected" : null
+      } ],
+      "sections" : [ "koleksiyonlar / Dolaşırken koleksiyonu değiştirmek" ],
+      "answer" : {
+        "question" : "Java'da bir koleksiyon üzerinde `for-each` döngüsü kullanırken içinden aynı koleksiyona eleman ekleme veya silme işlemi yaparsanız ne olur ve bunun temel nedeni nedir?",
+        "expectedPoints" : [ "Koleksiyonun yapısını değiştirirken `ConcurrentModificationException` hatası fırlatılır.", "Bu hata tek thread'de de oluşabilir; koleksiyonun adı 'concurrent' olsa da bu yanıtıcıdır.", "Java'nın fail-fast mekanizması, koleksiyonun yapısı değiştiğini algıladığında döngüyü durdurur ve hatayı fırlatır.", "Koleksiyonun son elemanı işlenmemesi gibi denetim hataları oluşabilir ancak bu kodun doğru olduğunu göstermez.", "Hatanın önlenmesi için `removeIf` kullanımı, açık bir `Iterator` ile `iterator.remove()` çağırılması veya yeni koleksiyon üretme yöntemleri uygulanmalıdır.", "Birden fazla thread söz konusuysa `ConcurrentHashMap` veya `CopyOnWriteArrayList` gibi özel yapılar tercih edilmelidir." ],
+        "followUp" : "Eğer bir koleksiyonu güvenli şekilde değiştirmanız gerekiyorsa, hangi yaklaşım senaryonuz için en uygun olur ve neden?",
+        "sources" : [ "koleksiyonlar / Dolaşırken koleksiyonu değiştirmek" ]
+      }
+    }
+  }, {
+    "id" : "q12",
+    "round" : 2,
+    "topic" : "autowired kullanmak kotu mu",
+    "category" : "TECHNICAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : false,
+    "sectionHit" : false,
+    "sectionFirst" : false,
+    "exchange" : {
+      "status" : 400,
+      "durationMs" : 26,
+      "attempts" : [ ],
+      "sections" : [ ],
+      "answer" : null
+    }
+  }, {
+    "id" : "q13",
+    "round" : 2,
+    "topic" : "bean scope",
+    "category" : "TECHNICAL",
+    "level" : "INTERMEDIATE",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : false,
+    "sectionHit" : false,
+    "sectionFirst" : false,
+    "exchange" : {
+      "status" : 400,
+      "durationMs" : 22,
+      "attempts" : [ ],
+      "sections" : [ ],
+      "answer" : null
+    }
+  }, {
+    "id" : "q14",
+    "round" : 2,
+    "topic" : "mockito mock stub farkı",
+    "category" : "TECHNICAL",
+    "level" : "INTERMEDIATE",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 4796,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 4772,
+        "promptTokens" : 903,
+        "completionTokens" : 239,
+        "rejected" : null
+      } ],
+      "sections" : [ "test / Test dublörleri: stub, mock, fake ve spy" ],
+      "answer" : {
+        "question" : "Yazılım testlerinde kullanılan stub ve mock arasındaki temel fark nedir?",
+        "expectedPoints" : [ "Stub, belirli bir çağrıda önceden belirlenmiş bir değer döndürmek için kullanılır.", "Mock ise yapılan çağrıların sayısı, sırası veya parametreleri doğrulamak amacıyla tasarlanmıştır.", "Stub'un amacı testin sonucu üzerine odaklanmak iken mock'un amacı nesnenin davranışını kontrol etmektir.", "Karmaşık dışa bağımlılıkları (örneğin veritabanı erişimi) taklit etmek için gerçek nesneler yerine mock tercih edilir.", "Mock kullanımı test kodunu nesnenin iç yapısına bağlayabilir, bu da bakım zorluğu yaratabilir." ],
+        "followUp" : "Bir test senaryosunda hem sonuç değerini kontrol etmemiz hem de belirli bir metot çağrısının gerçekleşip gerçekleşmediğini doğrulamamız gerekiyorsa hangi yaklaşımı tercih eder ve neden?",
+        "sources" : [ "test / Test dublörleri: stub, mock, fake ve spy" ]
+      }
+    }
+  }, {
+    "id" : "q15",
+    "round" : 2,
+    "topic" : "index var ama sorgu yavaş",
+    "category" : "TECHNICAL",
+    "level" : "ADVANCED",
+    "focus" : "explain çıktısını okuma",
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 6344,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 6319,
+        "promptTokens" : 2118,
+        "completionTokens" : 318,
+        "rejected" : null
+      } ],
+      "sections" : [ "sql-iliskiler / İndeks nasıl çalışır, ne zaman kullanılmaz", "sql-iliskiler / Bileşik indekste sütun sırası", "hata-yonetimi / Nedeni koruyarak sarmalama", "http-rest / Sayfalama: offset ve imleç" ],
+      "answer" : {
+        "question" : "Veritabanı performans sorunlarını analiz ederken, neden bazen indekslerin kullanılması beklenmesine rağmen sorgunun tam tarama (full table scan) yapabileceğini ve bunun temel sebeplerini nasıl belirlediğinizi anlatırınız?",
+        "expectedPoints" : [ "Optimizatörün koşulu ucuz bulup tam taramayı tercih etmesi durumunda tablonun küçük olması veya koşulun satırların büyük kısmını seçmesi.", "Sütuna işlev uygulanması (örn. YEAR()) veya joker karakterle başlayan LIKE sorgularının indeks kullanmasını engellemesi.", "Tip uyuşmazlığı nedeniyle verinin dönüştürülmesi ve indeksin bu dönüşümü desteklememesi.", "Bileşik indekslerde 'leftmost prefix' kuralına uyulmaması (örn. sadece ikinci sütunla süzme yapılması).", "Sorgunun kapsayan indeks (covering index) kullanıp kullanmadığı ve tabloya ihtiyacı olup olmadığı.", "EXPLAIN çıktısını inceleyerek type sütununda ALL görüldüğünü tespit etme." ],
+        "followUp" : "Tespit ettiğiniz bu durumların öngörülmesini kolaylaştırmak için EXPLAIN sorgusuna ek olarak hangi metrikleri veya önerileri kullanırınız?",
+        "sources" : [ "sql-iliskiler / İndeks nasıl çalışır, ne zaman kullanılmaz", "sql-iliskiler / Bileşik indekste sütun sırası" ]
+      }
+    }
+  }, {
+    "id" : "q16",
+    "round" : 2,
+    "topic" : "global exception handler",
+    "category" : "TECHNICAL",
+    "level" : "INTERMEDIATE",
+    "focus" : "her hatada 500 dönmesin",
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 6114,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 6089,
+        "promptTokens" : 2319,
+        "completionTokens" : 301,
+        "rejected" : null
+      } ],
+      "sections" : [ "hata-yonetimi / @RestControllerAdvice ile merkezi hata yönetimi", "http-rest / Durum kodları nasıl seçilir", "hata-yonetimi / REST API'de hata yanıtı tasarımı", "hata-yonetimi / Girdi doğrulama hataları nasıl ele alınır" ],
+      "answer" : {
+        "question" : "@RestControllerAdvice kullanırken genel Exception yakalayıcısı yerine özel durum kodları döndürmek için hangi strateji izlenmelidir?",
+        "expectedPoints" : [ "Genel Exception metodu yerine, spesifik istisnalar (örneğin OdaDoluException) için ayrı @ExceptionHandler metotları tanımlanmalıdır.", "Özel istisnalar için doğru HTTP durum kodu (örneğin 409 Conflict) seçilmeli ve gövdeye anlamlı bir mesaj eklenmelidir.", "ResponseEntityExceptionHandler'dan türetilmiş sınıf kullanılmalı ki Spring MVC'nin genel hatalarını da aynı biçimde yakalayabilsin.", "Hata yanıtında RFC 9457 standartlarına uygun ProblemDetail yapısı kullanılarak ne tür hata olduğu ve istemciye ne yapılacağı açıkça belirtilmelidir.", "İstemciye yardımcı olmak için hata tipinin (type) veya sabit bir kodunun kullanılması, metin okunması yerine tercih edilmelidir." ],
+        "followUp" : "Spring Security filtre zincirinde oluşan 401 ve 403 yanıtlarının neden @RestControllerAdvice ile yakalanmaması gerektiği ve bunların nasıl yönetilmesi gerektiği nedir?",
+        "sources" : [ "hata-yonetimi / @RestControllerAdvice ile merkezi hata yönetimi", "http-rest / Durum kodları nasıl seçilir", "hata-yonetimi / REST API'de hata yanıtı tasarımı" ]
+      }
+    }
+  }, {
+    "id" : "q17",
+    "round" : 2,
+    "topic" : "sonsuz kaydırma",
+    "category" : "TECHNICAL",
+    "level" : "ADVANCED",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : false,
+    "sectionHit" : false,
+    "sectionFirst" : false,
+    "exchange" : {
+      "status" : 400,
+      "durationMs" : 25,
+      "attempts" : [ ],
+      "sections" : [ ],
+      "answer" : null
+    }
+  }, {
+    "id" : "q18",
+    "round" : 2,
+    "topic" : "kendinden bahset",
+    "category" : "BEHAVIORAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 3055,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 3032,
+        "promptTokens" : 1349,
+        "completionTokens" : 143,
+        "rejected" : null
+      } ],
+      "sections" : [ "davranissal-star / Kendini tanıt sorusu", "davranissal-star / Takımda anlaşmazlık yaşadığın bir durum" ],
+      "answer" : {
+        "question" : "Bana kendinden bahset. İşe yarayan bir özet sunabilir misin?",
+        "expectedPoints" : [ "Şu anki durumunu ve ilgili deneyimi kısaca anlat.", "Buraya nasıl geldiğini veya neden bu işi seçtiğini belirt.", "İddianı destekleyen somut bir olaydan bahset.", "Teknoloji veya beceriyi doğru şekilde kullanmayı göster." ],
+        "followUp" : "Anlattığın o olayda karşı tarafın görüşü nasıl ele alındı?",
+        "sources" : [ "davranissal-star / Kendini tanıt sorusu", "davranissal-star / Takımda anlaşmazlık yaşadığın bir durum" ]
+      }
+    }
+  }, {
+    "id" : "q19",
+    "round" : 2,
+    "topic" : "yeni bir framework ogrenme",
+    "category" : "BEHAVIORAL",
+    "level" : "INTERMEDIATE",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 5084,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 5057,
+        "promptTokens" : 940,
+        "completionTokens" : 245,
+        "rejected" : null
+      } ],
+      "sections" : [ "davranissal-star / Yeni bir teknolojiyi nasıl öğrendin" ],
+      "answer" : {
+        "question" : "Ekip projeye yeni bir framework eklemek istediğinde, sen bu framework'ü sıfırdan öğrenmek zorunda kaldın. Bu süreci nasıl yönettin?",
+        "expectedPoints" : [ "Resmi dokümantasyonu inceleyerek temel kullanım senaryolarını anladım.", "Kendi küçük bir deneme projesinde en riskli noktaları önceliklendirdim ve test ettim.", "Karşılaştığım zorlukları kısa örnekle üst düzey birine sordum ve öğrendiklerimi ekibe paylaştım.", "Yaptığım öğrenme sürecini belgeyle karşılaştırmak ve kodu projeye entegre etmek için test yazdım.", "Süre baskısı altında çalışmak zorunda kalmadım, ancak gerçek bir iş projesi üzerinden öğrendiğimi belirttim." ],
+        "followUp" : "Bugün baştan başlasaydın bu süreci hangi adımda farklı yapardın?",
+        "sources" : [ "davranissal-star / Yeni bir teknolojiyi nasıl öğrendin" ]
+      }
+    }
+  }, {
+    "id" : "q20",
+    "round" : 2,
+    "topic" : "code reviewda eleştiri almak",
+    "category" : "BEHAVIORAL",
+    "level" : "INTERMEDIATE",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 5213,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 5178,
+        "promptTokens" : 928,
+        "completionTokens" : 247,
+        "rejected" : null
+      } ],
+      "sections" : [ "davranissal-star / Geri bildirim alma ve verme" ],
+      "answer" : {
+        "question" : "Bana kod incelemesinde (code review) yapmış bir takım arkadaşımın eleştirisini savunmaya geçmeden nasıl alırsın?",
+        "expectedPoints" : [ "Eleştiriyi kişisel değil, davranış ve işin etkisi üzerine odaklanarak dinlersin.", "Önceki deneyimlerden veya kodun bölünemeyeceği düşüncesinden kaçınarak sorunun ne olduğunu anlar.", "İyileştirmeyi kabul etmek için gerekçelerini açıklarsın ve sonunda ortak bir karara varırsın.", "Geri bildirimi almadığını söylemek yerine, nasıl geri bildirim isteyeceğini örneklerle anlatırsın.", "Eleştiriyi reddetme ihtimalinde bile, olumsuz geri bildirimin işe yarayacağını kabul edersin." ],
+        "followUp" : "Bu eleştiriye katılmadığın bir durum varsa, nedenini ve nasıl bir çözüm bulduğunu anlatır mısın?",
+        "sources" : [ "davranissal-star / Geri bildirim alma ve verme" ]
+      }
+    }
+  }, {
+    "id" : "q21",
+    "round" : 2,
+    "topic" : "react useEffect",
+    "category" : "TECHNICAL",
+    "level" : "INTERMEDIATE",
+    "focus" : null,
+    "covered" : false,
+    "docHit" : false,
+    "sectionHit" : false,
+    "sectionFirst" : false,
+    "exchange" : {
+      "status" : 400,
+      "durationMs" : 32,
+      "attempts" : [ ],
+      "sections" : [ ],
+      "answer" : null
+    }
+  }, {
+    "id" : "q22",
+    "round" : 2,
+    "topic" : "kafka partition ve consumer group",
+    "category" : "TECHNICAL",
+    "level" : "ADVANCED",
+    "focus" : null,
+    "covered" : false,
+    "docHit" : false,
+    "sectionHit" : false,
+    "sectionFirst" : false,
+    "exchange" : {
+      "status" : 400,
+      "durationMs" : 29,
+      "attempts" : [ ],
+      "sections" : [ ],
+      "answer" : null
+    }
+  }, {
+    "id" : "q23",
+    "round" : 2,
+    "topic" : "makine ogrenmesinde overfitting",
+    "category" : "TECHNICAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : false,
+    "docHit" : false,
+    "sectionHit" : false,
+    "sectionFirst" : false,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 5887,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 5855,
+        "promptTokens" : 827,
+        "completionTokens" : 282,
+        "rejected" : null
+      } ],
+      "sections" : [ "nesne-yonelimli / Overriding ve overloading farkı" ],
+      "answer" : {
+        "question" : "Makine öğrenmesi modellerinde overfitting nedir ve bunu önlemek için hangi temel stratejileri uygulayabilirsiniz?",
+        "expectedPoints" : [ "Modelin eğitim verisine aşırı uyum sağlanması sonucu test verisinde düşük performans göstermesi durumudur.", "Veri setini artırarak modelin genel yeteneğini geliştirmek overfitting'e karşı etkili bir yöntemdir.", "Özellik seçimi ile gereksiz veya anlamsız değişkenlerin çıkarılması modeli basitleştirir ve iyileştirir.", "Regularization (düzenleme) teknikleri, özellikle L1 ve L2 düzeltmeleri, model parametrelerine ceza ekleyerek karmaşıklığı sınırlar.", "Cross-validation (çapraz doğrulama) kullanımı, modelin farklı veri parçalarında nasıl performans gösterdiğini test eder.", "Derin öğrenme modellerinde dropout gibi yöntemler, nöronların rastgele devre dışı bırakılarak modelin genelikleşmesini sağlar." ],
+        "followUp" : "Veri setiniz sınırlıysa ve özellik seçimi yapamıyorsanız, bu durumdaki bir modeli nasıl düzenleyebilirsiniz?",
+        "sources" : [ "nesne-yonelimli / Overriding ve overloading farkı" ]
+      }
+    }
+  }, {
+    "id" : "q24",
+    "round" : 2,
+    "topic" : "fotosentez",
+    "category" : "TECHNICAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : false,
+    "docHit" : false,
+    "sectionHit" : false,
+    "sectionFirst" : false,
+    "exchange" : {
+      "status" : 400,
+      "durationMs" : 26,
+      "attempts" : [ ],
+      "sections" : [ ],
+      "answer" : null
+    }
+  }, {
+    "id" : "q25",
+    "round" : 2,
+    "topic" : "futbolda ofsayt kuralı",
+    "category" : "BEHAVIORAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : false,
+    "docHit" : false,
+    "sectionHit" : false,
+    "sectionFirst" : false,
+    "exchange" : {
+      "status" : 400,
+      "durationMs" : 26,
+      "attempts" : [ ],
+      "sections" : [ ],
+      "answer" : null
+    }
+  }, {
+    "id" : "q01",
+    "round" : 3,
+    "topic" : "konteyner silinince veriler ne oluyor",
+    "category" : "TECHNICAL",
+    "level" : "INTERMEDIATE",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 5290,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 5258,
+        "promptTokens" : 1797,
+        "completionTokens" : 255,
+        "rejected" : null
+      } ],
+      "sections" : [ "docker-dagitim / Volume ile kalıcı veri", "docker-dagitim / Container ve sanal makine farkı", "test / Testcontainers ile gerçek veritabanı" ],
+      "answer" : {
+        "question" : "Docker container'ları silindiğinde verilerin durumu nasıl olur ve bu konuda dikkat edilmesi gereken en önemli iki tuzak nelerdir?",
+        "expectedPoints" : [ "Container silindiğinde yazılabilir katman da silinir ancak adlandırılmış volume'ler kalır.", "Docker compose down komutu container'ları kaldırırken tanımlı volume'leri bozmaz.", "docker compose down -v komutu ise hem container'ları hem de volume'leri siler ve veritabanını kaybetmeye neden olur.", "Volume yedek değildir; disk bozulması veya yanlış silme işlemi veri kaybına yol açabilir.", "İlk kurulumda parola ayarlaması (örneğin MYSQL_ROOT_PASSWORD) yalnızca volume klasörü boşken geçerlidir.", "Volume dolduktan sonra bu parolayı değiştirmek veritabanının güvenliğini etkilemez." ],
+        "followUp" : "Veritabanı gibi kritik kalıcı veriler için volume kullanırken yedekleme stratejiniz nasıl olmalı?",
+        "sources" : [ "docker-dagitim / Volume ile kalıcı veri" ]
+      }
+    }
+  }, {
+    "id" : "q02",
+    "round" : 3,
+    "topic" : "transactional rollback yapmiyor",
+    "category" : "TECHNICAL",
+    "level" : "INTERMEDIATE",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 6674,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 6649,
+        "promptTokens" : 2124,
+        "completionTokens" : 334,
+        "rejected" : null
+      } ],
+      "sections" : [ "jpa-transaction / @Transactional nasıl çalışır ve ne zaman geri alır", "test / @Transactional testlerin gizlediği hatalar", "jpa-transaction / Transaction yayılımı (propagation)", "jpa-transaction / Transaction ve ACID özellikleri" ],
+      "answer" : {
+        "question" : "Bir Spring uygulamasında `@Transactional` annotasyonu beklediğiniz gibi çalışmadığında, özellikle transaction'ın geri alınmaması veya beklenmedik davranışlar göründüğünde, bu sorunun temel nedenlerini ve yaygın tuzakları nasıl analiz edersiniz?",
+        "expectedPoints" : [ "Proxy mekanizması nedeniyle aynı sınıftan çağrılan metotlarda annotasyonun çalışmadığını belirtmek.", "Metodun `private` olduğunda veya exception yakalanıp yutulduğunda transaction'ın geri alınmamasını açıklamak.", "Dışarıdan gelen istekle içe dönük çağrıların farklı transaction bağlamlarında gerçekleştiğini vurgulamak.", "Hata yakalama mantığına göre `RuntimeException` ile `Checked Exception` arasındaki farkı ve `rollbackFor` parametresinin rolünü belirtmek.", "Test ortamlarında `flush()` çağrısının eksikliği veya bağlamın açık kalması gibi gizli hataları tespit etme yeteneğini göstermek." ],
+        "followUp" : "Eğer kritik bir işlemin başarısız olmasından sonra da kayıt kaybolmaması ve veritabanı tutarlılığı korunması gerekiyorsa, `REQUIRED` varsayılan davranışının ötesinde hangi yayılım (propagation) seviyesini veya stratejileri kullanırsınız?",
+        "sources" : [ "jpa-transaction / @Transactional nasıl çalışır ve ne zaman geri alır", "test / @Transactional testlerin gizlediği hatalar", "jpa-transaction / Transaction yayılımı (propagation)" ]
+      }
+    }
+  }, {
+    "id" : "q03",
+    "round" : 3,
+    "topic" : "optimistic locking",
+    "category" : "TECHNICAL",
+    "level" : "ADVANCED",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 6860,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 6830,
+        "promptTokens" : 937,
+        "completionTokens" : 347,
+        "rejected" : null
+      } ],
+      "sections" : [ "jpa-transaction / İyimser ve kötümser kilitleme" ],
+      "answer" : {
+        "question" : "İyimser kilitleme (optimistic locking) ve kötümser kilitleme (pessimistic locking) arasındaki temel fark nedir ve hangi senaryolarda hangisinin tercih edilmesi gerektiğini nasıl belirleriz?",
+        "expectedPoints" : [ "İyimser kilitleme çakışmanın nadir olduğunu varsayar, satırı kilitlemez ve `@Version` alanı ile veritabanında sürüm kontrolü yapar.", "Kötümser kilitleme ise okuma sırasında satırı kilitler ve aynı kaydı değiştirmeye çalışan diğer işlemleri bekletir.", "Seçim, çakışma olasılığına bağlıdır; seyrek çakışan işlerde iyimser kilitleme daha uygundur çünkü bekleme yoktur.", "Yoğun çakışmada ise iyimser kilitleme sürekli hata üretirken, kötümser kilitleme daha öngörülebilir olsa da risklidir.", "Kötümser kilidin başlıca riskleri bekleme, kilit zaman aşımı ve deadlock'tır bu yüzden işlem transaction kısa tutulmalıdır.", "İyimser kilitlemede `@Version` değeri formla birlikte taşınır ancak kaydederken veritabanındaki sürümle karşılaştırılması gerekir." ],
+        "followUp" : "Kötümser kilitleme kullanırken deadlock'ı nasıl önleriz ve transaction yönetimi açısından dikkat etmemiz gereken en kritik nokta nedir?",
+        "sources" : [ "jpa-transaction / İyimser ve kötümser kilitleme" ]
+      }
+    }
+  }, {
+    "id" : "q04",
+    "round" : 3,
+    "topic" : "jwt logout",
+    "category" : "TECHNICAL",
+    "level" : "INTERMEDIATE",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 6657,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 6632,
+        "promptTokens" : 1337,
+        "completionTokens" : 340,
+        "rejected" : null
+      } ],
+      "sections" : [ "guvenlik-jwt / JWT'nin sınırları ve iptal sorunu", "guvenlik-jwt / JWT'nin yapısı" ],
+      "answer" : {
+        "question" : "JWT tabanlı kimlik doğrulama sistemlerinde kullanıcı çıkışını (logout) gerçekleştirmek için sunucu tarafında ve istemci tarafında alınması gereken önlemler nelerdir?",
+        "expectedPoints" : [ "Kullanıcı çıkışında token'ın sadece sunucuda silinmesi yeterli değildir; kopyalanmış bir token kullanıcının erişimini devam ettirebilir.", "Yaygın çözüm olarak kısa ömürlü erişim token'ı ve sunucuda saklanıp iptal edilebilen yenileme token'ı (refresh token) kullanılabilir.", "İptal edilen token'ın kimliği (jti) veya sürüm numarası gibi alanları, sunucu tarafında bir depoya kaydedilerek geçersiz kılınabilir.", "Kritik işlemlerde yetki bilgileri token'dan değil, güncel yetki veritabanından okunarak doğrulanabilir.", "JWT'nin sınırlarını aşmak için klasik sunucu oturumu (session) kullanımı da değerlendirilebilir.", "Token'ın başlığındaki algoritma alanının 'none' gibi tehlikeli değerlere sahip olmasını engellemek gerekir." ],
+        "followUp" : "Kullanıcı çıkışını gerçekleştirdikten sonra, bir token kopyalanmış olsa bile erişimi engellemek için sunucu tarafında hangi mekanizmalar en etkili olacaktır?",
+        "sources" : [ "guvenlik-jwt / JWT'nin sınırları ve iptal sorunu" ]
+      }
+    }
+  }, {
+    "id" : "q05",
+    "round" : 3,
+    "topic" : "sifreyi veritabaninda nasil tutariz",
+    "category" : "TECHNICAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 5270,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 5246,
+        "promptTokens" : 1358,
+        "completionTokens" : 262,
+        "rejected" : null
+      } ],
+      "sections" : [ "guvenlik-jwt / Parola nasıl saklanır", "http-rest / HTTP önbelleği ve ETag" ],
+      "answer" : {
+        "question" : "Veritabanında kullanıcı şifrelerini güvenli bir şekilde nasıl saklayabiliriz?",
+        "expectedPoints" : [ "Tek yönlü ve yavaş bir hash fonksiyonu (örneğin Argon2id, bcrypt veya PBKDF2) kullanılır.", "Hızlı olan SHA-256 gibi algoritmalar güvenlik açısından uygun değildir.", "Her şifre için rastgele üretilen tuz (salt) eklenerek rainbow table saldırıları önlenir.", "Şifreleme yerine şifreleme (encryption) tercih edilmemelidir çünkü geri döndürülebilir.", "Bcrypt kullanıldığında iş çarpanı (work factor) en az 10 olmalıdır.", "Karşılaştırma işlemi için `equals` yerine tuz içeren özel bir yöntem (örneğin bcrypt'ın `matches`) kullanılmalıdır." ],
+        "followUp" : "Kullanıcılar uzun şifreler girebiliyor mu ve bu durum bcrypt'un 72 byte girdi sınırıyla ilgili sorunlara yol açabilir mi?",
+        "sources" : [ "guvenlik-jwt / Parola nasıl saklanır" ]
+      }
+    }
+  }, {
+    "id" : "q06",
+    "round" : 3,
+    "topic" : "interface mi abstract class mi",
+    "category" : "TECHNICAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 5872,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 5850,
+        "promptTokens" : 835,
+        "completionTokens" : 300,
+        "rejected" : null
+      } ],
+      "sections" : [ "nesne-yonelimli / Arayüz ile soyut sınıf farkı" ],
+      "answer" : {
+        "question" : "Nesne Yönelimli Programlama'da Arayüz (interface) ile Soyut Sınıf arasındaki temel farklar nelerdir ve hangisini ne zaman tercih etmelisiniz?",
+        "expectedPoints" : [ "Bir sınıf birden çok arayüz uygulayabilir ancak yalnız bir soyut sınıftan türeyebilir.", "Soyut sınıflarda nesne alanları ve kurucular tanımlanabilirken arayüzlerde bu mümkün değildir.", "Arayüzdeki alanlar varsayılan olarak sabittir (public static final) ve arayüzün kendine ait kurucusu yoktur.", "Farklı sınıflara ortak bir yetenek tanımlanıyorsa veya nesne paylaşımı bekleniyorsa soyut sınıf daha uygundur.", "Aynı türden sınıfların ortak durumunu tutması veya kod paylaşılmış olması durumunda soyut sınıf tercih edilmelidir.", "Kararsız kaldığınızda veya çok sayıda farklı sınıfa yetenek tanımlanacaksa arayüzle başlamak daha esnektir." ],
+        "followUp" : "Java 8'den sonra arayüzlerde default ve static metotlar eklendi, bu durum arayüzün kullanım alanlarını nasıl değiştirdi?",
+        "sources" : [ "nesne-yonelimli / Arayüz ile soyut sınıf farkı" ]
+      }
+    }
+  }, {
+    "id" : "q07",
+    "round" : 3,
+    "topic" : "liskov",
+    "category" : "TECHNICAL",
+    "level" : "ADVANCED",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 5217,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 5192,
+        "promptTokens" : 880,
+        "completionTokens" : 264,
+        "rejected" : null
+      } ],
+      "sections" : [ "nesne-yonelimli / Liskov yerine geçme ilkesi" ],
+      "answer" : {
+        "question" : "Liskov yerine geçme ilkesinin (LSP) temel mantığını nasıl açıklar ve bir örnek üzerinden bu ilkenin ihlali durumunda kodun neden beklenmedik şekilde başarısız olabileceğini anlatır?",
+        "expectedPoints" : [ "Alt tip, üst tipin davranışını bozarak 'daha fazla' veya 'daha az' özellik talep edemez.", "Kare sınıfı Dikdörtgen'in bir alt tipi olsa da kenar uzunluğunu değiştirerek alan formülünü bozar.", "İhmal edilmiş LSP, çağrıyan kodun `instanceof` kontrolü yapmasını veya nesneleri değişmez (immutable) hale getirmesini gerektirir.", "Java'daki `List.of(...)` örneğinde alt tipin `add` metodunu desteklememesi sözleşme ihlalidir.", "Derleyici kabul etse bile, nesnenin davranışının beklenen şekilde çalışması şarttır." ],
+        "followUp" : "Bu ilkeyi pratik kod yazarken nasıl garanti altına alabilirsin?",
+        "sources" : [ "nesne-yonelimli / Liskov yerine geçme ilkesi" ]
+      }
+    }
+  }, {
+    "id" : "q08",
+    "round" : 3,
+    "topic" : "string immutable",
+    "category" : "TECHNICAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 4434,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 4413,
+        "promptTokens" : 792,
+        "completionTokens" : 224,
+        "rejected" : null
+      } ],
+      "sections" : [ "java-temelleri / String neden değişmezdir" ],
+      "answer" : {
+        "question" : "Java'da String nesnesi neden değişmezdir (immutable) ve bu özellik programlama pratiğinde hangi avantajları sağlar?",
+        "expectedPoints" : [ "String nesneleri oluşturulduktan sonra içeriği değiştirilemez.", "Bu özellik sayesinde aynı metin sabitleri string havuzunda tek nesne olarak paylaşılabilir.", "Birden fazla thread arasında String okunabilirken kilit oluşturmaya gerek yoktur.", "String, hash değeri değişmediği için HashMap anahtarı olarak güvenlidir.", "Döngü içinde metin birleştirirken her adımda yeni nesne üretildiği için performans düşebilir.", "Performans sorununu çözmek için StringBuilder veya String.join kullanılmalıdır." ],
+        "followUp" : "Java'da referans eşitliği (==) ve içerik eşitliği (equals) arasındaki farkı örneklerle açıklayabilir misiniz?",
+        "sources" : [ "java-temelleri / String neden değişmezdir" ]
+      }
+    }
+  }, {
+    "id" : "q09",
+    "round" : 3,
+    "topic" : "garbage collector",
+    "category" : "TECHNICAL",
+    "level" : "ADVANCED",
+    "focus" : "java'da yine de memory leak olur mu",
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 5466,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 5442,
+        "promptTokens" : 2162,
+        "completionTokens" : 274,
+        "rejected" : null
+      } ],
+      "sections" : [ "java-temelleri / Çöp toplayıcı ne zaman devreye girer", "docker-dagitim / Container içinde Java: bellek ve düzgün kapanma", "koleksiyonlar / Dolaşırken koleksiyonu değiştirmek", "docker-dagitim / Volume ile kalıcı veri" ],
+      "answer" : {
+        "question" : "Java'da çöp toplayıcının varlığına rağmen bellek sızıntısı (memory leak) oluşabilir mi ve neden?",
+        "expectedPoints" : [ "Çöp toplayıcı, kökten ulaşılamayan nesneleri otomatik olarak toplar ancak bellek sızıntısını imkansız kılmaz.", "Sürekli büyüyen statik bir Map veya temizlenmeyen ThreadLocal gibi nesneler çöp toplayıcının hedefi olmaktan çıkar.", "Dosya ve veritabanı bağlantıları gibi kaynaklar otomatik olarak çöp toplanmaz ve açık bırakılırsa bellek sızdırır.", "Döngüsel referanslar HotSpot'un referans saymaz özelliği sayesinde genellikle güvenli bir şekilde toplanır.", "Nesnelerin ulaşılabilirliği, çalışan thread'lerin yerel değişkenleri veya statik alanlardan başlayarak kontrol edilir." ],
+        "followUp" : "Bir container içinde çalışan bir Java uygulamasında bellek sızıntısı tespit edildiğinde, JVM'in ötesinde hangi faktörler de dahil edilerek sorunun çözülmesi gerekir?",
+        "sources" : [ "java-temelleri / Çöp toplayıcı ne zaman devreye girer", "docker-dagitim / Container içinde Java: bellek ve düzgün kapanma" ]
+      }
+    }
+  }, {
+    "id" : "q10",
+    "round" : 3,
+    "topic" : "arraylist linkedlist hangisi",
+    "category" : "TECHNICAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 4254,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 4230,
+        "promptTokens" : 859,
+        "completionTokens" : 212,
+        "rejected" : null
+      } ],
+      "sections" : [ "koleksiyonlar / ArrayList ve LinkedList karşılaştırması" ],
+      "answer" : {
+        "question" : "ArrayList ve LinkedList arasındaki temel farklar nelerdir ve hangi durumlarda hangisi tercih edilmelidir?",
+        "expectedPoints" : [ "ArrayList, elemanları ardışık bellek adreslerinde tutar.", "LinkedList ise her elemanı ayrı bir düğüm nesnesi olarak tutar.", "ArrayList'in indeksle erişimi O(1) iken LinkedList'in bu işlemi O(n) sürer.", "Baştan ve sondan ekleme/çıkarma işlemleri için LinkedList daha uygundur.", "Uygulamada eleman sayısı biliniyorsa ve rastgele erişim yapılacaksa ArrayList tercih edilmelidir." ],
+        "followUp" : "Eğer bir uygulamada hem başa hem de sona öğe eklemeleri sıkça yapılacaksa, LinkedList yerine ArrayDeque kullanmak neden daha avantajlı olabilir?",
+        "sources" : [ "koleksiyonlar / ArrayList ve LinkedList karşılaştırması" ]
+      }
+    }
+  }, {
+    "id" : "q11",
+    "round" : 3,
+    "topic" : "ConcurentModificationExeption",
+    "category" : "TECHNICAL",
+    "level" : "INTERMEDIATE",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 6307,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 6282,
+        "promptTokens" : 831,
+        "completionTokens" : 322,
+        "rejected" : null
+      } ],
+      "sections" : [ "koleksiyonlar / Dolaşırken koleksiyonu değiştirmek" ],
+      "answer" : {
+        "question" : "Java'da bir koleksiyonu dolaşırken (örneğin for-each döngüsüyle) koleksiyonun yapısını değiştirmek neden ConcurrentModificationException hatasına yol açar ve bu hatayı nasıl önleyebilirsiniz?",
+        "expectedPoints" : [ "Hata tek thread'te de oluşur çünkü Iterator, koleksiyonun yapısal değişikliklerini sayan bir sayaçla çalışır.", "Dolaşma sırasında add veya remove çağrıldığında Iterator beklediği sayıyı görmez ve fail-fast davranışıyla hata fırlatır.", "Bu hatayı önlemek için koleksiyona stream API kullanarak removeIf gibi yapılandırılmış işlemler yapılabilir.", "Alternatif olarak açık bir Iterator oluşturup döngü içinde iterator.remove() metodunu çağırarak güvenli silme yapılabilir.", "Koleksiyonu değiştirirken yeni bir liste üretip eski listeyi atlamak (stream ile filtreleme) de geçerli bir yaklaşımdır.", "Birden çok thread söz konusuysa ConcurrentHashMap veya CopyOnWriteArrayList gibi özel yapılar kullanılmalıdır." ],
+        "followUp" : "Eğer koleksiyon üzerinde yüksek okuma yükü ve düşük yazma yükü varsa, fail-fast davranışının getirdiği maliyetleri göz önüne alarak hangi yapıyı seçmeniz daha uygun olur?",
+        "sources" : [ "koleksiyonlar / Dolaşırken koleksiyonu değiştirmek" ]
+      }
+    }
+  }, {
+    "id" : "q12",
+    "round" : 3,
+    "topic" : "autowired kullanmak kotu mu",
+    "category" : "TECHNICAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : false,
+    "sectionHit" : false,
+    "sectionFirst" : false,
+    "exchange" : {
+      "status" : 400,
+      "durationMs" : 24,
+      "attempts" : [ ],
+      "sections" : [ ],
+      "answer" : null
+    }
+  }, {
+    "id" : "q13",
+    "round" : 3,
+    "topic" : "bean scope",
+    "category" : "TECHNICAL",
+    "level" : "INTERMEDIATE",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : false,
+    "sectionHit" : false,
+    "sectionFirst" : false,
+    "exchange" : {
+      "status" : 400,
+      "durationMs" : 20,
+      "attempts" : [ ],
+      "sections" : [ ],
+      "answer" : null
+    }
+  }, {
+    "id" : "q14",
+    "round" : 3,
+    "topic" : "mockito mock stub farkı",
+    "category" : "TECHNICAL",
+    "level" : "INTERMEDIATE",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 4030,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 4009,
+        "promptTokens" : 903,
+        "completionTokens" : 201,
+        "rejected" : null
+      } ],
+      "sections" : [ "test / Test dublörleri: stub, mock, fake ve spy" ],
+      "answer" : {
+        "question" : "Yazılım testlerinde kullanılan stub ve mock arasındaki temel fark nedir?",
+        "expectedPoints" : [ "Stub, belirli bir çağrıda önceden belirlenmiş bir sonuç döndürmek için kullanılır.", "Mock ise yapılan çağrıların sayısını, sırasını veya içeriğini doğrulamak (verify) amacıyla tasarlanmıştır.", "Stub'un amacı testin sonucu olmasını sağlamakken, mock'un amacı kodun bağımlılıklarını kontrol etmektir.", "Her iki yaklaşım da gerçek nesnelerin yerine konarak bağımlılıkları simüle eder.", "Mock kullanımı kodun iç yapısına aşırı bağımlılık yaratabilir." ],
+        "followUp" : "Stub ve mock kullanımını seçerken hangi durumlarda hangisinin tercih edilmesi daha uygun olur?",
+        "sources" : [ "test / Test dublörleri: stub, mock, fake ve spy" ]
+      }
+    }
+  }, {
+    "id" : "q15",
+    "round" : 3,
+    "topic" : "index var ama sorgu yavaş",
+    "category" : "TECHNICAL",
+    "level" : "ADVANCED",
+    "focus" : "explain çıktısını okuma",
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 7246,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 7225,
+        "promptTokens" : 2118,
+        "completionTokens" : 365,
+        "rejected" : null
+      } ],
+      "sections" : [ "sql-iliskiler / İndeks nasıl çalışır, ne zaman kullanılmaz", "sql-iliskiler / Bileşik indekste sütun sırası", "hata-yonetimi / Nedeni koruyarak sarmalama", "http-rest / Sayfalama: offset ve imleç" ],
+      "answer" : {
+        "question" : "Bir veritabanı sorgunuzda indeks kullanılmadığını fark ettiğinizde, nasıl karar alırsınız ki neden kullanılmadığı ve hangi sorunu çözmek için uygun bir çözüm sunarsınız?",
+        "expectedPoints" : [ "Öncelikle `EXPLAIN` komutu ile sorgunun tam tarama (full table scan) yapıp yapmadığını kontrol edersiniz.", "İndeks kullanılmadığına dair olası nedenleri incelersiniz: sütuna işlev uygulanması, joker karakterle başlayan arama veya tip uyuşmazlığı gibi durumları düşünürsünüz.", "Tablonun küçük olması ve koşulun satırların büyük kısmını seçmesi durumunda optimizatorun tam taramayı tercih etmiş olabileceğini değerlendirirsiniz.", "Bileşik indekslerde 'en soldaki önek' (leftmost prefix) kuralına uymadığı veya kapsayan indeks (covering index) olmadığı için kullanılmadığını kontrol edersiniz.", "İnformasyonun doğru olup olmadığını doğrulamak için tahmin yerine ölçüm yaptığınızı belirtir ve gerekirse sorguyu optimize ederek tekrar `EXPLAIN` ile test edersiniz.", "Sonuç olarak, sorunun kök nedenini tespit ederek ya indeks yapısını değiştirirsiniz ya da tam tarama daha ekonomik olduğunu kabul edersiniz." ],
+        "followUp" : "Elinizdeki veritabanı sorgusunu `EXPLAIN` ile analiz ettiğinizde hangi spesifik durumları veya kısıtlamaları gözlemlediniz?",
+        "sources" : [ "sql-iliskiler / İndeks nasıl çalışır, ne zaman kullanılmaz", "sql-iliskiler / Bileşik indekste sütun sırası" ]
+      }
+    }
+  }, {
+    "id" : "q16",
+    "round" : 3,
+    "topic" : "global exception handler",
+    "category" : "TECHNICAL",
+    "level" : "INTERMEDIATE",
+    "focus" : "her hatada 500 dönmesin",
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 8450,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 8429,
+        "promptTokens" : 2319,
+        "completionTokens" : 427,
+        "rejected" : null
+      } ],
+      "sections" : [ "hata-yonetimi / @RestControllerAdvice ile merkezi hata yönetimi", "http-rest / Durum kodları nasıl seçilir", "hata-yonetimi / REST API'de hata yanıtı tasarımı", "hata-yonetimi / Girdi doğrulama hataları nasıl ele alınır" ],
+      "answer" : {
+        "question" : "Bir REST API'de beklenmedik bir hata oluştuğunda, mükemmel bir hata yönetimi sistemi nasıl tasarlanmalı ve hangi HTTP durum kodları kullanılmalıdır?",
+        "expectedPoints" : [ "İstemci hatalı girdisine sunucu hatası (5xx) dönerken, gerçek arızayı gizleyerek ekibi boşuna uyarmamalıdır.", "Sunucu tarafındaki beklenmeyen hata veya arıza durumunda 500 Internal Server Error kodu kullanılmalıdır.", "İstemcinin hatalı girdisine veya kaynağın bulunmamasına 4xx (örneğin 400 Bad Request, 404 Not Found) durum kodları dönerken sunucu hatası (5xx) dönmemelidir.", "Hata yanıtında RFC 9457 standardı uyarınca `application/problem+json` içeriği türü ve `ProblemDetail` yapısı kullanılmalıdır.", "İstemciye yardımcı olmak için hata tipini (`type`) ve detayını (`detail`) içeren standart bir JSON gövdesi döndürülmelidir.", "Başarısız işlemlerde 200 dönerken gövdeye `'success': false` yazmak yerine, doğru durum kodu (örneğin 409 Conflict) ve detaylı yanıt dönmelidir." ],
+        "followUp" : "Spring Boot'ta `@RestControllerAdvice` kullanırken genel bir `Exception` yakalayıcısı ile özel istisnalar (örneğin `AccessDeniedException`) nasıl yönetilmeli ve güvenlik hatası (401/403) sunucu hatası (500) yerine doğru şekilde yanıtlanmalı mı?",
+        "sources" : [ "hata-yonetimi / @RestControllerAdvice ile merkezi hata yönetimi", "http-rest / Durum kodları nasıl seçilir", "hata-yonetimi / REST API'de hata yanıtı tasarımı", "hata-yonetimi / Girdi doğrulama hataları nasıl ele alınır" ]
+      }
+    }
+  }, {
+    "id" : "q17",
+    "round" : 3,
+    "topic" : "sonsuz kaydırma",
+    "category" : "TECHNICAL",
+    "level" : "ADVANCED",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : false,
+    "sectionHit" : false,
+    "sectionFirst" : false,
+    "exchange" : {
+      "status" : 400,
+      "durationMs" : 19,
+      "attempts" : [ ],
+      "sections" : [ ],
+      "answer" : null
+    }
+  }, {
+    "id" : "q18",
+    "round" : 3,
+    "topic" : "kendinden bahset",
+    "category" : "BEHAVIORAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 4042,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 4019,
+        "promptTokens" : 1349,
+        "completionTokens" : 199,
+        "rejected" : null
+      } ],
+      "sections" : [ "davranissal-star / Kendini tanıt sorusu", "davranissal-star / Takımda anlaşmazlık yaşadığın bir durum" ],
+      "answer" : {
+        "question" : "Şu anki rolünde veya son zamanlarda yaptığın en önemli projede kendine ne gibi sorumluluklar verdin ve bunları nasıl yerine getirdin?",
+        "expectedPoints" : [ "Açık bir özet sunarak mevcut durumun veya son yapılan işin kısa bir tanıtımını yap.", "İşle ilgili neden bu konuya odaklandığını ve ne tür bir öğrenme hedefi olduğunu belirt.", "Kendini tanıtmak için somut, küçük bir örnek olayı anlatarak iddialarını destekle.", "Yaptığın işin sonuçlarını veya öğrendiğin yeni bir beceriyi vurgula." ],
+        "followUp" : "Anlattığın o projede en zorlandığın nokta neydi ve bunu nasıl aşmadın?",
+        "sources" : [ "davranissal-star / Kendini tanıt sorusu", "davranissal-star / Takımda anlaşmazlık yaşadığın bir durum" ]
+      }
+    }
+  }, {
+    "id" : "q19",
+    "round" : 3,
+    "topic" : "yeni bir framework ogrenme",
+    "category" : "BEHAVIORAL",
+    "level" : "INTERMEDIATE",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 4542,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 4519,
+        "promptTokens" : 940,
+        "completionTokens" : 227,
+        "rejected" : null
+      } ],
+      "sections" : [ "davranissal-star / Yeni bir teknolojiyi nasıl öğrendin" ],
+      "answer" : {
+        "question" : "Bir projeye başlarken veya yeni bir teknolojiyi öğrenirken izlediğin yol haritasını ve sürecini anlatır mısın?",
+        "expectedPoints" : [ "Resmi dokümantasyonu inceleyerek temel konseptleri kavramaya çalıştım.", "Kendi küçük ölçekli denemelerimle en riskli senaryoları önceden test ettim.", "Takıldığım noktalarda uzmanlardan yardım alarak ve notlar alarak bilgiyi pekiştirdim.", "Öğrendiğim bilgileri ekibe paylaşıp pratik kullanımını sağladım.", "İzlediğim video eğitimleri sadece teorik bilgi olarak değil, uygulamada test edilebilir örneklerle destekleyerek değerlendirdim." ],
+        "followUp" : "Bu süreci uygularken en çok zorlandığın nokta neydi ve onu nasıl aşmayı başardın?",
+        "sources" : [ "davranissal-star / Yeni bir teknolojiyi nasıl öğrendin" ]
+      }
+    }
+  }, {
+    "id" : "q20",
+    "round" : 3,
+    "topic" : "code reviewda eleştiri almak",
+    "category" : "BEHAVIORAL",
+    "level" : "INTERMEDIATE",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 5314,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 5293,
+        "promptTokens" : 928,
+        "completionTokens" : 268,
+        "rejected" : null
+      } ],
+      "sections" : [ "davranissal-star / Geri bildirim alma ve verme" ],
+      "answer" : {
+        "question" : "Bana kod incelemesinde (code review) yapmış bir arkadaşım, yaptığım işin çok karmaşık olduğunu ve daha basitleştirilebileceğini söylemiş. O an hissettiğin tepkiler nelerdi ve nasıl bir yaklaşım izledin?",
+        "expectedPoints" : [ "Eleştiriye savunma veya kıskançlık gibi olumsuz duygularla değil, makul bir şekilde tepki verdim.", "İşin neden bu kadar karmaşık olduğunu ve basitleştirilebileceğini açıklayan örnekler istedim.", "Geri bildirimi kişisel bir eleştiri olarak değil, işe yönelik bir öneri olarak kabul ettim.", "Karmaşıklığı azaltmak için kodu parçalara böldüm ve değişikliklerin gerekçelerini detaylıca açıkladım.", "İnceleme süreci hızlandırdı ve potansiyel yetki hatalarını önledi." ],
+        "followUp" : "Bu süreçte eleştiriye katılmadığın veya farklı bir karar aldığın bir durum var mı?",
+        "sources" : [ "davranissal-star / Geri bildirim alma ve verme" ]
+      }
+    }
+  }, {
+    "id" : "q21",
+    "round" : 3,
+    "topic" : "react useEffect",
+    "category" : "TECHNICAL",
+    "level" : "INTERMEDIATE",
+    "focus" : null,
+    "covered" : false,
+    "docHit" : false,
+    "sectionHit" : false,
+    "sectionFirst" : false,
+    "exchange" : {
+      "status" : 400,
+      "durationMs" : 18,
+      "attempts" : [ ],
+      "sections" : [ ],
+      "answer" : null
+    }
+  }, {
+    "id" : "q22",
+    "round" : 3,
+    "topic" : "kafka partition ve consumer group",
+    "category" : "TECHNICAL",
+    "level" : "ADVANCED",
+    "focus" : null,
+    "covered" : false,
+    "docHit" : false,
+    "sectionHit" : false,
+    "sectionFirst" : false,
+    "exchange" : {
+      "status" : 400,
+      "durationMs" : 21,
+      "attempts" : [ ],
+      "sections" : [ ],
+      "answer" : null
+    }
+  }, {
+    "id" : "q23",
+    "round" : 3,
+    "topic" : "makine ogrenmesinde overfitting",
+    "category" : "TECHNICAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : false,
+    "docHit" : false,
+    "sectionHit" : false,
+    "sectionFirst" : false,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 4093,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 4072,
+        "promptTokens" : 827,
+        "completionTokens" : 203,
+        "rejected" : null
+      } ],
+      "sections" : [ "nesne-yonelimli / Overriding ve overloading farkı" ],
+      "answer" : {
+        "question" : "Makine öğrenimi modellerinde overfitting nedir ve bunun neden ortaya çıktığını açıklayabilir misiniz?",
+        "expectedPoints" : [ "Modelin eğitim verisindeki gürültüyü (noise) da öğrenmeye çalışması.", "Eğitim seti üzerinde çok yüksek doğruluk göstermesi ancak test setinde performansın düşmesi.", "Modelin çok karmaşık hale gelerek veri üzerindeki rastgele değişkenlere de uyum sağlaması.", "Genelize edilebilirlik (generalizability) yeteneğinin zayıflaması.", "Eğitim verisi ile test verisi arasındaki farkın modelin gerçek dünya performansını yansıtmamasına neden olması." ],
+        "followUp" : "Overfitting'i azaltmak için hangi teknikleri uygulayabiliriz?",
+        "sources" : [ "nesne-yonelimli / Overriding ve overloading farkı" ]
+      }
+    }
+  }, {
+    "id" : "q24",
+    "round" : 3,
+    "topic" : "fotosentez",
+    "category" : "TECHNICAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : false,
+    "docHit" : false,
+    "sectionHit" : false,
+    "sectionFirst" : false,
+    "exchange" : {
+      "status" : 400,
+      "durationMs" : 23,
+      "attempts" : [ ],
+      "sections" : [ ],
+      "answer" : null
+    }
+  }, {
+    "id" : "q25",
+    "round" : 3,
+    "topic" : "futbolda ofsayt kuralı",
+    "category" : "BEHAVIORAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : false,
+    "docHit" : false,
+    "sectionHit" : false,
+    "sectionFirst" : false,
+    "exchange" : {
+      "status" : 400,
+      "durationMs" : 21,
+      "attempts" : [ ],
+      "sections" : [ ],
+      "answer" : null
+    }
+  } ],
+  "sectionTexts" : {
+    "davranissal-star / Geri bildirim alma ve verme" : "\"Aldığın olumsuz bir geri bildirimi anlat\" sorusu, eleştiriyi savunmaya geçmeden dinleyip davranışını değiştirebildiğini görmek için sorulur. Kod incelemesi (code review) yazılım işinin günlük parçası olduğundan bu beceri doğrudan işle ilgilidir.\n\nKurgusal bir örnek yanıt:\n\n- **Durum:** Takım arkadaşım, birleştirme isteklerimin (pull request) çok büyük olduğunu ve inceleyemediğini söyledi.\n- **Görev:** Hem kendi işimi ilerletmem hem de incelemeyi mümkün kılmam gerekiyordu.\n- **Eylem:** İlk tepkim işin bölünemeyeceğini düşünmek oldu, ama ondan örnek istedim. Son isteğimde üç ayrı konu olduğunu birlikte gördük. Sonraki işlerimi en çok birkaç yüz satırlık parçalara ayırdım ve açıklamaya neyi neden değiştirdiğimi yazdım.\n- **Sonuç:** İncelemeler iki günden aynı güne indi, bir incelemede ciddi bir yetki hatası yakalandı.\n\nGeri bildirim verirken kişi değil davranış ve etkisi konuşulur. \"Dikkatsizsin\" yerine \"Bu metotta `null` durumu denetlenmiyor, boş listede hata veriyor\" denir. Öneri ile zorunlu düzeltme ayrılır, iyi yapılan şey de söylenir. Hassas konular herkesin içinde değil birebir görüşülür.\n\nHer eleştiriye katılmak zorunda değilsin. Gerekçeni açıkladığın ve sonunda ortak karara uyduğun bir örnek de uygundur. \"Olumsuz geri bildirim almadım\" yanıtı, geri bildirim istemediğin izlenimini verebilir. Bir hocanın ya da arkadaşının küçük bir eleştirisi de örnektir. Gerçekten yoksa bunu açıkça söyle ve geri bildirimi nasıl isteyeceğini anlat; örnek uydurma.",
+    "davranissal-star / Kendini tanıt sorusu" : "\"Bize kendinden bahset\" sorusu genellikle görüşmenin ilk sorusudur ve özgeçmişi baştan okumak için sorulmaz. Görüşmeci, işle ilgili kısa bir özet ve konuşmayı sürdürecek ipuçları bekler. Bir iki dakika yeterlidir.\n\nİşe yarayan bir sıra şöyledir: şimdi ne yapıyorsun, buraya nasıl geldin, neden bu iş. Kurgusal bir örnek yanıt:\n\n\"Bilgisayar mühendisliği üçüncü sınıf öğrencisiyim ve bir yıldır Java ile arka uç geliştirmeye yoğunlaşıyorum. Son dönem projemde dört kişilik bir takımda oda ve üyelik modülünü yazdım. Aynı anda gelen isteklerde kapasite kuralının bozulduğunu görünce veritabanı kilitlerini öğrendim; en çok bu tür sorunlardan hoşlandığımı orada fark ettim. İlanınızda Spring ve MySQL geçiyor, bu alanda deneyimli bir ekipten öğrenmek istiyorum.\"\n\nBu yanıtın gücü, bir iddiayı bir olayla desteklemesidir. \"Takım çalışmasına yatkın ve hızlı öğrenen biriyim\" cümlesi tek başına kanıt taşımaz.\n\nÖrnekteki olayı kullanma, yerine kendi yaptığın bir işi koy. Büyük bir projen yoksa küçük bir ödevi ya da şu anda öğrendiğin konuyu söylemek yeterlidir.\n\nKaçınılacaklar: doğum yerinden başlayan kronolojik anlatım, özel hayatın ayrıntıları, bilinen her teknolojiyi saymak ve bilmediğin bir konuyu biliyormuş gibi göstermek. Söylenen her teknoloji hakkında soru gelebilir. Metni kelimesi kelimesine ezberlemek yerine üç ana noktayı akılda tutmak daha doğal bir konuşma sağlar.",
+    "davranissal-star / Takımda anlaşmazlık yaşadığın bir durum" : "\"Bir takım arkadaşınla anlaşamadığın bir zamanı anlat\" sorusu, haklı çıkıp çıkmadığını değil, fikir ayrılığını nasıl yönettiğini ölçer. Görüşmeci dinlemeyi, kanıta dayanmayı ve karara uymayı arar.\n\nSTAR ile kurgusal bir örnek yanıt:\n\n- **Durum:** Dönem projesinde ben video kuyruğunu veritabanında tutmak istedim, bir arkadaşım bellekte tutmayı savundu.\n- **Görev:** İki gün içinde karar verip ekibin geri kalanını bekletmemek gerekiyordu.\n- **Eylem:** Önce onun gerekçesini sordum; hız ve kod sadeliğiydi. Uygulama yeniden başladığında kuyruğun kaybolacağını küçük bir denemeyle gösterdim. Ölçüm yaptık, bizim yükümüzde veritabanı gecikmesi fark edilmiyordu. Onun sadelik kaygısı için de tabloyu tek sınıfın arkasına koymayı önerdim.\n- **Sonuç:** Veritabanında karar kıldık ve kararı gerekçesiyle not ettik. Sonraki tartışmalarda da önce kısa deneme yapmaya başladık.\n\nİyi bir yanıtta karşı tarafın görüşü adil biçimde anlatılır. \"O bu işi bilmiyordu\" demek, anlatan kişi hakkında olumsuz izlenim bırakır. Kararın senin istediğin gibi çıkmadığı bir örnek de güçlüdür: itirazını söyledin, karar verildi, sen de destekledin.\n\n\"Hiç anlaşmazlık yaşamadım\" yanıtı çoğu zaman inandırıcı bulunmaz, ama çözüm olay uydurmak değildir. Kütüphane seçimi ya da iş bölümü gibi küçük bir gerçek fikir ayrılığı yeterlidir; kişisel bir kavga seçilmez. Gerçekten yoksa bunu açıkça söyle ve böyle bir durumda ne yapacağını, varsayım olduğunu belirterek anlat.",
+    "davranissal-star / Yeni bir teknolojiyi nasıl öğrendin" : "\"Kısa sürede yeni bir şey öğrenmen gereken bir zamanı anlat\" sorusu, junior adaylarda en önemli konulardan biridir; ekip senden her şeyi bilmeni değil, öğrenebilmeni bekler. Yanıtta öğrenme yöntemi görünmelidir.\n\nKurgusal bir örnek yanıt:\n\n- **Durum:** Projede canlı sohbet gerekiyordu ve ekipte WebSocket bilen yoktu.\n- **Görev:** İki hafta içinde çalışan bir sürüm çıkarmayı üstlendim.\n- **Eylem:** İlk gün resmî belgedeki en küçük örneği çalıştırdım. Sonra ana projeden ayrı bir denemede bağlantı kopunca ne olduğunu sınadım, çünkü asıl zorluğun orada olduğunu düşündüm. Takıldığım yeni bağlantı konusunu üst sınıftan birine hazırladığım kısa örnekle sordum. Öğrendiklerimi bir sayfalık notla ekibe anlattım.\n- **Sonuç:** Sohbet on birinci günde çalıştı. Bir arkadaşım nottan yararlanıp bildirimleri ekledi.\n\nGüçlü yanıtlar ortak özellikler taşır: resmî kaynağa bakmak, küçük bir deneme yapmak, en riskli noktayı önce sınamak ve bilgiyi paylaşmak. \"Videoları izledim\" tek başına zayıftır, çünkü öğrenmenin nasıl sınandığını göstermez.\n\nYapay zekâ aracı kullandıysan söylemekte sakınca yoktur. Çıktıyı nasıl doğruladığını anlatmak önemlidir: belgeyle karşılaştırmak, test yazmak, anlamadığın satırı projeye koymamak. Ardından gelebilecek soru şudur: \"Bugün baştan başlasan neyi farklı yapardın?\"\n\nAnlattığın olayın bir iş projesinden gelmesi gerekmez; ders için öğrendiğin bir araç da olur. Süre baskısı yaşamadıysan bunu söyle ve gerçekte nasıl öğrendiğini anlat, teslim tarihi ya da sonuç uydurma.",
+    "docker-dagitim / Container içinde Java: bellek ve düzgün kapanma" : "JVM, container'ın bellek sınırını görür ve en büyük heap boyutunu buna göre seçer. Varsayılan değer sınırın dörtte biridir (`-XX:MaxRAMPercentage=25`); yaklaşık 512 MB'ın altındaki sınırlarda oran daha yüksektir. 1 GB sınırlı bir container'da heap yaklaşık 256 MB olur ve belleğin büyük bölümü boş kalabilir. Değer yükseltilebilir, ama 100 yapılmaz: metaspace, thread yığınları ve doğrudan bellek de yer ister. Toplam kullanım sınırı aşarsa Linux süreci `SIGKILL` ile öldürür ve container 137 (128 + 9) koduyla kapanır; bu durumda Java `OutOfMemoryError` yazamaz. Aynı kod `docker stop` süresi dolunca da görülür, yani 137 tek başına bellek sorununu kanıtlamaz.\n\nKapanmada `docker stop`, ana sürece `SIGTERM` gönderir, Linux container'larında varsayılan 10 saniye bekler, sonra `SIGKILL` ile sonlandırır. Spring Boot varsayılan ayarda `SIGTERM` alınca yeni istek almayı keser ve süren isteklerin bitmesini bekler (graceful shutdown).\n\nSpring Boot'un kapanma aşaması için varsayılan bekleme süresi 30 saniyedir, yani Docker'ın süresinden uzundur; uzun istekler varsa Compose'da `stop_grace_period` artırılır.\n\nSinyalin Java'ya ulaşması `ENTRYPOINT` biçimine bağlıdır. Exec biçimi `ENTRYPOINT [\"java\", \"-jar\", \"app.jar\"]`, shell biçimi `ENTRYPOINT java -jar app.jar` diye yazılır. Shell biçiminde ana süreç `sh` olur ve sinyal Java'ya iletilmeyebilir; container bekleme süresi dolunca zorla kapatılır, yarım kalan istekler kesilir. Bu nedenle exec biçimi kullanılır.\n\nKayıtlar container içinde dosyaya değil standart çıktıya yazılır; `docker logs` onları oradan okur. Varsayılan ayarda container silinince bu kayıtlar da gider; saklanması gerekiyorsa merkezi bir kayıt sistemine aktarılır.",
+    "docker-dagitim / Container ve sanal makine farkı" : "Sanal makine (virtual machine) kendi işletim sistemini çekirdeğiyle birlikte çalıştırır; altta bir hypervisor bulunur. Container ise ana makinenin Linux çekirdeğini paylaşan sıradan bir süreçtir. Linux, süreci namespace ile yalıtır (kendi süreç listesi, ağı ve dosya sistemi görünür) ve cgroup ile işlemci ve bellek kullanımını sınırlar.\n\nBunun sonuçları şunlardır:\n\n- Container süreci çoğunlukla bir saniyeden kısa sürede başlar, sanal makine ise önce işletim sistemini açar. Container'daki Java uygulamasının açılışı ayrıca birkaç saniye sürebilir.\n- İmajlar genellikle megabaytlarla, sanal makine diskleri gigabaytlarla ölçülür.\n- Aynı sunucuya daha çok container sığar.\n- Yalıtım sanal makinede daha güçlüdür. Çekirdekteki bir açık, aynı makinedeki bütün container'ları etkileyebilir.\n\n\"Container hafif bir sanal makinedir\" cevabı bu yüzden yanlıştır; içinde ayrı bir çekirdek yoktur. Windows ve macOS'ta Docker Desktop, Linux container'larını arka planda çalışan bir Linux sanal makinesinde çalıştırır.\n\nİkisi birbirinin rakibi olmak zorunda değildir. Bulutta container'lar çoğunlukla sanal makinelerin üstünde çalışır: sanal makine müşterileri ayırır, container uygulamaları paketler. Farklı bir işletim sistemi çekirdeği ya da güvenilmeyen kod için güçlü yalıtım gerekiyorsa sanal makine seçilir.\n\nContainer varsayılan olarak `root` kullanıcısıyla çalışabilir. `Dockerfile` içinde `USER` ile yetkisiz bir kullanıcıya geçmek, olası bir sızmanın etkisini azaltır.",
+    "docker-dagitim / Volume ile kalıcı veri" : "Container silinince yazılabilir katmanı da silinir. Veritabanı dosyaları gibi kalması gereken veri container'ın dışında, bir volume içinde tutulur.\n\n```yaml\nservices:\n  db:\n    image: mysql:8.4\n    volumes:\n      - db-verisi:/var/lib/mysql\n\nvolumes:\n  db-verisi:\n```\n\nÖrnekte parola ayarı yoktur; MySQL imajı `MYSQL_ROOT_PASSWORD` gibi bir ayar verilmeden ilk kurulumu yapmaz. Üç saklama seçeneği vardır. **Volume**, Docker'ın yönettiği depolama alanıdır ve kalıcı uygulama verisi için önerilir. **Bind mount**, bilgisayardaki belirli bir klasörü container'a bağlar; geliştirme sırasında kaynak kodu ya da ayar dosyasını paylaşmak için uygundur, ama o makinenin klasör düzenine bağımlıdır. **tmpfs** yalnız bellekte durur, geçici ve hassas veri içindir.\n\n`docker compose down` container'ları kaldırır, adlandırılmış volume'ler kalır. `docker compose down -v` ise dosyada tanımlı volume'leri de siler; veritabanını kaybetmenin en sık görülen yoludur.\n\nVolume yedek değildir. Disk bozulursa ya da yanlış bir `DELETE` çalışırsa veri gider. Çalışan veritabanının dosyalarını kopyalamak da tutarsız sonuç verebilir; yedek `mysqldump` gibi bir araçla alınır ve geri yüklemesi denenir.\n\nİkinci bir tuzak ilk kurulum ayarlarıdır. MySQL imajı `MYSQL_ROOT_PASSWORD` gibi değişkenleri yalnız veri klasörü boşken uygular. Volume dolduktan sonra bu değeri değiştirmek parolayı değiştirmez.",
+    "guvenlik-jwt / JWT'nin sınırları ve iptal sorunu" : "İmzalı bir JWT'nin en önemli sınırı, süresi dolmadan iptal edilmesinin zor olmasıdır. Sunucu yalnız imzaya ve bitiş zamanına bakıyorsa çıkış yapan, parolasını değiştiren ya da yetkisi alınan kullanıcının token'ı `exp` anına kadar geçerli kalır. \"Çıkış yapınca istemci token'ı siler\" cevabı eksiktir; kopyalanmış token çalışmayı sürdürür.\n\nYaygın çözümler:\n\n- **Kısa ömürlü erişim token'ı ve yenileme token'ı (refresh token):** Erişim token'ı örneğin 15 dakika yaşar. Yenileme token'ı daha uzun ömürlüdür, sunucuda kayıtlıdır ve iptal edilebilir.\n- **Engelleme listesi:** İptal edilen token'ın kimliği (`jti`) bitiş zamanına kadar saklanır.\n- **Sürüm numarası:** Kullanıcı kaydındaki sayı token'a yazılır; parola değişince sayı artar ve eski token'lar reddedilir.\n\nSon iki yöntem her istekte ortak bir depoya bakmayı gerektirir. Böylece JWT'nin \"sunucuda durum yok\" kazancının bir kısmı geri verilir; bu bilinçli bir seçimdir.\n\nToken'daki rol bilgisi de eskiyebilir. Kritik işlemlerde güncel yetki veritabanından okunur.\n\nKlasik sunucu oturumu (session) hâlâ geçerli bir seçenektir. Tek sunuculu ve yalnız tarayıcıdan kullanılan bir uygulamada iptali kolaydır ve daha basittir. JWT, birden çok servisin aynı kimliği doğrulaması gerektiğinde ya da mobil istemcilerde daha çok yarar sağlar.",
+    "guvenlik-jwt / JWT'nin yapısı" : "JWT (JSON Web Token), taraflar arasında bilgi taşıyan kısa bir metindir. API'lerde en yaygın biçimi imzalı olandır (JWS) ve noktayla ayrılmış üç bölümden oluşur: `başlık.içerik.imza`.\n\n- **Başlık (header):** İmza algoritmasını belirtir, örneğin `{\"alg\": \"HS256\"}`.\n- **İçerik (payload):** Bilgileri (claim) taşır. Standart alanlardan bazıları: `sub` (kullanıcı), `iss` (üreten), `aud` (hedef), `iat` (üretim zamanı), `exp` (bitiş zamanı).\n- **İmza (signature):** İlk iki bölümün anahtarla imzalanmış hâlidir.\n\nİlk iki bölüm base64url ile kodlanır. Kodlama şifreleme değildir: token'ı eline geçiren herkes içeriği okuyabilir. İmza yalnız içeriğin değiştirilmediğini ve anahtar sahibince üretildiğini kanıtlar. Bu yüzden JWT içine parola ya da gizli kişisel bilgi konmaz. İçeriğin gizli kalması gerekiyorsa şifreli biçim (JWE) vardır.\n\nHS256 imzalama ve doğrulama için aynı gizli anahtarı kullanır, anahtar en az 256 bit olmalıdır. RS256 özel anahtarla imzalar, açık anahtarla doğrular; doğrulayan başka servisler varsa uygundur, çünkü onlara imzalama yetkisi verilmez.\n\nSunucu her istekte imzayı ve `exp` değerini denetler, varsa `iss` ve `aud` değerlerine de bakar. Kabul edilen algoritma sunucuda sabitlenir; token'ın başlığındaki `alg` değerine güvenmek, `none` yazan sahte bir token'ın kabul edilmesine yol açabilir.",
+    "guvenlik-jwt / Parola nasıl saklanır" : "Parola düz metin olarak da şifrelenerek de saklanmaz. Şifreleme (encryption) geri döndürülebilir; anahtar çalınırsa bütün parolalar açılır. Parola için tek yönlü ve yavaş bir özet (hash) işlevi kullanılır: Argon2id, scrypt, bcrypt ya da PBKDF2.\n\nSHA-256 parola için uygun değildir, çünkü hızlıdır. Saldırgan ele geçirdiği özetler üzerinde ekran kartıyla saniyede çok büyük sayıda deneme yapabilir. bcrypt'teki iş çarpanı (work factor) hesabı bilerek yavaşlatır; değer bir artınca süre yaklaşık iki katına çıkar.\n\nTuz (salt), her parola için rastgele üretilen ve özetle birlikte saklanan değerdir. Gizli değildir. Aynı parolayı seçen iki kullanıcının özetini farklılaştırır ve hazır tabloları (rainbow table) işe yaramaz kılar. bcrypt tuzu kendisi üretir ve sonucun içine yazar. Biber (pepper) ise bütün parolalar için ortak, veritabanı dışında tutulan gizli bir değerdir.\n\nOWASP yeni sistemlerde Argon2id önerir; bcrypt kullanılacaksa iş çarpanının en az 10 olmasını ister. bcrypt en çok 72 baytlık girdiyi işler, bu yüzden uzunluk sınırı konur.\n\n```java\nString ozet = encoder.encode(parola);\nboolean dogru = encoder.matches(girilen, ozet);\n```\n\nÖzeti yeniden üretip `equals` ile karşılaştırmak çalışmaz; tuz her seferinde farklıdır, karşılaştırmayı `matches` yapar.",
+    "hata-yonetimi / @RestControllerAdvice ile merkezi hata yönetimi" : "Spring MVC'de `@RestControllerAdvice` ile işaretlenen sınıf, controller'lardan çıkan exception'ları tek yerde yanıta çevirir. Her controller metoduna `try-catch` yazmak gerekmez.\n\n```java\n@RestControllerAdvice\nclass HataYakalayici extends ResponseEntityExceptionHandler {\n\n    @ExceptionHandler(OdaDoluException.class)\n    ProblemDetail odaDolu(OdaDoluException e) {\n        return ProblemDetail.forStatusAndDetail(\n            HttpStatus.CONFLICT, \"Odada boş yer kalmadı.\");\n    }\n}\n```\n\nAynı sınıfta bir exception için birden çok uygun metot varsa Spring en yakın türü seçer; `OdaDoluException` için yazılan metot, `Exception` için yazılandan önce gelir. Birden çok `@RestControllerAdvice` sınıfı varsa önce sınıfların sırasına (`@Order`) bakılır; önce gelen sınıftaki genel `Exception` metodu, sonraki sınıftaki özel metodu devre dışı bırakır.\n\nGenel `Exception` metodu hatayı çağrı yığınıyla kaydeder ve istemciye ayrıntısız bir 500 döndürür. Tek başına bırakılırsa Spring MVC'nin kendi hatalarını da yakalar; bilinmeyen adres 404, desteklenmeyen metot 405, bozuk JSON 400 yerine 500 döner. Örnekteki gibi `ResponseEntityExceptionHandler` sınıfından türemek bunu önler: bu hatalar doğru kodla ve aynı biçimde döner.\n\nBu sınıf yalnız Spring MVC'nin işlediği isteklerdeki hataları görür. Spring Security filtre zincirinde oluşan 401 ve 403 yanıtları controller'dan önce üretilir; onların biçimi `AuthenticationEntryPoint` ve `AccessDeniedHandler` ile ayarlanır. `@PreAuthorize` denetiminden gelen `AccessDeniedException` ise controller çağrısı sırasında oluşur; genel `Exception` metodu onu da tutarsa 403 yerine 500 döner. Bu yüzden `AccessDeniedException` için ayrı bir metot yazılır ve hata yeniden fırlatılır; böylece Spring Security, giriş noktası buna göre ayarlandıysa giriş yapmamış kullanıcıya 401, yetkisi olmayana 403 döndürebilir.",
+    "hata-yonetimi / Girdi doğrulama hataları nasıl ele alınır" : "İstek gövdesindeki alanlar Bean Validation (Jakarta Validation) ek açıklamalarıyla denetlenir ve controller parametresine `@Valid` yazılır:\n\n```java\nrecord OdaIstegi(\n    @NotBlank @Size(max = 60) String ad,\n    @Min(2) @Max(10) int kapasite) {}\n\n@PostMapping(\"/rooms\")\nOdaYaniti olustur(@Valid @RequestBody OdaIstegi istek) { ... }\n```\n\nKural bozulursa bu metot hiç çalışmaz, Spring `MethodArgumentNotValidException` fırlatır ve varsayılan yanıt 400 olur. Parametreden hemen sonra `BindingResult` yazılırsa hata fırlatılmaz, metot çalışır ve sonucu kendisi denetler. Projede genel bir `Exception` yakalayıcısı varsa ve bu hata ayrıca ele alınmıyorsa yanıt 400 yerine 500 olur. Yanıta hangi alanın neden reddedildiğini eklemek istemciye yardım eder; bütün hatalar tek seferde döndürülür ki kullanıcı formu defalarca göndermesin.\n\n`@Valid` unutulursa DTO'daki kısıtlar sessizce atlanır; sık yapılan bir hatadır. Spring Boot'ta ayrıca `spring-boot-starter-validation` bağımlılığı gerekir. `@NotNull` boş metni kabul eder, `@NotBlank` ise `null`, boş ve yalnız boşluktan oluşan metni reddeder.\n\nBiçim denetimi ile iş kuralı ayrı tutulur. \"Ad boş olamaz\" isteğe bakılarak anlaşılır ve DTO'da denetlenir. \"Oda dolu\" ya da \"bu ad alınmış\" veritabanındaki duruma bağlıdır, servis katmanında denetlenir ve 409 gibi farklı bir kodla döner.\n\nTarayıcıdaki form denetimi kullanıcıya kolaylık sağlar, güvenlik sağlamaz. İstek `curl` ile doğrudan gönderilebildiği için sunucu her kuralı yeniden denetler.",
+    "hata-yonetimi / Nedeni koruyarak sarmalama" : "Sarmalama (exception wrapping ya da chaining), alt katmandaki hatayı üst katmanın diline çevirirken asıl nedeni saklamaktır. Servisi çağıran kodun `IOException` ayrıntısını bilmesi gerekmez, ama hatayı inceleyen kişinin gerekir.\n\n```java\ntry {\n    return dosyaDeposu.oku(anahtar);\n} catch (IOException e) {\n    throw new DosyaOkunamadiException(\"Dosya okunamadı: \" + anahtar, e);\n}\n```\n\nİkinci parametre olan `e`, neden (cause) olarak saklanır. Kayıtta çağrı yığınının altında `Caused by:` satırıyla görünür ve kodda `getCause()` ile alınır. `new DosyaOkunamadiException(e.getMessage())` yazmak ise asıl sınıfı ve satır numarasını kaybettirir; canlı ortamda sorunun yeri bulunamaz.\n\nSarmalamanın yararı katmanlar arasındaki bağı azaltmaktır. Dosya deposu yerel diskten bulut depolamaya geçerse servisin imzası değişmez. Spring de bunu yapar: `JdbcTemplate` içindeki `SQLException`'ı ve `@Repository` ile işaretli sınıflardaki JPA hatalarını `DataAccessException` ailesine çevirir. Benzersizlik kısıtı ihlali `DataIntegrityViolationException` olarak gelir.\n\nSarmalamak her zaman gerekli değildir. Yeni bir anlam ya da bağlam eklenmiyorsa hatayı olduğu gibi yukarı bırakmak daha iyidir. Her katmanda yeniden sarmak, beş `Caused by` satırından oluşan ve okunması zor kayıtlar üretir.",
+    "hata-yonetimi / REST API'de hata yanıtı tasarımı" : "İyi bir REST hata yanıtı üç soruyu cevaplar: ne tür bir hata oldu, istemci ne yapabilir, sunucuda bu olay nasıl bulunur. Durum kodu ilk soruyu, gövde diğer ikisini karşılar.\n\nRFC 9457 bunun için ortak bir JSON biçimi tanımlar ve içerik türünü `application/problem+json` olarak belirler. Spring bu yapıyı `ProblemDetail` sınıfıyla destekler:\n\n```json\n{\n  \"type\": \"https://api.example.com/hatalar/oda-dolu\",\n  \"title\": \"Oda dolu\",\n  \"status\": 409,\n  \"detail\": \"Odada boş yer kalmadı.\",\n  \"instance\": \"/api/rooms/42/members\"\n}\n```\n\nStandart ek alanlara izin verir; doğrulama hatalarının listesi ya da istek kimliği (request id) eklenebilir.\n\nBütün uçların aynı biçimi kullanması önemlidir, çünkü istemci tek bir hata işleyici yazar. İstemcinin `detail` metnine bakarak karar vermesi doğru değildir; metin değişebilir, bunun için `type` ya da sabit bir hata kodu kullanılır.\n\nBaşarısız bir işlemde 200 dönüp gövdeye `\"success\": false` yazmak kötü bir tasarımdır. İzleme araçları ve HTTP istemcileri bunu başarı sayar. Beklenmeyen hatada istemciye genel bir 500 mesajı verilir; çağrı yığını, SQL metni ve sınıf adları yalnız sunucu kaydında kalır.",
+    "http-rest / Durum kodları nasıl seçilir" : "HTTP durum kodunun ilk hanesi sınıfını gösterir: 2xx başarı, 3xx yönlendirme, 4xx istemci hatası, 5xx sunucu hatası. Bir REST API'de sık kullanılanlar:\n\n- **200 OK:** İşlem başarılı, gövdede sonuç var.\n- **201 Created:** Yeni kaynak oluştu. `Location` başlığı yeni kaynağın adresini verir.\n- **204 No Content:** İşlem başarılı, gövde yok. Silme için uygundur.\n- **400 Bad Request:** İstek bozuk ya da doğrulamadan geçmedi.\n- **401 Unauthorized:** Geçerli kimlik bilgisi yok.\n- **403 Forbidden:** Kimlik belli, yetki yok.\n- **404 Not Found:** Kaynak bulunamadı.\n- **409 Conflict:** İstek kaynağın o anki durumuyla çelişiyor; oda dolu ya da ad alınmış.\n- **429 Too Many Requests:** İstek sınırı aşıldı.\n- **500 Internal Server Error:** Sunucuda beklenmeyen hata.\n- **503 Service Unavailable:** Hizmet geçici olarak verilemiyor.\n\n422 Unprocessable Content, biçimi doğru ama içeriği işlenemeyen istek içindir. Doğrulama hatasında 400 ya da 422 kullanan API'ler vardır; önemli olan API içinde tek seçime bağlı kalmaktır.\n\n4xx ile 5xx ayrımı izleme için önemlidir. Kullanıcının hatalı girdisine 500 dönmek ekibi boşuna uyandırır, sunucu hatasına 400 dönmek gerçek arızayı gizler. Aynı isteği değiştirmeden yeniden denemek 503'te anlamlıdır, 400'de değildir.",
+    "http-rest / HTTP önbelleği ve ETag" : "HTTP önbelleği, değişmemiş veriyi yeniden göndermemeyi sağlar. Sunucu ne kadar süreyle saklanabileceğini `Cache-Control` başlığıyla bildirir: `max-age=60` bir dakika taze sayılacağını, `no-store` hiç saklanmayacağını söyler. `no-cache` adı yanıltıcıdır; saklanabilir, ama her kullanımdan önce sunucuya sorulmalıdır.\n\n`ETag`, yanıtın sürümünü gösteren bir değerdir. İki işe yarar.\n\n**Koşullu okuma:** İstemci elindeki değeri `If-None-Match` ile gönderir. Kaynak değişmemişse sunucu gövdesiz 304 Not Modified döner.\n\n**Kayıp güncellemeyi önleme:** İstemci güncellerken `If-Match` gönderir. Kaynak arada başkası tarafından değiştirilmişse sunucu 412 Precondition Failed döner ve değişikliği ezmez. Bu karşılaştırmayı uygulama yazar; kod başlığa bakmazsa `If-Match` koruma sağlamaz.\n\n```text\nGET /rooms/42            -> 200, ETag: \"v7\"\nPUT /rooms/42\nIf-Match: \"v7\"           -> kaynak artık \"v8\" ise 412\n```\n\nYanıt yalnız entity'nin kendi alanlarından oluşuyorsa `ETag` sürüm numarasından (`@Version`) üretilebilir. Yanıtta üye listesi gibi ilişkili veri de varsa bu yetmez; ilişki değişince sürüm artmayabilir ve istemci yanlışlıkla 304 alır.\n\nKullanıcıya özel yanıtlarda `Cache-Control: private` ya da `no-store` kullanılır; aksi durumda ortadaki paylaşılan bir önbellek bir kullanıcının verisini diğerine gösterebilir. 304 yanıtı ağ trafiğini azaltır, ama sunucu `ETag`'i hesaplamak için yanıtı baştan üretiyorsa veritabanı yükü azalmaz.",
+    "http-rest / Sayfalama: offset ve imleç" : "Sayfalama (pagination), büyük bir listenin parça parça döndürülmesidir. Sayfalamasız bir uç, veri büyüdükçe yavaşlar, belleği doldurur ve istemciyi zorlar.\n\n**Offset tabanlı** sayfalama sayfa numarasıyla çalışır: `/rooms?page=3&size=20`. SQL karşılığı `LIMIT 20 OFFSET 60` olur (sayfalar 0'dan sayılırsa). İstenen sayfaya atlanabilir ve toplam sayfa gösterilebilir. İki zayıf yönü vardır: veritabanı atlanan satırları da okur, bu nedenle ileri sayfalar yavaşlar; sayfalar arasında kayıt eklenir ya da silinirse kullanıcı bir satırı iki kez görür ya da hiç görmez.\n\n**İmleç tabanlı** (cursor, keyset) sayfalama son görülen kaydın değerinden devam eder:\n\n```sql\nSELECT id, body FROM message\nWHERE room_id = 42 AND id < 9150\nORDER BY id DESC\nLIMIT 20;\n```\n\nUygun indeksle ileri sayfalar da hızlıdır ve yeni kayıt sırayı kaydırmaz. Buna karşılık istenen sayfaya atlanamaz. Sohbet geçmişi ve sonsuz kaydırma için uygundur, yönetim tablosunda offset daha kullanışlıdır.\n\nİki yöntemde de sıralama belirli olmalıdır. Yalnız `created_at` ile sıralamak, aynı ana ait kayıtlarda sırayı belirsiz bırakır; sona `id` eklenir. `size` için sunucuda üst sınır konur, yoksa istemci `size=1000000` gönderebilir. Toplam kayıt sayısı ek bir `COUNT` sorgusu ister; gerekmiyorsa hesaplanmaz.",
+    "java-temelleri / String neden değişmezdir" : "Java'da `String` değişmezdir (immutable): oluşturulduktan sonra içeriği değiştirilemez. `ad.toUpperCase()` var olan nesneyi değiştirmez, sonucu dönüş değeri olarak verir. Dönen değer kullanılmazsa sonuç kaybolur; bu sık görülen bir hatadır.\n\nDeğişmezliğin dört yararı vardır. Aynı metin sabitleri (literal) string havuzunda (string pool) tek nesne olarak paylaşılabilir. Nesne birden çok thread arasında kilit olmadan okunabilir. `HashMap` anahtarı olarak güvenlidir, çünkü hash değeri sonradan değişmez. Bir dosya yolu ya da kullanıcı adı denetlendikten sonra başka bir kod tarafından değiştirilemez.\n\nKarşılaştırmada `==` referansa, `equals` içeriğe bakar:\n\n```java\nString x = \"oda\";\nString y = new String(\"oda\");\nx == y;       // false\nx.equals(y);  // true\n```\n\nDöngü içinde `sonuc += parca` yazmak her adımda yeni nesne üretir ve önceki metni kopyalar; n parça için toplam iş yaklaşık n² ile büyür. Döngüde `StringBuilder` kullanılır, liste birleştirmek için `String.join` yeterlidir. Tek satırlık `\"Oda: \" + ad` ifadesinde `StringBuilder` yazmaya gerek yoktur; derleyici bunu verimli biçimde üretir.",
+    "java-temelleri / Çöp toplayıcı ne zaman devreye girer" : "Çöp toplayıcı (garbage collector), heap'te artık ulaşılamayan nesnelerin belleğini geri kazanır. Bir nesnenin ulaşılabilir olup olmadığı köklerden (GC roots) başlanarak bulunur: çalışan thread'lerin yerel değişkenleri ve sınıfların statik alanları köktür. Birbirini gösteren iki nesneye kökten yol yoksa ikisi de toplanır; HotSpot'un toplayıcıları referans saymaz, bu yüzden döngüsel referans sızıntı yaratmaz.\n\nNesnelerin çoğu kısa ömürlü olduğu için G1, Serial, Parallel ve ZGC heap'i genç ve yaşlı kuşaklara ayırır. Genç kuşak sık ve hızlı temizlenir, birkaç toplamadan sağ çıkan nesne yaşlı kuşağa geçer. Java 25'te HotSpot, sunucu sınıfı makinelerde G1 toplayıcısını, küçük makinelerde Serial toplayıcısını seçer. ZGC duraklama süresini çok kısa tutmayı hedefler ve ayrıca açılır.\n\n`System.gc()` yalnızca bir istektir, toplamanın hemen yapılacağı garanti edilmez.\n\nÇöp toplayıcı olması bellek sızıntısını imkânsız kılmaz. Sürekli büyüyen statik bir `Map` ya da thread havuzunda temizlenmeyen bir `ThreadLocal`, kullanılmayan nesneleri ulaşılabilir tutar ve sonunda `OutOfMemoryError` oluşabilir. Dosya ve veritabanı bağlantısı gibi kaynaklar da çöp toplayıcıya bırakılmaz, try-with-resources ile kapatılır.",
+    "jpa-transaction / @Transactional nasıl çalışır ve ne zaman geri alır" : "Spring'de `@Transactional` bir proxy ile çalışır. Metoda dışarıdan gelen çağrıda proxy transaction başlatır, metodu çalıştırır, sonuca göre commit ya da rollback yapar.\n\nVarsayılan kural her hatada geri almak değildir. `RuntimeException` ve `Error` rollback yapar; checked exception fırlatılırsa transaction commit edilir. Checked hatada da geri almak için `@Transactional(rollbackFor = Exception.class)` yazılır.\n\nÇalışmadığı ya da beklenmedik davrandığı durumlar:\n\n- Aynı sınıftaki başka bir metottan `this` üzerinden çağrılırsa proxy atlanır ve ek açıklama etkisiz kalır.\n- `private` metotlarda uygulanmaz.\n- Exception metot içinde yakalanıp yutulursa Spring hatayı görmez ve commit eder. Yakalanan unchecked hata, aynı transaction'a katılan başka bir bean'in `@Transactional` metodundan geldiyse durum farklıdır: transaction geri alınmak üzere işaretlenmiştir ve commit sırasında `UnexpectedRollbackException` oluşur.\n\n```java\n@Transactional\npublic void katil(long odaId, long uyeId) throws IOException {\n    uyelikDeposu.ekle(odaId, uyeId);\n    dosyaYaz(uyeId); // IOException çıkarsa üyelik yine kaydedilir\n}\n```\n\n`@Transactional(readOnly = true)` okuma işlemleri için bir ipucudur. Hibernate bu durumda kendiliğinden flush yapmaz ve dirty checking maliyetinden kaçınılır. Yazmayı kesin olarak engelleyen bir güvenlik önlemi sayılmaz.\n\nEk açıklama genellikle servis katmanına konur, çünkü bir iş kuralı birden çok depo çağrısını kapsar. Controller'a koymak transaction'ı gereksiz uzatır.",
+    "jpa-transaction / Transaction ve ACID özellikleri" : "Transaction, birlikte başarılı ya da birlikte başarısız olması gereken veritabanı işlemleri grubudur. Oda oluşturan bir istek hem `room` satırını hem kurucunun üyelik satırını ekler. İkinci ekleme başarısız olursa üyesiz bir oda kalmamalıdır; transaction ikisini birlikte geri alır (rollback).\n\nACID dört özelliğin baş harfleridir:\n\n- **Atomicity (bölünmezlik):** Ya bütün işlemler kaydedilir ya hiçbiri.\n- **Consistency (tutarlılık):** Transaction sonunda tanımlı kısıtlar sağlanır. Uygulamaya özel kuralları doğru yazmak yine geliştiricinin işidir.\n- **Isolation (yalıtım):** Aynı anda çalışan transaction'ların birbirini ne ölçüde göreceğini belirler. Derecesi yalıtım seviyesiyle ayarlanır.\n- **Durability (kalıcılık):** Onaylanan (commit) değişiklik, sunucu çökse de kaybolmaz.\n\nSık yapılan hata, transaction kullanınca eşzamanlılık sorunlarının tamamen bittiğini sanmaktır. İki transaction aynı satırı okuyup değiştirirse varsayılan yalıtım seviyesinde biri diğerinin değişikliğini ezebilir.\n\nTransaction kısa tutulur. İçinde e-posta göndermek ya da dış bir API çağırmak bağlantıyı ve kilitleri gereksiz yere tutar. Üstelik gönderilen e-posta geri alınamaz; bu işler commit sonrasına, örneğin `@TransactionalEventListener` metoduna bırakılır. Bu metot varsayılan olarak aynı thread'de çalışır ve bağlantı o bitene kadar havuza dönmez; uzun süren işler ayrıca `@Async` (`@EnableAsync` ile) ya da bir kuyrukla ayrılır.",
+    "jpa-transaction / Transaction yayılımı (propagation)" : "Yayılım (propagation), `@Transactional` bir metodun, zaten açık bir transaction varken nasıl davranacağını belirler.\n\n- `REQUIRED` varsayılandır: açık transaction varsa ona katılır, yoksa yenisini başlatır.\n- `REQUIRES_NEW` her zaman bağımsız bir transaction açar; dıştaki askıya alınır.\n- `MANDATORY` açık transaction yoksa hata verir.\n- `SUPPORTS` varsa katılır, yoksa transaction olmadan çalışır.\n\n`REQUIRED` ile ilgili bilinen tuzak şudur: İçteki servisin `@Transactional` metodu `RuntimeException` fırlatır, dıştaki servis onu yakalayıp devam eder. İki metot aynı transaction'ı paylaştığı için içteki hata transaction'ı \"yalnız geri alınabilir\" (rollback-only) olarak işaretlemiştir. Dış metot normal bitse bile commit yapılamaz ve `UnexpectedRollbackException` oluşur.\n\n`REQUIRES_NEW`, ana iş geri alınsa da kalması gereken kayıtlar için uygundur; başarısız giriş denemesini kaydetmek örnektir. Bedeli ikinci bir veritabanı bağlantısıdır: dış transaction bağlantısını tutarken içteki yenisini ister. Havuz küçükse ve çok sayıda istek aynı anda bunu yaparsa hepsi birbirini bekler.\n\n`REQUIRES_NEW` yazılan metot da başka bir bean üzerinden çağrılmalıdır. Aynı sınıfın içinden çağrılırsa proxy devreye girmez ve metot dıştaki transaction içinde çalışır. İki transaction aynı satırı değiştirmeye kalkarsa içteki, dıştakinin kilidini bekleyip zaman aşımına uğrar.",
+    "jpa-transaction / İyimser ve kötümser kilitleme" : "İyimser kilitleme (optimistic locking) çakışmanın nadir olduğunu varsayar ve satırı kilitlemez. Entity'ye bir sürüm alanı eklenir:\n\n```java\n@Version\nprivate long surum;\n```\n\nHibernate güncellemeyi `UPDATE ... SET surum = 8 WHERE id = 42 AND surum = 7` biçiminde yapar. Başka biri satırı değiştirdiyse hiçbir satır güncellenmez ve `OptimisticLockException` oluşur; Spring bunu `ObjectOptimisticLockingFailureException` olarak iletir. Uygulama ya işlemi yeniden dener ya da kullanıcıya 409 ile \"kayıt değişmiş\" der.\n\nKötümser kilitleme (pessimistic locking) satırı okurken kilitler. JPA'da `LockModeType.PESSIMISTIC_WRITE`, MySQL'de `SELECT ... FOR UPDATE` sorgusuna karşılık gelir. Aynı satırı kilitlemek isteyen diğer transaction, ilki bitene kadar bekler.\n\nSeçim çakışma sıklığına bağlıdır. Oda açıklamasını düzenlemek gibi seyrek çakışan işlerde iyimser kilit uygundur; bekleme yoktur. Son boş yeri kapma gibi yoğun çakışmada iyimser kilit sürekli hata ve yeniden deneme üretir, kötümser kilit daha öngörülebilirdir.\n\nKötümser kilidin riskleri bekleme, kilit zaman aşımı ve deadlock'tır; bu yüzden transaction kısa tutulur. Kilit yalnız transaction içinde geçerlidir. Formu açıp beş dakika sonra kaydeden kullanıcı için kötümser kilit kullanılmaz. `@Version` değeri formla birlikte taşınır ve kaydederken veritabanındaki sürümle karşılaştırılır. Formdaki değeri yeniden okunan yönetilen nesneye yazmak yetmez, Hibernate kendi okuduğu sürümü kullanır; karşılaştırma elle yapılır ya da eski sürümü taşıyan kopuk nesne `merge` edilir.",
+    "koleksiyonlar / ArrayList ve LinkedList karşılaştırması" : "`ArrayList` elemanları bir dizide tutar. `LinkedList` çift yönlü bağlı listedir; her eleman, öncekini ve sonrakini gösteren ayrı bir düğüm nesnesindedir.\n\n| İşlem | ArrayList | LinkedList |\n|---|---|---|\n| `get(i)` | O(1) | O(n) |\n| Sona ekleme | Amortize O(1) | O(1) |\n| Başa ekleme | O(n) | O(1) |\n| Ortaya ekleme | O(n), kaydırma | O(n), konumu bulma |\n\n`ArrayList` dolduğunda daha büyük bir dizi ayırır ve elemanları kopyalar. Tek bir ekleme bu yüzden O(n) sürebilir, ama ekleme başına ortalama maliyet sabittir; amortize O(1) bunu anlatır. Eleman sayısı baştan biliniyorsa `new ArrayList<>(10_000)` ara kopyalamaları önler.\n\n\"Araya ekleme çok yapılacaksa LinkedList\" cevabı ezberdir. Düğümün yerini bulmak yine O(n)'dir ve düğümler bellekte dağınık olduğu için işlemci önbelleğinden az yararlanılır. Ortaya eklemede `LinkedList` ancak bir `ListIterator` ile dolaşırken bulunulan noktaya ekleme yapılıyorsa sabit zamanlı davranır.\n\nUygulamada varsayılan seçim `ArrayList`'tir. Baştan ve sondan ekleme çıkarma gerekiyorsa `ArrayDeque` genellikle `LinkedList`'ten hızlıdır, yalnız `null` eleman kabul etmez.",
+    "koleksiyonlar / Dolaşırken koleksiyonu değiştirmek" : "Bir koleksiyon `for-each` ile dolaşılırken aynı koleksiyonun `add` ya da `remove` metodunu çağırmak `ConcurrentModificationException` oluşturabilir. Adındaki \"concurrent\" yanıltıcıdır; hata tek thread'de de oluşur.\n\n```java\nfor (Uye uye : uyeler) {\n    if (uye.pasif()) {\n        uyeler.remove(uye); // hatalı\n    }\n}\n```\n\n`ArrayList` ve `HashMap` yapısal değişiklikleri sayan bir sayaç tutar. Dolaşan `Iterator`, sayacın beklediği değerden farklı olduğunu görünce hatayı fırlatır; buna fail-fast davranış denir. Denetim en iyi çabayla yapılır, garanti değildir: sondan bir önceki eleman silinirse `ArrayList` hata vermeden döngüden çıkar ve son eleman hiç işlenmez. Bu yüzden hatanın oluşmaması kodun doğru olduğunu göstermez.\n\nDoğru yollar şunlardır:\n\n- `uyeler.removeIf(Uye::pasif)` en kısa çözümdür.\n- Açık bir `Iterator` ile dolaşıp `iterator.remove()` çağırmak.\n- Kalacak elemanları stream ile süzüp yeni liste üretmek.\n\nBirden çok thread söz konusuysa `ConcurrentHashMap` ya da `CopyOnWriteArrayList` seçilir. İkincisi her yazmada dizinin tamamını kopyalar, bu nedenle çok okunan ve az değişen küçük listelere uygundur.",
+    "nesne-yonelimli / Arayüz ile soyut sınıf farkı" : "Arayüz (interface) bir sözleşme tanımlar: sınıfın neyi yapabildiğini söyler. Soyut sınıf (abstract class) ise ortak durumu ve kodu olan, yarım bırakılmış bir temel sınıftır.\n\nJava'daki somut farklar şunlardır:\n\n- Bir sınıf birden çok arayüz uygulayabilir, ama yalnız bir sınıftan türeyebilir.\n- Soyut sınıfın nesne alanları ve kurucusu olabilir. Arayüzdeki alanlar kendiliğinden `public static final`, yani sabittir ve arayüzün kurucusu yoktur.\n- Arayüz metotları gövdesizse `public abstract` sayılır. Java 8'den beri `default` ve `static`, Java 9'dan beri `private` metotlar gövde taşıyabilir.\n\nBu yüzden \"arayüzde kod yazılamaz\" cevabı eskimiştir. Bugün asıl fark, arayüzün nesneye ait durum tutamamasıdır.\n\nSeçim için basit bir ölçü: farklı sınıflara ortak bir yetenek veriliyorsa (`Comparable`, `BildirimGonderici`) arayüz, aynı türden sınıflar alan ve akış paylaşıyorsa (`TemelRapor`) soyut sınıf uygundur. Kararsız kalındığında arayüzle başlamak daha esnektir, çünkü sınıfın tek kalıtım hakkını harcamaz. Tek uygulaması olan ve değişmesi beklenmeyen her sınıf için arayüz açmak ise fazladan dosyadan başka bir şey getirmez.",
+    "nesne-yonelimli / Liskov yerine geçme ilkesi" : "Liskov yerine geçme ilkesi (LSP), üst tiple çalışan kodun alt tip verildiğinde de doğru çalışmasını ister. Derleyicinin kabul etmesi yetmez; davranış da beklentiye uymalıdır.\n\nBilinen örnek kare ve dikdörtgendir. `Kare` sınıfı `Dikdortgen`'den türer. Kenarlar eşit kalsın diye `setEn` boyu, `setBoy` da eni değiştirir:\n\n```java\nvoid olcekle(Dikdortgen d) {\n    d.setEn(5);\n    d.setBoy(4);\n    // Çağıran 5 x 4 = 20 bekler; Kare'de son çağrı eni de 4 yapar, alan 16 çıkar\n}\n```\n\nMatematikte her kare bir dikdörtgendir, ama değiştirilebilir nesnelerde kare bu sözleşmeyi bozar. Çözüm, ikisini ortak bir `Sekil` arayüzüne bağlamak ya da nesneleri değişmez yapmaktır.\n\nGünlük kodda ihlalin belirtileri tanıdıktır: ezilen metodun `UnsupportedOperationException` fırlatması, alt sınıfın üst sınıftan daha sıkı girdi istemesi, çağıran kodda `instanceof` ile özel durum aranması. Java'nın kendisinde de benzer bir durum vardır: `List.of(...)` sonucu `List` tipindedir ama `add` çağrısı hata verir. `Collection` belgesi bu işlemleri isteğe bağlı saydığı için sözleşme bozulmuş olmaz, yine de çağıran için sürprizdir.\n\nKural kısaca şudur: alt tip daha fazlasını isteyemez, daha azını vaat edemez.",
+    "nesne-yonelimli / Overriding ve overloading farkı" : "Overriding (ezme), alt sınıfın üst tipten gelen bir metodu aynı imzayla yeniden yazmasıdır. Overloading (aşırı yükleme), aynı adlı metotların farklı parametre listeleriyle tanımlanmasıdır.\n\nHangi metodun çalışacağına farklı zamanlarda karar verilir. Overriding'de seçim çalışma sırasında nesnenin gerçek tipine göre yapılır. Overloading'de ise derleyici, değişkenin bildirilen tipine bakar:\n\n```java\nvoid yaz(Object o) { System.out.println(\"Object\"); }\nvoid yaz(String s) { System.out.println(\"String\"); }\n\nObject deger = \"merhaba\";\nyaz(deger); // \"Object\" yazar\n```\n\nOverriding kuralları: erişim daraltılamaz (`public` metot `protected` yapılamaz), dönüş tipi aynı veya alt tip olabilir, daha geniş bir checked exception bildirilemez. `final` ve `private` metotlar ezilemez. `static` metotlar da ezilmez; alt sınıfta aynı imzayla yazılırsa üsttekini gizler (hiding). Yalnız dönüş tipi farklı iki metot overloading sayılmaz, derleme hatası verir.\n\n`@Override` zorunlu değildir ama her zaman yazılmalıdır. `equals(Uye u)` yazan kişi `equals(Object o)` metodunu ezdiğini sanır, oysa yeni bir overload eklemiştir ve `HashSet` onu çağırmaz. `@Override` bu hatayı derleme sırasında yakalar.",
+    "sql-iliskiler / Bileşik indekste sütun sırası" : "Bileşik indeks (composite index) birden çok sütunu belirli bir sırayla içerir. Telefon rehberine benzer: önce soyada, aynı soyadlar içinde ada göre sıralıdır. Soyadı bilen hızlı bulur, yalnız adı bilen bütün rehberi tarar.\n\n```sql\nCREATE INDEX idx_message_room_time ON message (room_id, created_at);\n```\n\nBu indeks şu sorgulara yarar: yalnız `room_id` ile süzme, `room_id` ile süzüp `created_at` ile aralık arama ya da sıralama. Yalnız `created_at` ile süzen sorguda ağaçta doğrudan arama yapılamaz. Buna en soldaki önek (leftmost prefix) kuralı denir.\n\nSıralama seçiminde genel yaklaşım, eşitlikle süzülen sütunları önce, aralıkla süzülen ya da sıralanan sütunu sonra yazmaktır. `(created_at, room_id)` sırası, \"42 numaralı odanın son 20 mesajı\" sorgusu için kötü bir seçimdir; bütün odaların mesajları zamana göre karışık durur.\n\n`(room_id, created_at)` indeksi varken ayrıca `(room_id)` indeksi eklemek çoğu zaman gereksizdir, çünkü bileşik indeksin ilk sütunu aynı işi görür.\n\nSorgunun istediği bütün sütunlar indekste varsa veritabanı tabloya hiç gitmez; buna kapsayan indeks (covering index) denir. Her sorguyu kapsamak için indeksleri genişletmek yazma maliyetini artırır, yalnız sık çalışan sorgular için düşünülür.",
+    "sql-iliskiler / İndeks nasıl çalışır, ne zaman kullanılmaz" : "İndeks, sütun değerlerini sıralı tutan ek bir veri yapısıdır. MySQL'de çoğu indeks B-tree'dir. İndeks yoksa veritabanı bütün satırları okur (full table scan); indeks varsa ağaçta birkaç adımda ilgili satırlara iner. Kitabın sonundaki dizine bakmak gibidir.\n\nİndeks bedavaya gelmez. Her `INSERT` ve `DELETE` ile indeksli sütunu değiştiren her `UPDATE`, indeksi de günceller; disk ve bellek kullanır. Bu nedenle her sütuna indeks eklenmez. Sık süzülen, birleştirmede (`JOIN`) kullanılan ve sıralanan sütunlar adaydır.\n\nİndeks varken kullanılamadığı durumlar:\n\n- Sütuna işlev uygulanması: `WHERE YEAR(created_at) = 2026`. Bunun yerine tarih aralığı yazılır; MySQL 8'de ifadenin kendisi için işlevsel indeks (functional index) de tanımlanabilir.\n- Joker karakterle başlayan arama: `LIKE '%fizik'`. `LIKE 'fizik%'` ise indeksten yararlanabilir.\n- Tip uyuşmazlığı: metin sütununu sayı ile karşılaştırmak dönüştürmeye yol açar.\n- Tablonun küçük olması ya da koşulun satırların büyük kısmını seçmesi. Bu durumda optimizer tam taramayı ucuz bulabilir.\n\nTahmin yerine ölçüm yapılır. `EXPLAIN`, sorgunun hangi indeksi kullandığını ve kaç satır okumayı beklediğini gösterir; `type` sütununda `ALL` görülmesi tam tarama demektir. Birincil anahtar ve `UNIQUE` kısıtı zaten indeks oluşturur. InnoDB yabancı anahtar sütununda uygun indeks yoksa kendisi ekler.",
+    "test / @Transactional testlerin gizlediği hatalar" : "Spring'de test metoduna ya da sınıfına `@Transactional` yazılırsa test bir transaction içinde çalışır ve varsayılan olarak sonunda geri alınır (rollback). Veritabanı temiz kalır, sonraki test etkilenmez. Kullanışlıdır, ama üç tür hatayı gizleyebilir.\n\n**Flush yapılmaması.** Transaction commit edilmediği için bekleyen değişiklikler veritabanına hiç gönderilmeyebilir. Örneğin bekleyen bir `UPDATE`'in yol açacağı `UNIQUE` ihlali görünmez ve test yanlışlıkla geçer. Çözüm, doğrulamadan önce `entityManager.flush()` çağırmaktır.\n\n**Bağlamın açık kalması.** Kalıcılık bağlamı test boyunca yaşar. Canlıda transaction bittikten sonra okunduğu için `LazyInitializationException` verebilecek bir ilişki testte sorunsuz okunur. Ayrıca `find`, veritabanı yerine bağlamdaki nesneyi döndürür. Kaydın gerçekten yazıldığını görmek için önce `entityManager.flush()`, sonra `entityManager.clear()` çağrılır; yalnız `clear()` çağrılırsa gönderilmemiş değişiklikler kaybolur.\n\n**Eksik `@Transactional`.** Servis metodunda ek açıklama unutulmuşsa test kendi transaction'ını sağladığı için hata görülmez.\n\nGeri alma yalnız testin thread'indeki transaction için geçerlidir. `RANDOM_PORT` ile gerçek sunucuya HTTP isteği gönderilirse iş başka thread'de ve başka transaction'da yapılır, kayıtlar kalır. `REQUIRES_NEW` ile açılan transaction da geri alınmaz.\n\nCommit sonrası çalışan olaylar, kilit ve eşzamanlılık sınanıyorsa test `@Transactional` yapılmaz; veri elle temizlenir. Basit depo sorgularında ise `@Transactional` test yeterlidir.",
+    "test / Test dublörleri: stub, mock, fake ve spy" : "Test dublörü (test double), testte gerçek bağımlılığın yerine konan nesnelerin ortak adıdır. Türleri amaçlarına göre ayrılır:\n\n- **Dummy:** Yalnız parametreyi doldurur, kullanılmaz.\n- **Stub:** Hazır cevap verir. `findById(42)` çağrılınca belirlenen odayı döndürür.\n- **Fake:** Çalışan ama basitleştirilmiş uygulamadır. `HashMap` kullanan bellek içi depo örnektir.\n- **Spy:** Nasıl çağrıldığını kaydeder. Mockito'daki `spy` ise gerçek nesnenin bir kopyası üzerinde çalışır, seçilen metotları değiştirilebilir.\n- **Mock:** Beklenen çağrılar üzerinden doğrulama yapılır: \"davet e-postası bir kez gönderildi\".\n\n```java\nOdaDeposu depo = mock(OdaDeposu.class);\nwhen(depo.findById(42L)).thenReturn(Optional.of(doluOda));\n\nassertThrows(OdaDoluException.class, () -> servis.katil(42L, 7L));\nverify(depo, never()).save(any());\n```\n\nStub ile durum, mock ile etkileşim sınanır. Sonuç değere bakılarak anlaşılıyorsa durum testi tercih edilir. Her çağrıyı `verify` ile sınamak testi kodun iç yapısına bağlar; davranış aynı kalsa da küçük bir düzenleme testleri kırar.\n\nDeğer nesneleri ve basit DTO'lar taklit edilmez, gerçeği kullanılır. `EntityManager` gibi bize ait olmayan karmaşık bir arayüzü taklit etmek de yanıltır: test geçer, sorgu gerçek veritabanında hata verebilir.\n\nSpring bağlamındaki bir bean'i değiştirmek için `@MockitoBean` kullanılır. Eski `@MockBean`, Spring Boot 4'te kaldırılmıştır.",
+    "test / Testcontainers ile gerçek veritabanı" : "Testcontainers, test sırasında Docker container'ı başlatıp test bitince kaldıran bir kütüphanedir. İmaj etiketi canlıdaki sürümle aynı seçilirse test, gerçekte kullanılan veritabanıyla çalışır.\n\n```java\n@SpringBootTest\n@Testcontainers\nclass UyelikDeposuIT {\n    @Container\n    @ServiceConnection\n    static MySQLContainer mysql = new MySQLContainer(\"mysql:8.4\");\n}\n```\n\n`@ServiceConnection`, container'ın adresini ve parolasını Spring Boot'a verir; bağlantı ayarını elle yazmak gerekmez. Alan `static` olduğu için container sınıftaki testler arasında paylaşılır. `@ServiceConnection` yazılan alan `static` olmak zorundadır, yoksa test hata verip başlamaz. `@ServiceConnection` kullanılmayan düz bir `@Container` alanı `static` değilse her test metodu için yeni container açılır.\n\nH2 gibi bellek içi bir veritabanı daha hızlıdır, ama aynı veritabanı değildir. MySQL'e özgü SQL, kilit davranışı, yalıtım seviyesi, metin karşılaştırma kuralları ve migration dosyaları farklı sonuç verebilir. \"Testte geçti, canlıda patladı\" durumunun bilinen nedenlerinden biridir. `SELECT ... FOR UPDATE` ya da benzersizlik kısıtı sınanıyorsa gerçek veritabanı gerekir.\n\nBedelleri şunlardır: Docker gereklidir, ilk çalıştırmada imaj indirilir, başlatma birkaç saniye sürer. Örnekteki container, test sınıfı bitince durdurulur. Sınıflar arasında paylaşmak için container bir `@TestConfiguration` sınıfında `@Bean` olarak tanımlanır ve testlere `@Import` ile eklenir; aynı Spring bağlamını kullanan sınıflar boyunca açık kalır. Paylaşılan veritabanında testler birbirinin verisini görebilir; her test kendi verisini üretir ya da başta tabloları temizler. İmaj sürümü `latest` yazılmaz, yoksa test bir gün nedensiz bozulabilir."
+  }
+}
