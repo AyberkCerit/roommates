@@ -309,20 +309,20 @@ class CoachIT extends AbstractIT {
     }
 
     /**
-     * Süren istek süre sınırı (60 sn) ve 30 sn payından uzun yaşamaz. Daha eski bir PENDING satır ölen bir sunucudan
+     * Süren istek süre sınırı (60 sn) ve 60 sn payından uzun yaşamaz. Daha eski bir PENDING satır ölen bir sunucudan
      * kalmıştır ve haktan düşmez.
      */
     @Test
     void limit_forgetsThePendingCallOfAKilledServer() {
         Long oturum = oturum("HashMap");
         cagriEkle(mulakatci, "OK", BUGUN, SINIR - 1);
-        cagriEkle(mulakatci, "PENDING", BUGUN.minusSeconds(90), 1);
+        cagriEkle(mulakatci, "PENDING", BUGUN.minusSeconds(120), 1);
         assertThat(iste(mulakatci, oturum, GOVDE)).hasStatus(HttpStatus.OK);
 
         kisileriKur();
         oturum = oturum("HashMap");
         cagriEkle(mulakatci, "OK", BUGUN, SINIR - 1);
-        cagriEkle(mulakatci, "PENDING", BUGUN.minusSeconds(90).plusNanos(1000), 1);
+        cagriEkle(mulakatci, "PENDING", BUGUN.minusSeconds(120).plusNanos(1000), 1);
         assertThat(iste(mulakatci, oturum, GOVDE)).hasStatus(HttpStatus.TOO_MANY_REQUESTS);
     }
 

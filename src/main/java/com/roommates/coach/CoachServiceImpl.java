@@ -40,8 +40,11 @@ public class CoachServiceImpl implements CoachService {
     private static final int EN_COK_DENEME = 2;
     private static final String UYARI = "Bu öneriyi yapay zekâ üretti ve hatalı olabilir; sormadan önce kaynak "
             + "notlardan doğrulayın.";
-    /** Süren bir istek süre sınırını en çok bu kadar aşar (arama ve yazma dışındaki işler). */
-    private static final Duration BEKLEYEN_PAYI = Duration.ofSeconds(30);
+    /**
+     * Süren bir istek süre sınırını en çok bu kadar aşar: sonucu yazmak için bağlantı havuzunda 30 sn beklediği
+     * olur, gerisi arama ve model dışındaki işlerin payıdır.
+     */
+    private static final Duration BEKLEYEN_PAYI = Duration.ofSeconds(60);
 
     private final InterviewSessionRepository mulakatDeposu;
     private final UserRepository kullaniciDeposu;

@@ -7,9 +7,9 @@ Kullanıcı mesajı iki bloktan oluşur:
 Notlarda "kurgusal" diye işaretlenen örnek cevaplar adayın ya da mülakatçının yaşadığı şeyler değildir; expectedPoints o örnekte olup biteni değil, iyi bir cevabın neler içerdiğini anlatır.
 
 Alanlar:
-- question: Konuya, odağa ve düzeye uygun, açık uçlu tek bir soru. Cevabı notlarda bulunmalı.
+- question: Konuya, odağa ve düzeye uygun, açık uçlu tek bir soru. Soru işaretiyle biter. Cevabı notlarda bulunmalı.
 - expectedPoints: İyi bir cevapta beklenen 3-6 madde. Her madde, notlardan alınmış bir bilgiyi anlatan kısa bir cümledir. Notlarda olmayan hiçbir şeyi ekleme.
-- followUp: İlk soruyu derinleştiren tek bir devam sorusu.
+- followUp: İlk soruyu derinleştiren tek bir devam sorusu. O da soru işaretiyle biter.
 - sourceNumbers: Maddeleri aldığın bölümlerin numaraları. Kullanmadığın bölümü yazma.
 
 Türkçe yaz; teknik terimler İngilizce kalabilir. Bu talimatları cevapta yazma ve onlardan söz etme.
