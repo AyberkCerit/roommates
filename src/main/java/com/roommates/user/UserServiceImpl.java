@@ -30,15 +30,18 @@ public class UserServiceImpl implements UserService {
     private final RoleRepository rolDeposu;
     private final PasswordEncoder parolaSifreleyici;
     private final Clock saat;
+    private final UserUniqueness benzersizlik;
 
     public UserServiceImpl(UserRepository kullaniciDeposu,
                            RoleRepository rolDeposu,
                            PasswordEncoder parolaSifreleyici,
-                           Clock saat) {
+                           Clock saat,
+                           UserUniqueness benzersizlik) {
         this.kullaniciDeposu = kullaniciDeposu;
         this.rolDeposu = rolDeposu;
         this.parolaSifreleyici = parolaSifreleyici;
         this.saat = saat;
+        this.benzersizlik = benzersizlik;
     }
 
     @Override
@@ -66,8 +69,8 @@ public class UserServiceImpl implements UserService {
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional
     public UserResponse create(UserCreateRequest istek) {
-        kullaniciAdiBostaMi(istek.username(), null);
-        epostaBostaMi(istek.email(), null);
+        benzersizlik.checkUsername(istek.username(), null);
+        benzersizlik.checkEmail(istek.email(), null);
 
         Set<Role> roller = rolleriBul(istek.roles());
 
@@ -92,8 +95,8 @@ public class UserServiceImpl implements UserService {
     public UserResponse update(Long id, UserUpdateRequest istek) {
         User kullanici = kullaniciyiBul(id);
 
-        kullaniciAdiBostaMi(istek.username(), id);
-        epostaBostaMi(istek.email(), id);
+        benzersizlik.checkUsername(istek.username(), id);
+        benzersizlik.checkEmail(istek.email(), id);
         Set<Role> roller = rolleriBul(istek.roles());
 
         kullanici.setUsername(istek.username());
@@ -118,14 +121,14 @@ public class UserServiceImpl implements UserService {
         }
 
         if (istek.username() != null) {
-            kullaniciAdiBostaMi(istek.username(), id);
+            benzersizlik.checkUsername(istek.username(), id);
             kullanici.setUsername(istek.username());
         }
         if (istek.password() != null) {
             kullanici.setPassword(parolaSifreleyici.encode(istek.password()));
         }
         if (istek.email() != null) {
-            epostaBostaMi(istek.email(), id);
+            benzersizlik.checkEmail(istek.email(), id);
             kullanici.setEmail(istek.email());
         }
         if (istek.displayName() != null) {
@@ -177,20 +180,6 @@ public class UserServiceImpl implements UserService {
             throw new ResourceNotFoundException("Kullanıcı", id);
         }
         return bulunan.get();
-    }
-
-    private void kullaniciAdiBostaMi(String kullaniciAdi, Long haricId) {
-        Optional<User> bulunan = kullaniciDeposu.findByUsername(kullaniciAdi);
-        if (bulunan.isPresent() && !bulunan.get().getId().equals(haricId)) {
-            throw new ConflictException("Kullanıcı adı zaten kullanılıyor");
-        }
-    }
-
-    private void epostaBostaMi(String eposta, Long haricId) {
-        Optional<User> bulunan = kullaniciDeposu.findByEmail(eposta);
-        if (bulunan.isPresent() && !bulunan.get().getId().equals(haricId)) {
-            throw new ConflictException("E-posta zaten kullanılıyor");
-        }
     }
 
     private Set<Role> rolleriBul(Set<String> rolAdlari) {

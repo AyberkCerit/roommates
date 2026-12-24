@@ -18,6 +18,12 @@ spring:
         type:
           prefer_native_enum_types: false
 
+logging:
+  level:
+    # Hibernate, veritabanı hata mesajını olduğu gibi yazar; benzersizlik hatasında mesaj e-postayı taşır.
+    # Hata yine GlobalExceptionHandler'da kaydedilir.
+    org.hibernate.orm.jdbc.error: "off"
+
 roommates:
   jwt:
     # Varsayılanı yoktur; tanımlı değilse uygulama açılmaz.

@@ -9,6 +9,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+import org.hibernate.exception.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -92,7 +93,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponse> veritabaniHatasiniYakala(DataIntegrityViolationException hata,
                                                                   HttpServletRequest istek) {
-        logYazici.warn("Veritabanı kural hatası: " + hata.getMostSpecificCause().getMessage());
+        // Veritabanının mesajı çakışan değeri (ör. e-postayı) taşır; günlüğe yalnız kısıtın adı yazılır.
+        String kisit = hata.getCause() instanceof ConstraintViolationException ihlal
+                ? ihlal.getConstraintName()
+                : hata.getMostSpecificCause().getClass().getSimpleName();
+        logYazici.warn("Veritabanı kural hatası: " + istek.getMethod() + " " + istek.getRequestURI() + " " + kisit);
         return cevapOlustur(HttpStatus.CONFLICT, "Kayıt mevcut verilerle çakışıyor", istek);
     }
 

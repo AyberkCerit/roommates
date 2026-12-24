@@ -29,4 +29,10 @@ public record UserCreateRequest(
 
         Boolean enabled
 ) {
+    // Spring ayrıntılı günlükte istek gövdesini yazar; parola ve e-posta orada görünmemeli.
+    @Override
+    public String toString() {
+        return "UserCreateRequest[username=" + username + ", password=***, email=***"
+                + ", displayName=" + displayName + ", roles=" + roles + ", enabled=" + enabled + "]";
+    }
 }
