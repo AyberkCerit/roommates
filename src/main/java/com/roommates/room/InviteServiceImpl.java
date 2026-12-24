@@ -2,7 +2,6 @@ package com.roommates.room;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -10,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.roommates.common.error.InvalidRequestException;
 import com.roommates.common.error.ResourceNotFoundException;
+import com.roommates.common.time.DatabaseInstants;
 import com.roommates.common.web.PageQuery;
 import com.roommates.common.web.PageResponse;
 import com.roommates.room.dto.InviteCreateRequest;
@@ -20,9 +20,6 @@ import com.roommates.user.UserRepository;
 /** Kod yazan işlemler önce odayı kilitler; rol ve görünürlük kilitten sonra okunur. */
 @Service
 public class InviteServiceImpl implements InviteService {
-    // DATETIME sütununun alabileceğinden sonrası.
-    private static final Instant SON_TARIH_SINIRI = Instant.parse("+10000-01-01T00:00:00Z");
-
     private final RoomInviteRepository davetDeposu;
     private final UserRepository kullaniciDeposu;
     private final RoomAccess odaErisimi;
@@ -77,9 +74,19 @@ public class InviteServiceImpl implements InviteService {
         odaErisimi.lockRoom(roomId);
         odaErisimi.requireModerator(roomId, userId);
 
-        RoomInvite davet = davetDeposu.findByRoomIdAndId(roomId, inviteId)
+        davetiBul(roomId, inviteId).revoke();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public InviteResponse findById(Long roomId, Long inviteId, Long userId) {
+        odaErisimi.requireModerator(roomId, userId);
+        return InviteResponse.from(davetiBul(roomId, inviteId));
+    }
+
+    private RoomInvite davetiBul(Long roomId, Long inviteId) {
+        return davetDeposu.findByRoomIdAndId(roomId, inviteId)
                 .orElseThrow(() -> new ResourceNotFoundException("Davet", inviteId));
-        davet.revoke();
     }
 
     // Saklanacak hassasiyete indirilir, sonra karşılaştırılır: kaydedilen an da gelecekte kalır.
@@ -87,12 +94,9 @@ public class InviteServiceImpl implements InviteService {
         if (istenen == null) {
             return null;
         }
-        Instant sonKullanma = istenen.truncatedTo(ChronoUnit.MICROS);
+        Instant sonKullanma = DatabaseInstants.toStorable(istenen, "expiresAt");
         if (!sonKullanma.isAfter(simdi)) {
             throw new InvalidRequestException("expiresAt gelecekte olmalı");
-        }
-        if (!sonKullanma.isBefore(SON_TARIH_SINIRI)) {
-            throw new InvalidRequestException("expiresAt 10000 yılından önce olmalı");
         }
         return sonKullanma;
     }

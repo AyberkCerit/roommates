@@ -6,12 +6,13 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
 
+import com.roommates.common.validation.NullOrNotBlank;
 import com.roommates.study.StudySessionStatus;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record StudySessionPatchRequest(
         Long id,
-        @Size(min = 1, max = 100) String title,
+        @NullOrNotBlank @Size(max = 100) String title,
         Long roomId,
         @Min(1) @Max(180) Integer focusMinutes,
         @Min(1) @Max(60) Integer breakMinutes,

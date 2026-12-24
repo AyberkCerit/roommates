@@ -72,6 +72,8 @@ public class UserController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "400", description = "Geçersiz numara",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public UserResponse kullaniciGetir(@PathVariable Long id) {
         return kullaniciServisi.findById(id);
     }
@@ -144,6 +146,8 @@ public class UserController {
     @ApiResponse(responseCode = "401", description = "Giriş yapılmamış",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "403", description = "Yetki yok",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "400", description = "Geçersiz numara",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public ResponseEntity<Void> kullaniciSil(@PathVariable Long id) {
         kullaniciServisi.delete(id);

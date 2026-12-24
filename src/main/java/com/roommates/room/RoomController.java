@@ -52,8 +52,6 @@ public class RoomController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "401", description = "Giriş yapılmamış",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    @ApiResponse(responseCode = "403", description = "Yetki yok",
-            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public PageResponse<RoomResponse> odalariListele(
             @RequestParam(required = false) RoomType type,
             @RequestParam(required = false) RoomVisibility visibility,
@@ -80,6 +78,8 @@ public class RoomController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "400", description = "Geçersiz numara",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public RoomResponse odaGetir(@PathVariable Long id, Authentication girisYapan) {
         return odaServisi.findById(id, CurrentUser.id(girisYapan));
     }
@@ -90,8 +90,6 @@ public class RoomController {
     @ApiResponse(responseCode = "400", description = "Geçersiz istek",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "401", description = "Giriş yapılmamış",
-            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public ResponseEntity<RoomResponse> odaEkle(@Valid @RequestBody RoomCreateRequest istek,
                                                 Authentication girisYapan) {
@@ -146,6 +144,8 @@ public class RoomController {
     @ApiResponse(responseCode = "401", description = "Giriş yapılmamış",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "403", description = "Yetki yok",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "400", description = "Geçersiz numara",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public ResponseEntity<Void> odaSil(@PathVariable Long id, Authentication girisYapan) {
         odaServisi.delete(id, CurrentUser.id(girisYapan), CurrentUser.isAdmin(girisYapan));

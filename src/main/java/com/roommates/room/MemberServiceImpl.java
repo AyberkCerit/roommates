@@ -91,6 +91,13 @@ public class MemberServiceImpl implements MemberService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public MemberResponse findMember(Long roomId, Long targetId, Long userId) {
+        odaErisimi.requireMember(roomId, userId);
+        return MemberResponse.from(uyeligiBul(roomId, targetId));
+    }
+
+    @Override
     @Transactional
     public MemberResponse changeRole(Long roomId, Long targetId, Long userId, MemberPatchRequest istek) {
         odaErisimi.lockRoom(roomId);

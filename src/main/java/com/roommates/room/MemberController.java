@@ -98,6 +98,22 @@ public class MemberController {
         return uyeServisi.findMembers(roomId, CurrentUser.id(girisYapan), new PageQuery(page, size, sort));
     }
 
+    @GetMapping("/members/{userId}")
+    @Operation(summary = "Üyeyi kullanıcı numarasıyla getir (yalnız oda üyeleri)")
+    @ApiResponse(responseCode = "200", description = "Üye bulundu")
+    @ApiResponse(responseCode = "400", description = "Geçersiz numara",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "401", description = "Giriş yapılmamış",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "403", description = "Yetki yok",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "404", description = "Oda veya üye yok",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    public MemberResponse uyeGetir(@PathVariable Long roomId, @PathVariable Long userId,
+                                   Authentication girisYapan) {
+        return uyeServisi.findMember(roomId, userId, CurrentUser.id(girisYapan));
+    }
+
     @PatchMapping("/members/{userId}")
     @Operation(summary = "Üyenin rolünü değiştir (yalnız sahip; MODERATOR veya MEMBER)")
     @ApiResponse(responseCode = "200", description = "Güncellendi")
@@ -160,6 +176,8 @@ public class MemberController {
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "404", description = "Oda veya engel yok",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "400", description = "Geçersiz numara",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public ResponseEntity<Void> engeliKaldir(@PathVariable Long roomId, @PathVariable Long userId,
                                              Authentication girisYapan) {

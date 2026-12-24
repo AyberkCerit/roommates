@@ -6,13 +6,14 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
 
+import com.roommates.common.validation.NullOrNotBlank;
 import com.roommates.room.RoomType;
 import com.roommates.room.RoomVisibility;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record RoomPatchRequest(
         Long id,
-        @Size(min = 1, max = 100) String name,
+        @NullOrNotBlank @Size(max = 100) String name,
         @Size(max = 500) String description,
         RoomType type,
         RoomVisibility visibility,

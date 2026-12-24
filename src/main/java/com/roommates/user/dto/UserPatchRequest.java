@@ -7,21 +7,23 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Size;
 
+import com.roommates.common.validation.NullOrNotBlank;
+
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record UserPatchRequest(
 
         Long id,
 
-        @Size(min = 1, max = 50)
+        @NullOrNotBlank @Size(max = 50)
         String username,
 
-        @Size(min = 8, max = 72)
+        @NullOrNotBlank @Size(min = 8, max = 72)
         String password,
 
-        @Email @Size(max = 100)
+        @NullOrNotBlank @Email @Size(max = 100)
         String email,
 
-        @Size(min = 1, max = 100)
+        @NullOrNotBlank @Size(max = 100)
         String displayName,
 
         @Size(min = 1)

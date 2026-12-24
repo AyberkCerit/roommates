@@ -16,6 +16,8 @@ public interface MemberService {
 
     PageResponse<MemberResponse> findMembers(Long roomId, Long userId, PageQuery page);
 
+    MemberResponse findMember(Long roomId, Long targetId, Long userId);
+
     MemberResponse changeRole(Long roomId, Long targetId, Long userId, MemberPatchRequest request);
 
     /** {@code targetId} isteği yapansa ayrılır; başkasıysa onu çıkarır ve engeller. */

@@ -80,6 +80,8 @@ public class InterviewSessionController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "400", description = "Geçersiz numara",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public InterviewSessionResponse mulakatGetir(@PathVariable Long id, Authentication girisYapan) {
         return mulakatServisi.findById(id, CurrentUser.id(girisYapan));
     }
@@ -153,6 +155,8 @@ public class InterviewSessionController {
     @ApiResponse(responseCode = "401", description = "Giriş yapılmamış",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "403", description = "Yetki yok",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "400", description = "Geçersiz numara",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public ResponseEntity<Void> mulakatSil(@PathVariable Long id, Authentication girisYapan) {
         mulakatServisi.delete(id, CurrentUser.id(girisYapan));

@@ -1,6 +1,10 @@
 spring:
   application:
     name: roommates
+  web:
+    # Doğrulama mesajları istemcinin Accept-Language'ine ve makinenin diline bağlı olmasın (SRS §4.4).
+    locale: tr_TR
+    locale-resolver: fixed
   datasource:
     url: ${DB_URL:jdbc:mysql://localhost:3306/roommates}
     username: ${DB_USERNAME:roommates}

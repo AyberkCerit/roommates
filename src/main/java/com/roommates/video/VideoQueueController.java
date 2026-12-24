@@ -50,6 +50,8 @@ public class VideoQueueController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "400", description = "Geçersiz numara",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public List<VideoResponse> videolariListele(@PathVariable Long roomId, Authentication girisYapan) {
         return videoServisi.findAll(roomId, CurrentUser.id(girisYapan));
     }
@@ -62,6 +64,8 @@ public class VideoQueueController {
     @ApiResponse(responseCode = "401", description = "Giriş yapılmamış",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "403", description = "Yetki yok",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "400", description = "Geçersiz numara",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public VideoResponse videoGetir(@PathVariable Long roomId, @PathVariable Long videoId,
                                     Authentication girisYapan) {
@@ -138,6 +142,8 @@ public class VideoQueueController {
     @ApiResponse(responseCode = "401", description = "Giriş yapılmamış",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "403", description = "Yetki yok",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "400", description = "Geçersiz numara",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public ResponseEntity<Void> videoSil(@PathVariable Long roomId, @PathVariable Long videoId,
                                          Authentication girisYapan) {

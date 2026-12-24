@@ -12,6 +12,8 @@ public interface InviteService {
 
     PageResponse<InviteResponse> findAll(Long roomId, Long userId, PageQuery page);
 
+    InviteResponse findById(Long roomId, Long inviteId, Long userId);
+
     /** Kayıt kalır; iptal edilmiş kodu yeniden iptal etmek hata değildir. */
     void revoke(Long roomId, Long inviteId, Long userId);
 }

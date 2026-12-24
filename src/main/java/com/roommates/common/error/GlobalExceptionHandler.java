@@ -10,6 +10,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import org.apache.tomcat.util.http.InvalidParameterException;
+import org.hibernate.exception.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -105,9 +106,24 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponse> veritabaniHatasiniYakala(DataIntegrityViolationException hata,
                                                                   HttpServletRequest istek) {
-        logYazici.warn("Veritabanı kural hatası: " + istek.getMethod() + " " + istek.getRequestURI()
-                + " " + DatabaseErrorSummary.of(hata));
-        return cevapOlustur(HttpStatus.CONFLICT, "Kayıt mevcut verilerle çakışıyor", istek);
+        String ayrinti = istek.getMethod() + " " + istek.getRequestURI() + " " + DatabaseErrorSummary.of(hata);
+        if (kisitIhlaliMi(hata)) {
+            logYazici.warn("Veritabanı kural hatası: " + ayrinti);
+            return cevapOlustur(HttpStatus.CONFLICT, "Kayıt mevcut verilerle çakışıyor", istek);
+        }
+        // Yığın izi yazılmaz: veritabanının mesajı reddedilen değeri taşıyabilir.
+        logYazici.error("Veritabanı hatası: " + ayrinti);
+        return cevapOlustur(HttpStatus.INTERNAL_SERVER_ERROR, "Beklenmeyen bir hata oluştu", istek);
+    }
+
+    // Hibernate yalnız benzersizlik, yabancı anahtar, not null ve check ihlallerine bu türü verir.
+    private boolean kisitIhlaliMi(Throwable hata) {
+        for (Throwable neden = hata; neden != null; neden = neden.getCause()) {
+            if (neden instanceof ConstraintViolationException) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // AuthenticationServiceException kimliğin değil sunucunun hatasıdır (ör. girişte veritabanı kapalı).

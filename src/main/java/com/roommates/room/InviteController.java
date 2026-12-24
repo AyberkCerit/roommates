@@ -82,6 +82,22 @@ public class InviteController {
         return davetServisi.findAll(roomId, CurrentUser.id(girisYapan), new PageQuery(page, size, null));
     }
 
+    @GetMapping("/{inviteId}")
+    @Operation(summary = "Davet kodunu numarasıyla getir (sahip veya moderatör)")
+    @ApiResponse(responseCode = "200", description = "Davet bulundu")
+    @ApiResponse(responseCode = "400", description = "Geçersiz numara",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "401", description = "Giriş yapılmamış",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "403", description = "Yetki yok",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "404", description = "Oda veya davet yok",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    public InviteResponse davetGetir(@PathVariable Long roomId, @PathVariable Long inviteId,
+                                     Authentication girisYapan) {
+        return davetServisi.findById(roomId, inviteId, CurrentUser.id(girisYapan));
+    }
+
     @DeleteMapping("/{inviteId}")
     @Operation(summary = "Davet kodunu iptal et (sahip veya moderatör); kayıt kalır")
     @ApiResponse(responseCode = "204", description = "İptal edildi veya zaten iptaldi")
@@ -90,6 +106,8 @@ public class InviteController {
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "404", description = "Oda veya davet yok",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "400", description = "Geçersiz numara",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public ResponseEntity<Void> davetIptalEt(@PathVariable Long roomId, @PathVariable Long inviteId,
                                              Authentication girisYapan) {

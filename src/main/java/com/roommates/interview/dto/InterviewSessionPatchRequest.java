@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 import jakarta.validation.constraints.Size;
 
+import com.roommates.common.validation.NullOrNotBlank;
 import com.roommates.interview.InterviewCategory;
 import com.roommates.interview.InterviewStatus;
 
@@ -15,9 +16,9 @@ public record InterviewSessionPatchRequest(
         Long roomId,
         Long interviewerId,
         Long candidateId,
-        @Size(min = 1, max = 100) String topic,
+        @NullOrNotBlank @Size(max = 100) String topic,
         InterviewCategory category,
-        @Size(min = 1, max = 500) String question,
+        @NullOrNotBlank @Size(max = 500) String question,
         InterviewStatus status,
         Instant scheduledAt
 ) {

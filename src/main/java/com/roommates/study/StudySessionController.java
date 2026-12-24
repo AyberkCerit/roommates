@@ -156,6 +156,8 @@ public class StudySessionController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "400", description = "Geçersiz numara",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public ResponseEntity<Void> oturumSil(@PathVariable Long id, Authentication girisYapan) {
         oturumServisi.delete(id, CurrentUser.id(girisYapan));
         return ResponseEntity.noContent().build();

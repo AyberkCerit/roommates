@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.roommates.common.error.ForbiddenOperationException;
 import com.roommates.common.error.InvalidRequestException;
 import com.roommates.common.error.ResourceNotFoundException;
+import com.roommates.common.time.DatabaseInstants;
 import com.roommates.common.web.PageQuery;
 import com.roommates.common.web.PageResponse;
 import com.roommates.common.web.SortParser;
@@ -100,7 +101,8 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
         String soru = soruSec(istek.category(), istek.topic());
 
         InterviewSession yeniMulakat = new InterviewSession(istek.topic(), istek.category(), soru,
-                InterviewStatus.SCHEDULED, istek.scheduledAt(), oda, mulakatci, aday);
+                InterviewStatus.SCHEDULED, DatabaseInstants.toStorable(istek.scheduledAt(), "scheduledAt"),
+                oda, mulakatci, aday);
         mulakatDeposu.save(yeniMulakat);
         oda.touch(Instant.now(saat));
 
@@ -118,7 +120,7 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
         mulakat.setTopic(istek.topic());
         mulakat.setCategory(istek.category());
         mulakat.setQuestion(istek.question());
-        mulakat.setScheduledAt(istek.scheduledAt());
+        mulakat.setScheduledAt(DatabaseInstants.toStorable(istek.scheduledAt(), "scheduledAt"));
 
         InterviewSession guncel = mulakatDeposu.update(mulakat);
         return InterviewSessionResponse.from(guncel);
@@ -157,7 +159,7 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
             durumuDegistir(mulakat, istek.status());
         }
         if (istek.scheduledAt() != null) {
-            mulakat.setScheduledAt(istek.scheduledAt());
+            mulakat.setScheduledAt(DatabaseInstants.toStorable(istek.scheduledAt(), "scheduledAt"));
         }
 
         InterviewSession guncel = mulakatDeposu.update(mulakat);
