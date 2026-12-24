@@ -34,7 +34,7 @@ public class CoachWarmUp {
             model.call(new Prompt("Merhaba", ayarlar));
         } catch (RuntimeException hata) {
             // Mesaj yazılmaz: model sunucusunun cevabını taşıyabilir.
-            logYazici.warn("Mülakat koçu önceden hazırlanamadı ({}); ilk istekte yeniden denenecek.",
+            logYazici.warn("Mülakat koçu önceden hazırlanamadı ({}); ilk istek daha uzun sürebilir.",
                     NestedExceptionUtils.getMostSpecificCause(hata).getClass().getSimpleName());
         }
     }

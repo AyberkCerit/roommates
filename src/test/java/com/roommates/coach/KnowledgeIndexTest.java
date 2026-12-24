@@ -2,6 +2,7 @@ package com.roommates.coach;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+import static org.awaitility.Awaitility.await;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -165,9 +166,13 @@ class KnowledgeIndexTest {
         var indeks = indeks(model);
 
         model.unreachable(true);
-        assertThatExceptionOfType(CoachUnavailableException.class).isThrownBy(indeks::ensureReady);
-        assertThatExceptionOfType(CoachUnavailableException.class)
-                .isThrownBy(() -> indeks.search("hashmap", InterviewCategory.TECHNICAL));
+        try (var gunluk = new CapturedLogs("com.roommates.coach")) {
+            assertThatExceptionOfType(CoachUnavailableException.class).isThrownBy(indeks::ensureReady);
+            assertThatExceptionOfType(CoachUnavailableException.class)
+                    .isThrownBy(() -> indeks.search("hashmap", InterviewCategory.TECHNICAL));
+            // Biten denemeden sonraki çağrı yeni bir deneme başlatır.
+            assertThat(gunluk.messages()).hasSize(2);
+        }
 
         model.unreachable(false);
         assertThat(indeks.search("hashmap", InterviewCategory.TECHNICAL)).isNotEmpty();
@@ -179,7 +184,7 @@ class KnowledgeIndexTest {
 
     @Test
     @Timeout(value = 10, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
-    void ensureReady_waitingCallersShareOneFailedAttempt() throws Exception {
+    void search_waitingCallersShareOneFailedAttempt() throws Exception {
         var model = new FakeEmbeddingModel();
         var birak = new CountDownLatch(1);
         var girildi = model.blockUntil(birak);
@@ -188,7 +193,7 @@ class KnowledgeIndexTest {
         var hatalar = new ConcurrentLinkedQueue<Throwable>();
         Runnable cagri = () -> {
             try {
-                indeks.ensureReady();
+                indeks.search("hashmap", InterviewCategory.TECHNICAL);
             } catch (RuntimeException hata) {
                 hatalar.add(hata);
             }
@@ -201,9 +206,13 @@ class KnowledgeIndexTest {
         while (ikinci.getState() != Thread.State.TIMED_WAITING && ikinci.getState() != Thread.State.BLOCKED) {
             Thread.onSpinWait();
         }
-        birak.countDown();
-        ilk.join();
-        ikinci.join();
+        try (var gunluk = new CapturedLogs("com.roommates.coach")) {
+            birak.countDown();
+            ilk.join();
+            ikinci.join();
+            assertThat(gunluk.messages()).singleElement().asString()
+                    .contains("IllegalStateException").doesNotContain("bağlantı yok");
+        }
 
         assertThat(hatalar).hasSize(2).allSatisfy(h -> assertThat(h).isInstanceOf(CoachUnavailableException.class));
         assertThat(model.attempts()).isEqualTo(1);
@@ -211,18 +220,43 @@ class KnowledgeIndexTest {
 
     @Test
     @Timeout(value = 10, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
-    void ensureReady_callerGivesUpWhileTheBuildGoesOn() {
+    void search_callerGivesUpWhileTheBuildGoesOn() {
         var model = new FakeEmbeddingModel();
         var birak = new CountDownLatch(1);
         model.blockUntil(birak);
         var indeks = indeks(model, "sahte-model", Duration.ofSeconds(1));
 
-        assertThatExceptionOfType(CoachUnavailableException.class).isThrownBy(indeks::ensureReady);
+        assertThatExceptionOfType(CoachUnavailableException.class)
+                .isThrownBy(() -> indeks.search("hashmap", InterviewCategory.TECHNICAL));
 
         birak.countDown();
         indeks.ensureReady();
         assertThat(model.embeddedDocuments()).isEqualTo(PARCA_SAYISI);
         assertThat(model.attempts()).isEqualTo(PARCA_SAYISI);
+    }
+
+    /** Bekleyen kalmadığında hatayı alacak kimse yoktur; kurulum kendisi bildirmezse hata kaybolur. */
+    @Test
+    @Timeout(value = 10, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+    void build_thatFailsAfterEveryCallerGaveUp_isLoggedOnce() {
+        var model = new FakeEmbeddingModel();
+        var birak = new CountDownLatch(1);
+        model.blockUntil(birak);
+        model.unreachable(true);
+        var indeks = indeks(model, "sahte-model", Duration.ofMillis(50));
+
+        try (var gunluk = new CapturedLogs("com.roommates.coach")) {
+            for (int i = 0; i < 2; i++) {
+                assertThatExceptionOfType(CoachUnavailableException.class)
+                        .isThrownBy(() -> indeks.search("hashmap", InterviewCategory.TECHNICAL));
+            }
+            assertThat(gunluk.messages()).isEmpty();
+
+            birak.countDown();
+            await().until(() -> !gunluk.messages().isEmpty());
+            assertThat(gunluk.messages()).singleElement().asString()
+                    .contains("IllegalStateException").doesNotContain("bağlantı yok");
+        }
     }
 
     private KnowledgeIndex indeks(FakeEmbeddingModel model) {

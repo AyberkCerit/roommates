@@ -25,6 +25,7 @@ import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.SimpleVectorStore;
 import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
+import org.springframework.core.NestedExceptionUtils;
 
 import com.roommates.interview.InterviewCategory;
 
@@ -37,7 +38,9 @@ public class KnowledgeIndex {
     private static final int EN_COK_PARCA = 4;
     private static final String KATEGORI = "category";
 
+    /** Bir arama, süren kurulumu en çok bu kadar bekler. */
     private static final Duration BEKLEME_SINIRI = Duration.ofSeconds(30);
+    private static final Duration SINIRSIZ = Duration.ofNanos(Long.MAX_VALUE);
 
     private final Map<String, KnowledgeSection> parcalar = new LinkedHashMap<>();
     private final List<Document> belgeler = new ArrayList<>();
@@ -77,16 +80,19 @@ public class KnowledgeIndex {
     }
 
     /**
-     * İndeks hazır değilse dosyadan okur, olmazsa kurar. Aynı anda gelen çağrılar tek denemenin sonucunu
-     * paylaşır; sınır dolunca çağıran vazgeçer, kurulum arka planda sürer.
+     * İndeks hazır değilse dosyadan okur, olmazsa kurar ve bitene kadar bekler. Aynı anda gelen çağrılar,
+     * aramalar da dahil, tek denemenin sonucunu paylaşır.
      */
     public void ensureReady() {
-        hazirDepo();
+        hazirDepo(SINIRSIZ);
     }
 
-    /** Kategoriye uyan ve eşiği geçen en yakın parçalar, en yakını başta. */
+    /**
+     * Kategoriye uyan ve eşiği geçen en yakın parçalar, en yakını başta. İndeksin kurulması uzarsa vazgeçer;
+     * kurulum arka planda sürer.
+     */
     public List<KnowledgeSection> search(String query, InterviewCategory category) {
-        SimpleVectorStore hazir = hazirDepo();
+        SimpleVectorStore hazir = hazirDepo(beklemeSiniri);
         if (parcalar.isEmpty()) {
             return List.of();
         }
@@ -103,9 +109,9 @@ public class KnowledgeIndex {
         }
     }
 
-    private SimpleVectorStore hazirDepo() {
+    private SimpleVectorStore hazirDepo(Duration sinir) {
         try {
-            return suregelenDeneme().get(beklemeSiniri.toNanos(), TimeUnit.NANOSECONDS);
+            return suregelenDeneme().get(sinir.toNanos(), TimeUnit.NANOSECONDS);
         } catch (ExecutionException hata) {
             throw new CoachUnavailableException(hata.getCause());
         } catch (TimeoutException hata) {
@@ -124,6 +130,10 @@ public class KnowledgeIndex {
                     SimpleVectorStore okunan = dosyadanOku();
                     yeni.complete(okunan != null ? okunan : kur());
                 } catch (Throwable hata) {
+                    // Burada yazılır, çünkü bekleyen herkes vazgeçmiş olabilir. Mesaj yazılmaz: model sunucusunun
+                    // cevabını taşıyabilir.
+                    logYazici.warn("Bilgi indeksi hazırlanamadı ({}).",
+                            NestedExceptionUtils.getMostSpecificCause(hata).getClass().getSimpleName());
                     // Deneme her durumda sonuçlanmalı; yoksa sonraki çağrılar sonsuza dek onu bekler.
                     yeni.completeExceptionally(hata);
                 }
