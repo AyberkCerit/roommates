@@ -74,6 +74,16 @@ public class UserRepositoryImpl implements UserRepository {
     }
 
     @Override
+    public Optional<User> findByIdWithRoles(Long id) {
+        List<User> bulunanlar = entityManager
+                .createQuery("SELECT u FROM User u LEFT JOIN FETCH u.roles "
+                        + "WHERE u.id = :id", User.class)
+                .setParameter("id", id)
+                .getResultList();
+        return ilkiniDondur(bulunanlar);
+    }
+
+    @Override
     public Optional<User> findByEmail(String email) {
         List<User> bulunanlar = entityManager
                 .createQuery("SELECT u FROM User u WHERE u.email = :email", User.class)

@@ -15,14 +15,15 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
         version = "0.1.0",
         description = "RoomMates uygulaması için REST API"
     ),
-    security = @SecurityRequirement(name = "basicAuth")
+    security = @SecurityRequirement(name = "bearerAuth")
 )
 
 @Configuration
 @SecurityScheme(
-    name = "basicAuth",
+    name = "bearerAuth",
     type = SecuritySchemeType.HTTP,
-    scheme = "basic"
+    scheme = "bearer",
+    bearerFormat = "JWT"
 )
 public class OpenApiConfig {
 }

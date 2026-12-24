@@ -12,7 +12,7 @@ public interface VideoQueueService {
 
     VideoResponse findById(Long roomId, Long videoId);
 
-    VideoResponse create(Long roomId, VideoCreateRequest request, String username);
+    VideoResponse create(Long roomId, VideoCreateRequest request, Long userId);
 
     VideoResponse update(Long roomId, Long videoId, VideoUpdateRequest request);
 

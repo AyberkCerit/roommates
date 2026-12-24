@@ -9,24 +9,24 @@ import org.springframework.stereotype.Component;
 public class UserSeeder implements ApplicationRunner {
     private final UserService kullaniciServisi;
     private final String adminParolasi;
-    private final String editorParolasi;
-    private final String viewerParolasi;
+    private final String ayseParolasi;
+    private final String mehmetParolasi;
     private final String pasifParolasi;
 
     public UserSeeder(UserService kullaniciServisi,
                       @Value("${roommates.seed.admin-password}") String adminParolasi,
-                      @Value("${roommates.seed.editor-password}") String editorParolasi,
-                      @Value("${roommates.seed.viewer-password}") String viewerParolasi,
+                      @Value("${roommates.seed.ayse-password}") String ayseParolasi,
+                      @Value("${roommates.seed.mehmet-password}") String mehmetParolasi,
                       @Value("${roommates.seed.inactive-password}") String pasifParolasi) {
         this.kullaniciServisi = kullaniciServisi;
         this.adminParolasi = adminParolasi;
-        this.editorParolasi = editorParolasi;
-        this.viewerParolasi = viewerParolasi;
+        this.ayseParolasi = ayseParolasi;
+        this.mehmetParolasi = mehmetParolasi;
         this.pasifParolasi = pasifParolasi;
     }
 
     @Override
     public void run(ApplicationArguments args) {
-        kullaniciServisi.seedDefaultUsers(adminParolasi, editorParolasi, viewerParolasi, pasifParolasi);
+        kullaniciServisi.seedDefaultUsers(adminParolasi, ayseParolasi, mehmetParolasi, pasifParolasi);
     }
 }

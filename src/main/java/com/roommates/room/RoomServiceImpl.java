@@ -56,8 +56,8 @@ public class RoomServiceImpl implements RoomService {
 
     @Override
     @Transactional
-    public RoomResponse create(RoomCreateRequest istek, String username) {
-        Optional<User> bulunan = kullaniciDeposu.findByUsername(username);
+    public RoomResponse create(RoomCreateRequest istek, Long userId) {
+        Optional<User> bulunan = kullaniciDeposu.findById(userId);
         if (bulunan.isEmpty()) {
             throw new InvalidRequestException("Giriş yapan kullanıcı bulunamadı");
         }

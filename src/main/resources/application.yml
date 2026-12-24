@@ -19,13 +19,20 @@ spring:
           prefer_native_enum_types: false
 
 roommates:
+  jwt:
+    # Varsayılanı yoktur; tanımlı değilse uygulama açılmaz.
+    secret: ${JWT_SECRET}
+    ttl-minutes: 60
+  cors:
+    # Virgülle ayrılmış kaynaklar; boşsa hiçbir kaynağa izin verilmez.
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:}
   study:
     default-focus-minutes: 25
     default-break-minutes: 5
   seed:
     admin-password: ${SEED_ADMIN_PASSWORD:Admin.2026!}
-    editor-password: ${SEED_EDITOR_PASSWORD:Editor.2026!}
-    viewer-password: ${SEED_VIEWER_PASSWORD:Viewer.2026!}
+    ayse-password: ${SEED_AYSE_PASSWORD:Ayse.2026!}
+    mehmet-password: ${SEED_MEHMET_PASSWORD:Mehmet.2026!}
     inactive-password: ${SEED_INACTIVE_PASSWORD:Pasif.2026!}
 
 management:

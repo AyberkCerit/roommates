@@ -59,13 +59,13 @@ public class VideoQueueServiceImpl implements VideoQueueService {
 
     @Override
     @Transactional
-    public VideoResponse create(Long roomId, VideoCreateRequest istek, String username) {
+    public VideoResponse create(Long roomId, VideoCreateRequest istek, Long userId) {
         Room oda = odayiBul(roomId);
         if (oda.getType() != RoomType.WATCH) {
             throw new InvalidRequestException("Video yalnız izleme odasına eklenebilir");
         }
 
-        Optional<User> bulunan = kullaniciDeposu.findByUsername(username);
+        Optional<User> bulunan = kullaniciDeposu.findById(userId);
         if (bulunan.isEmpty()) {
             throw new InvalidRequestException("Giriş yapan kullanıcı bulunamadı");
         }

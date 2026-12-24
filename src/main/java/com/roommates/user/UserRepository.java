@@ -16,6 +16,8 @@ public interface UserRepository {
 
     Optional<User> findByUsernameWithRoles(String username);
 
+    Optional<User> findByIdWithRoles(Long id);
+
     Optional<User> findByEmail(String email);
 
     void flush();

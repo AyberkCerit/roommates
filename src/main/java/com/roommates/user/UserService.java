@@ -9,8 +9,8 @@ import com.roommates.user.dto.UserUpdateRequest;
 
 public interface UserService {
     void seedDefaultUsers(String adminPassword,
-                          String editorPassword,
-                          String viewerPassword,
+                          String aysePassword,
+                          String mehmetPassword,
                           String inactivePassword);
 
     List<UserResponse> findAll(Boolean enabled);

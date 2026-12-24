@@ -12,7 +12,7 @@ public interface RoomService {
 
     RoomResponse findById(Long id);
 
-    RoomResponse create(RoomCreateRequest request, String username);
+    RoomResponse create(RoomCreateRequest request, Long userId);
 
     RoomResponse update(Long id, RoomUpdateRequest request);
 

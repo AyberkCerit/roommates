@@ -1,10 +1,13 @@
 package com.roommates.common.error;
 
+import java.io.IOException;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 
+import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,6 +18,11 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AuthenticationServiceException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.web.AuthenticationEntryPoint;
+import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
@@ -31,9 +39,15 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     private static final Logger logYazici = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     private final Clock saat;
+    private final AuthenticationEntryPoint girisHatasiYazici;
+    private final AccessDeniedHandler yetkiHatasiYazici;
 
-    public GlobalExceptionHandler(Clock saat) {
+    public GlobalExceptionHandler(Clock saat,
+                                  AuthenticationEntryPoint girisHatasiYazici,
+                                  AccessDeniedHandler yetkiHatasiYazici) {
         this.saat = saat;
+        this.girisHatasiYazici = girisHatasiYazici;
+        this.yetkiHatasiYazici = yetkiHatasiYazici;
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)
@@ -54,6 +68,27 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return cevapOlustur(HttpStatus.CONFLICT, hata.getMessage(), istek);
     }
 
+    @ExceptionHandler(ForbiddenOperationException.class)
+    public ResponseEntity<ErrorResponse> yasakIslemHatasiniYakala(ForbiddenOperationException hata,
+                                                                  HttpServletRequest istek) {
+        return cevapOlustur(HttpStatus.FORBIDDEN, hata.getMessage(), istek);
+    }
+
+    // Controller ve servisten çıkan güvenlik hataları, filtreden çıkanlarla aynı yazıcılardan geçer.
+    @ExceptionHandler(AccessDeniedException.class)
+    public void yetkiHatasiniYakala(AccessDeniedException hata,
+                                    HttpServletRequest istek,
+                                    HttpServletResponse cevap) throws IOException, ServletException {
+        yetkiHatasiYazici.handle(istek, cevap, hata);
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    public void kimlikHatasiniYakala(AuthenticationException hata,
+                                     HttpServletRequest istek,
+                                     HttpServletResponse cevap) throws IOException, ServletException {
+        girisHatasiYazici.commence(istek, cevap, hata);
+    }
+
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponse> veritabaniHatasiniYakala(DataIntegrityViolationException hata,
                                                                   HttpServletRequest istek) {
@@ -61,7 +96,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return cevapOlustur(HttpStatus.CONFLICT, "Kayıt mevcut verilerle çakışıyor", istek);
     }
 
-    @ExceptionHandler(Exception.class)
+    // AuthenticationServiceException kimliğin değil sunucunun hatasıdır (ör. girişte veritabanı kapalı).
+    @ExceptionHandler({Exception.class, AuthenticationServiceException.class})
     public ResponseEntity<ErrorResponse> beklenmeyenHatayiYakala(Exception hata,
                                                                  HttpServletRequest istek) {
         logYazici.error("Beklenmeyen hata: " + istek.getMethod() + " " + istek.getRequestURI(), hata);

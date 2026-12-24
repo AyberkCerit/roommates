@@ -1,9 +1,13 @@
-# Testler bu parolalara güvenir; SEED_*_PASSWORD ortam değişkenleri onları değiştirmesin.
+# Testler bu değerlere güvenir; ortam değişkenleri onları değiştirmesin.
 roommates:
+  jwt:
+    secret: "yalniz-testlerde-kullanilan-anahtar-0123456789"
+  cors:
+    allowed-origins: "http://localhost:5173"
   seed:
     admin-password: "Admin.2026!"
-    editor-password: "Editor.2026!"
-    viewer-password: "Viewer.2026!"
+    ayse-password: "Ayse.2026!"
+    mehmet-password: "Mehmet.2026!"
     inactive-password: "Pasif.2026!"
 
 spring:

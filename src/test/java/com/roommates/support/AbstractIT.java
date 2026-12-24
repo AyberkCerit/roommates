@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.ApplicationContext;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -16,10 +17,12 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@Import(TestUsers.class)
 public abstract class AbstractIT {
     private static final TestDatabase.Schema SEMA = TestDatabase.createSchema();
 
     protected MockMvcTester mvc;
+    protected TestUsers users;
 
     @DynamicPropertySource
     static void veritabaniAyarlari(DynamicPropertyRegistry ayarlar) {
@@ -29,7 +32,8 @@ public abstract class AbstractIT {
     }
 
     @BeforeEach
-    void mvcHazirla(ApplicationContext baglam) {
+    void ortakHazirla(ApplicationContext baglam) {
         mvc = baglam.getBean(MockMvcTester.class);
+        users = baglam.getBean(TestUsers.class);
     }
 }

@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import com.roommates.common.error.ErrorResponse;
+import com.roommates.common.security.CurrentUser;
 import com.roommates.room.dto.RoomCreateRequest;
 import com.roommates.room.dto.RoomPatchRequest;
 import com.roommates.room.dto.RoomResponse;
@@ -79,7 +80,7 @@ public class RoomController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public ResponseEntity<RoomResponse> odaEkle(@Valid @RequestBody RoomCreateRequest istek,
                                                 Authentication girisYapan) {
-        RoomResponse yeniOda = odaServisi.create(istek, girisYapan.getName());
+        RoomResponse yeniOda = odaServisi.create(istek, CurrentUser.id(girisYapan));
 
         URI adres = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}")

@@ -11,6 +11,7 @@ import java.util.Set;
 import jakarta.persistence.PersistenceException;
 
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,6 +42,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @PreAuthorize("hasRole('ADMIN')")
     @Transactional(readOnly = true)
     public List<UserResponse> findAll(Boolean enabled) {
         List<User> kullanicilar = kullaniciDeposu.findByEnabled(enabled);
@@ -53,6 +55,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @PreAuthorize("hasRole('ADMIN')")
     @Transactional(readOnly = true)
     public UserResponse findById(Long id) {
         User kullanici = kullaniciyiBul(id);
@@ -60,6 +63,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @PreAuthorize("hasRole('ADMIN')")
     @Transactional
     public UserResponse create(UserCreateRequest istek) {
         kullaniciAdiBostaMi(istek.username(), null);
@@ -83,6 +87,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @PreAuthorize("hasRole('ADMIN')")
     @Transactional
     public UserResponse update(Long id, UserUpdateRequest istek) {
         User kullanici = kullaniciyiBul(id);
@@ -103,6 +108,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @PreAuthorize("hasRole('ADMIN')")
     @Transactional
     public UserResponse patch(Long id, UserPatchRequest istek) {
         User kullanici = kullaniciyiBul(id);
@@ -137,6 +143,7 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @PreAuthorize("hasRole('ADMIN')")
     @Transactional
     public void delete(Long id) {
         User kullanici = kullaniciyiBul(id);
@@ -151,34 +158,17 @@ public class UserServiceImpl implements UserService {
         }
     }
 
+    // Açılışta giriş yapmış kimse yoktur; bu metoda @PreAuthorize konmaz.
     @Override
     @Transactional
     public void seedDefaultUsers(String adminPassword,
-                                 String editorPassword,
-                                 String viewerPassword,
+                                 String aysePassword,
+                                 String mehmetPassword,
                                  String inactivePassword) {
-        Role viewer = roluBulVeyaOlustur(Role.VIEWER);
-        Role editor = roluBulVeyaOlustur(Role.EDITOR);
-        Role admin = roluBulVeyaOlustur(Role.ADMIN);
-
-        Set<Role> adminRolleri = new HashSet<>();
-        adminRolleri.add(viewer);
-        adminRolleri.add(editor);
-        adminRolleri.add(admin);
-        ornekKullaniciOlustur("admin", adminPassword, "Yönetici", true, adminRolleri);
-
-        Set<Role> editorRolleri = new HashSet<>();
-        editorRolleri.add(viewer);
-        editorRolleri.add(editor);
-        ornekKullaniciOlustur("editor", editorPassword, "Editör", true, editorRolleri);
-
-        Set<Role> viewerRolleri = new HashSet<>();
-        viewerRolleri.add(viewer);
-        ornekKullaniciOlustur("viewer", viewerPassword, "İzleyici", true, viewerRolleri);
-
-        Set<Role> pasifRolleri = new HashSet<>();
-        pasifRolleri.add(viewer);
-        ornekKullaniciOlustur("pasif", inactivePassword, "Pasif Kullanıcı", false, pasifRolleri);
+        ornekKullaniciOlustur("admin", adminPassword, "Yönetici", true, Set.of(Role.USER, Role.ADMIN));
+        ornekKullaniciOlustur("ayse", aysePassword, "Ayşe", true, Set.of(Role.USER));
+        ornekKullaniciOlustur("mehmet", mehmetPassword, "Mehmet", true, Set.of(Role.USER));
+        ornekKullaniciOlustur("pasif", inactivePassword, "Pasif Kullanıcı", false, Set.of(Role.USER));
     }
 
     private User kullaniciyiBul(Long id) {
@@ -215,16 +205,8 @@ public class UserServiceImpl implements UserService {
         return roller;
     }
 
-    private Role roluBulVeyaOlustur(String rolAdi) {
-        Optional<Role> bulunan = rolDeposu.findByName(rolAdi);
-        if (bulunan.isPresent()) {
-            return bulunan.get();
-        }
-        return rolDeposu.save(new Role(rolAdi));
-    }
-
     private void ornekKullaniciOlustur(String kullaniciAdi, String parola, String gorunenAd,
-                                       boolean aktifMi, Set<Role> roller) {
+                                       boolean aktifMi, Set<String> rolAdlari) {
         if (kullaniciDeposu.findByUsername(kullaniciAdi).isPresent()) {
             return;
         }
@@ -234,7 +216,7 @@ public class UserServiceImpl implements UserService {
         Instant simdi = Instant.now(saat);
 
         User yeniKullanici = new User(kullaniciAdi, sifreliParola, eposta, gorunenAd, aktifMi, simdi);
-        yeniKullanici.setRoles(roller);
+        yeniKullanici.setRoles(rolleriBul(rolAdlari));
         kullaniciDeposu.save(yeniKullanici);
     }
 }

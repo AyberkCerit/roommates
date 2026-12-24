@@ -10,8 +10,7 @@ import jakarta.persistence.Table;
 @Entity
 @Table(name = "roles")
 public class Role {
-    public static final String VIEWER = "ROLE_VIEWER";
-    public static final String EDITOR = "ROLE_EDITOR";
+    public static final String USER = "ROLE_USER";
     public static final String ADMIN = "ROLE_ADMIN";
 
     @Id

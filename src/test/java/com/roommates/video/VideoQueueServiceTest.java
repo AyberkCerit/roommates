@@ -33,6 +33,7 @@ import com.roommates.video.dto.VideoPatchRequest;
 @ExtendWith(MockitoExtension.class)
 class VideoQueueServiceTest {
     private static final Long ODA = 7L;
+    private static final Long EKLEYEN = 5L;
     private static final Instant SIMDI = Instant.parse("2026-12-24T10:00:00Z");
 
     @Mock
@@ -58,7 +59,7 @@ class VideoQueueServiceTest {
     void insertingAtFirstPosition_shiftsAllDown() {
         izlemeOdasi();
 
-        servis.create(ODA, yeniVideo(1), "editor");
+        servis.create(ODA, yeniVideo(1), EKLEYEN);
 
         verify(videoDeposu).shiftPositions(ODA, 1, 3, 1);
     }
@@ -67,7 +68,7 @@ class VideoQueueServiceTest {
     void insertingPastTheEnd_isRejected() {
         izlemeOdasi();
 
-        assertThatThrownBy(() -> servis.create(ODA, yeniVideo(5), "editor"))
+        assertThatThrownBy(() -> servis.create(ODA, yeniVideo(5), EKLEYEN))
                 .isInstanceOf(InvalidRequestException.class);
         verify(videoDeposu, never()).shiftPositions(anyLong(), anyInt(), anyInt(), anyInt());
         verify(videoDeposu, never()).save(any());
@@ -87,7 +88,7 @@ class VideoQueueServiceTest {
 
     private void izlemeOdasi() {
         when(oda.getType()).thenReturn(RoomType.WATCH);
-        when(kullaniciDeposu.findByUsername("editor")).thenReturn(Optional.of(ekleyen));
+        when(kullaniciDeposu.findById(EKLEYEN)).thenReturn(Optional.of(ekleyen));
     }
 
     private static VideoCreateRequest yeniVideo(int sira) {
