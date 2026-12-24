@@ -29,7 +29,7 @@
 	<properties>
 		<java.version>25</java.version>
 		<!-- surefire ve failsafe bu özelliği okur. -->
-		<argLine>-javaagent:${org.mockito:mockito-core:jar} -Xshare:off</argLine>
+		<argLine>-javaagent:"${org.mockito:mockito-core:jar}" -Xshare:off</argLine>
 	</properties>
 	<dependencies>
 		<dependency>

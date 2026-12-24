@@ -37,7 +37,11 @@ class RoomLimitsIT extends AbstractIT {
     static Stream<Arguments> sinirlar() {
         return yontemlerle(
                 Arguments.of("name", "", false),
-                Arguments.of("name", "   ", false));
+                Arguments.of("name", "   ", false),
+                Arguments.of("maxMembers", 1, false),
+                Arguments.of("maxMembers", 2, true),
+                Arguments.of("maxMembers", 50, true),
+                Arguments.of("maxMembers", 51, false));
     }
 
     @ParameterizedTest(name = "{0} {1}=\"{2}\" geçerli={3}")

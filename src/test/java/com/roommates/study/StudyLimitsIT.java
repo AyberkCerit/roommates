@@ -42,7 +42,21 @@ class StudyLimitsIT extends AbstractIT {
     static Stream<Arguments> sinirlar() {
         return yontemlerle(
                 Arguments.of("title", "", false),
-                Arguments.of("title", "   ", false));
+                Arguments.of("title", "   ", false),
+                Arguments.of("title", "a".repeat(100), true),
+                Arguments.of("title", "a".repeat(101), false),
+                Arguments.of("focusMinutes", 0, false),
+                Arguments.of("focusMinutes", 1, true),
+                Arguments.of("focusMinutes", 180, true),
+                Arguments.of("focusMinutes", 181, false),
+                Arguments.of("breakMinutes", 0, false),
+                Arguments.of("breakMinutes", 1, true),
+                Arguments.of("breakMinutes", 60, true),
+                Arguments.of("breakMinutes", 61, false),
+                Arguments.of("rounds", 0, false),
+                Arguments.of("rounds", 1, true),
+                Arguments.of("rounds", 12, true),
+                Arguments.of("rounds", 13, false));
     }
 
     @ParameterizedTest(name = "{0} {1}=\"{2}\" geçerli={3}")

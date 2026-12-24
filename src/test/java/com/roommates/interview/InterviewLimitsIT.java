@@ -48,10 +48,14 @@ class InterviewLimitsIT extends AbstractIT {
         return Stream.concat(
                 yontemlerle(Stream.of("POST", "PUT", "PATCH"),
                         Arguments.of("topic", "", false),
-                        Arguments.of("topic", "   ", false)),
+                        Arguments.of("topic", "   ", false),
+                        Arguments.of("topic", "a".repeat(100), true),
+                        Arguments.of("topic", "a".repeat(101), false)),
                 yontemlerle(Stream.of("PUT", "PATCH"),
                         Arguments.of("question", "", false),
-                        Arguments.of("question", "   ", false)));
+                        Arguments.of("question", "   ", false),
+                        Arguments.of("question", "a".repeat(500), true),
+                        Arguments.of("question", "a".repeat(501), false)));
     }
 
     @ParameterizedTest(name = "{0} {1}=\"{2}\" geçerli={3}")

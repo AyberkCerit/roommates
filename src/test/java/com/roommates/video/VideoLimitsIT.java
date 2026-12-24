@@ -46,7 +46,14 @@ class VideoLimitsIT extends AbstractIT {
                 Arguments.of("title", "", false),
                 Arguments.of("title", "   ", false),
                 Arguments.of("youtubeVideoId", "", false),
-                Arguments.of("youtubeVideoId", "           ", false));
+                Arguments.of("youtubeVideoId", "           ", false),
+                Arguments.of("youtubeVideoId", "abcDEF12_-9", true),
+                Arguments.of("youtubeVideoId", "abcDEF1234", false),
+                Arguments.of("youtubeVideoId", "abcDEF123456", false),
+                Arguments.of("youtubeVideoId", "abcDEF1234!", false),
+                Arguments.of("title", "a", true),
+                Arguments.of("title", "a".repeat(200), true),
+                Arguments.of("title", "a".repeat(201), false));
     }
 
     @ParameterizedTest(name = "{0} {1}=\"{2}\" geçerli={3}")

@@ -230,6 +230,13 @@ class RoomOwnershipIT extends AbstractIT {
         MvcTestResult liste = listele(disaridan, ad);
         assertThat((List<?>) oku(liste, "$.content")).isEmpty();
         assertThat((Integer) oku(liste, "$.totalElements")).isZero();
+        // Görünürlük filtresi başkasının özel odasını açmaz.
+        MvcTestResult ozeller = mvc.get().uri("/api/rooms")
+                .header(HttpHeaders.AUTHORIZATION, disaridan.bearer())
+                .param("q", ad).param("visibility", "PRIVATE").exchange();
+        assertThat(ozeller).hasStatus(HttpStatus.OK);
+        assertThat((List<?>) oku(ozeller, "$.content")).isEmpty();
+        assertThat((Integer) oku(ozeller, "$.totalElements")).isZero();
 
         MvcTestResult uyeninGordugu = getir(uye, oda);
         assertThat(uyeninGordugu).hasStatus(HttpStatus.OK);
