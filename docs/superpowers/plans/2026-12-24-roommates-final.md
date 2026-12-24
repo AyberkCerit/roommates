@@ -301,7 +301,7 @@ Gereksinimlerde açıkça yazmayan ama kullanıcıyı en olası biçimde etkiley
 - `KnowledgeIndex.search(String query, InterviewCategory category): List<KnowledgeSection>` — en çok 4 parça, eşik `roommates.coach.similarity-threshold` (0.5)
 - `KnowledgeIndex.ensureReady(): void` — indeks yoksa kurar; model kapalıysa `CoachUnavailableException` (503)
 
-**Ayarlar:** `spring.ai.ollama.chat.model=qwen3.5:4b`, `chat.think=false`, `chat.temperature=0.3`, `embedding.model=bge-m3`, `init.pull-model-strategy=never`, `spring.ai.retry.max-attempts=1` (varsayılanı 10; kapalı modelde dakikalarca bekletir), `spring.http.clients.read-timeout=60s`. Model diskten ilk kez 34 saniyede yüklendi; 30 saniye, bilgisayar yeni açıldığında ilk isteği düşürürdü.
+**Ayarlar:** `spring.ai.ollama.chat.model=qwen3.5:4b`, `chat.think=false`, `chat.temperature=0.3`, `embedding.model=bge-m3`, `init.pull-model-strategy=never`, `spring.ai.retry.max-attempts=0` (değer yeniden deneme sayısıdır; 0 hiç denemez, varsayılan 10), `spring.http.clients.read-timeout=60s`. Model diskten ilk kez 34 saniyede yüklendi; 30 saniye, bilgisayar yeni açıldığında ilk isteği düşürürdü.
 
 - [ ] Başarısız testleri yaz (sahte `EmbeddingModel` ile, Ollama'sız):
   - `load_readsAllNotes` → 12 belge; her parçada `docId`, başlık ve kategori dolu; boş parça yok; `docId`'ler benzersiz.
