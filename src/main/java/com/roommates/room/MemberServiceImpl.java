@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,6 +14,10 @@ import com.roommates.common.error.ConflictException;
 import com.roommates.common.error.ForbiddenOperationException;
 import com.roommates.common.error.InvalidRequestException;
 import com.roommates.common.error.ResourceNotFoundException;
+import com.roommates.common.event.MemberRemoved;
+import com.roommates.common.event.MembersChanged;
+import com.roommates.common.event.RoomEvent;
+import com.roommates.common.event.RoomEventType;
 import com.roommates.common.web.PageQuery;
 import com.roommates.common.web.PageResponse;
 import com.roommates.common.web.SortParser;
@@ -37,6 +42,7 @@ public class MemberServiceImpl implements MemberService {
     private final RoomInviteRepository davetDeposu;
     private final UserRepository kullaniciDeposu;
     private final RoomAccess odaErisimi;
+    private final ApplicationEventPublisher olayYayinci;
     private final Clock saat;
 
     public MemberServiceImpl(RoomMembershipRepository uyelikDeposu,
@@ -44,12 +50,14 @@ public class MemberServiceImpl implements MemberService {
                              RoomInviteRepository davetDeposu,
                              UserRepository kullaniciDeposu,
                              RoomAccess odaErisimi,
+                             ApplicationEventPublisher olayYayinci,
                              Clock saat) {
         this.uyelikDeposu = uyelikDeposu;
         this.engelDeposu = engelDeposu;
         this.davetDeposu = davetDeposu;
         this.kullaniciDeposu = kullaniciDeposu;
         this.odaErisimi = odaErisimi;
+        this.olayYayinci = olayYayinci;
         this.saat = saat;
     }
 
@@ -75,6 +83,7 @@ public class MemberServiceImpl implements MemberService {
         Instant simdi = Instant.now(saat);
         RoomMembership uyelik = uyelikDeposu.save(new RoomMembership(oda, kullanici, RoomRole.MEMBER, simdi));
         oda.touch(simdi);
+        yayinla(RoomEventType.MEMBERS_CHANGED, roomId, new MembersChanged(userId));
         return new JoinResult(MemberResponse.from(uyelik), true);
     }
 
@@ -114,7 +123,10 @@ public class MemberServiceImpl implements MemberService {
             throw new InvalidRequestException("Rol MODERATOR veya MEMBER olmalı");
         }
 
-        hedef.setRole(istek.role());
+        if (hedef.getRole() != istek.role()) {
+            hedef.setRole(istek.role());
+            yayinla(RoomEventType.MEMBERS_CHANGED, roomId, new MembersChanged(targetId));
+        }
         return MemberResponse.from(hedef);
     }
 
@@ -158,6 +170,7 @@ public class MemberServiceImpl implements MemberService {
             throw new InvalidRequestException("Oda sahibi odadan ayrılamaz; odayı silmesi gerekir");
         }
         uyelikDeposu.delete(uyelik);
+        yayinla(RoomEventType.MEMBER_REMOVED, roomId, new MemberRemoved(userId, MemberRemoved.Reason.LEFT));
     }
 
     private void cikar(Room oda, Long targetId, Long userId) {
@@ -172,6 +185,8 @@ public class MemberServiceImpl implements MemberService {
 
         uyelikDeposu.delete(hedef);
         engelDeposu.save(new RoomBan(oda, hedef.getUser(), Instant.now(saat)));
+        yayinla(RoomEventType.MEMBER_REMOVED, oda.getId(),
+                new MemberRemoved(targetId, MemberRemoved.Reason.REMOVED));
     }
 
     // Süresi geçmiş, iptal edilmiş, bilinmeyen ve başka odanın kodu aynı cevabı alır: cevap kod hakkında
@@ -192,6 +207,10 @@ public class MemberServiceImpl implements MemberService {
         if (!gecerli) {
             throw new InvalidRequestException("Davet kodu geçersiz");
         }
+    }
+
+    private void yayinla(RoomEventType tur, Long roomId, Object govde) {
+        olayYayinci.publishEvent(new RoomEvent(tur, roomId, Instant.now(saat), govde));
     }
 
     private RoomMembership uyeligiBul(Long roomId, Long userId) {

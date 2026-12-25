@@ -1,0 +1,16 @@
+package com.roommates.common.event;
+
+public enum RoomEventType {
+    MESSAGE_CREATED,
+    MESSAGE_UPDATED,
+    MESSAGE_DELETED,
+    QUEUE_CHANGED,
+    SESSION_CHANGED,
+    PHASE_CHANGED,
+    PARTICIPANTS_CHANGED,
+    MEMBERS_CHANGED,
+    MEMBER_REMOVED,
+    PLAYBACK_CHANGED,
+    PRESENCE_CHANGED,
+    ROOM_DELETED
+}

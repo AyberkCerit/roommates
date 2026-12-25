@@ -14,6 +14,8 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import org.springframework.context.ApplicationEventPublisher;
+
 import com.roommates.common.error.InvalidRequestException;
 import com.roommates.user.User;
 import com.roommates.user.UserRepository;
@@ -40,7 +42,8 @@ class MemberServiceTest {
         when(uyelikDeposu.save(any())).thenAnswer(cagri -> cagri.getArgument(0));
         when(kullaniciDeposu.findById(2L)).thenReturn(Optional.of(mock(User.class)));
         uyeServisi = new MemberServiceImpl(uyelikDeposu, mock(RoomBanRepository.class), davetDeposu,
-                kullaniciDeposu, odaErisimi, Clock.fixed(SIMDI, ZoneOffset.UTC));
+                kullaniciDeposu, odaErisimi, mock(ApplicationEventPublisher.class),
+                Clock.fixed(SIMDI, ZoneOffset.UTC));
     }
 
     @Test

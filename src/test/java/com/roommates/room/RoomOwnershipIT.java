@@ -7,6 +7,7 @@ import static org.mockito.Mockito.doAnswer;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,6 +21,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.aop.support.AopUtils;
 import org.springframework.context.ApplicationContext;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -52,7 +54,8 @@ import com.roommates.video.VideoQueueItemRepository;
 class RoomOwnershipIT extends AbstractIT {
     private static final long OLMAYAN_ODA = 999_999_999L;
     private static final List<String> ODAYA_BAGLI_TABLOLAR = List.of(
-            "room_memberships", "room_bans", "room_invites", "video_queue_items", "study_sessions", "interview_sessions");
+            "room_memberships", "room_bans", "room_invites", "video_queue_items", "study_sessions", "interview_sessions",
+            "messages");
 
     private ApplicationContext baglam;
     private RoomRepository odaDeposu;
@@ -329,6 +332,19 @@ class RoomOwnershipIT extends AbstractIT {
         }
     }
 
+    /** Adımlar sırayla çalışır; aynı sırayı alan iki adımın hangisinin önce geleceği belirsiz kalırdı. */
+    @Test
+    void roomContentRemovers_haveDistinctOrders_andMessagesComeLast() {
+        List<RoomContentRemover> siliciler = baglam.getBeansOfType(RoomContentRemover.class).values().stream()
+                .sorted(Comparator.comparingInt(RoomContentRemover::order))
+                .toList();
+
+        assertThat(siliciler).extracting(RoomContentRemover::order).doesNotHaveDuplicates();
+        assertThat(siliciler).extracting(silici -> AopUtils.getTargetClass(silici).getSimpleName())
+                .containsExactly("VideoRoomContentRemover", "StudyRoomContentRemover",
+                        "InterviewRoomContentRemover", "MessageRoomContentRemover");
+    }
+
     @Test
     void delete_failureHalfway_leavesEverythingInPlace() {
         Long oda = doluOda();
@@ -348,7 +364,7 @@ class RoomOwnershipIT extends AbstractIT {
                 (tablo, kalan) -> assertThat(kalan).as(tablo).isZero());
         assertThat(getir(sahip, oda)).hasStatus(HttpStatus.OK);
         assertThat(satirSayisi("room_memberships", oda)).isEqualTo(2);
-        for (String tablo : List.of("room_bans", "room_invites", "video_queue_items", "study_sessions", "interview_sessions")) {
+        for (String tablo : ODAYA_BAGLI_TABLOLAR.stream().filter(ad -> !ad.equals("room_memberships")).toList()) {
             assertThat(satirSayisi(tablo, oda)).as(tablo).isEqualTo(1);
         }
     }
@@ -408,7 +424,10 @@ class RoomOwnershipIT extends AbstractIT {
         assertThat(sonuc).bodyJson().extractingPath("$.lastActivityAt").isEqualTo("2026-12-20T08:30:00Z");
     }
 
-    /** İki üyesi, bir engellisi, bir davet kodu, bir videosu, bir çalışma ve bir mülakat oturumu olan oda. */
+    /**
+     * İki üyesi, bir engellisi, bir davet kodu, bir videosu, bir mesajı, bir çalışma ve bir mülakat oturumu olan
+     * oda.
+     */
     private Long doluOda() {
         TestUser uye = users.create();
         TestUser engelli = users.create();
@@ -425,6 +444,8 @@ class RoomOwnershipIT extends AbstractIT {
                     + "VALUES (?, ?, 0, UTC_TIMESTAMP(6))", oda, UUID.randomUUID().toString().substring(0, 22));
             baglam.getBean(VideoQueueItemRepository.class)
                     .save(new VideoQueueItem("dQw4w9WgXcQ", "Video", 1, kayit, ikinci, simdi));
+            veritabani.update("INSERT INTO messages (room_id, author_id, content, sent_at) "
+                    + "VALUES (?, ?, 'Merhaba', UTC_TIMESTAMP(6))", oda, uye.id());
             baglam.getBean(StudySessionRepository.class).save(new StudySession("Çalışma", 25, 5, 4, kayit));
             baglam.getBean(InterviewSessionRepository.class).save(new InterviewSession("Java",
                     InterviewCategory.TECHNICAL, "Soru?", InterviewStatus.SCHEDULED, simdi, kayit, birinci, ikinci));

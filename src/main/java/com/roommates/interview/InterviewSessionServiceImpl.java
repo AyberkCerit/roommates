@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -15,6 +16,9 @@ import org.springframework.transaction.annotation.Transactional;
 import com.roommates.common.error.ForbiddenOperationException;
 import com.roommates.common.error.InvalidRequestException;
 import com.roommates.common.error.ResourceNotFoundException;
+import com.roommates.common.event.RoomEvent;
+import com.roommates.common.event.RoomEventType;
+import com.roommates.common.event.SessionChanged;
 import com.roommates.common.time.DatabaseInstants;
 import com.roommates.common.web.PageQuery;
 import com.roommates.common.web.PageResponse;
@@ -42,6 +46,7 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
     private final RoomMembershipRepository uyelikDeposu;
     private final UserRepository kullaniciDeposu;
     private final RoomAccess odaErisimi;
+    private final ApplicationEventPublisher olayYayinci;
     private final Clock saat;
     private final QuestionProvider teknikSoruSaglayici;
     private final QuestionProvider davranissalSoruSaglayici;
@@ -50,6 +55,7 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
                                        RoomMembershipRepository uyelikDeposu,
                                        UserRepository kullaniciDeposu,
                                        RoomAccess odaErisimi,
+                                       ApplicationEventPublisher olayYayinci,
                                        Clock saat,
                                        QuestionProvider technicalQuestionProvider,
                                        @Qualifier("behavioral") @Lazy QuestionProvider behavioralQuestionProvider) {
@@ -57,6 +63,7 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
         this.uyelikDeposu = uyelikDeposu;
         this.kullaniciDeposu = kullaniciDeposu;
         this.odaErisimi = odaErisimi;
+        this.olayYayinci = olayYayinci;
         this.saat = saat;
         this.teknikSoruSaglayici = technicalQuestionProvider;
         this.davranissalSoruSaglayici = behavioralQuestionProvider;
@@ -105,6 +112,7 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
                 oda, mulakatci, aday);
         mulakatDeposu.save(yeniMulakat);
         oda.touch(Instant.now(saat));
+        oturumDegisti(istek.roomId(), yeniMulakat.getId());
 
         return InterviewSessionResponse.from(yeniMulakat);
     }
@@ -115,6 +123,7 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
         InterviewSession mulakat = odayiKilitleyipBul(id, userId);
 
         RoomAccess.requireSameRoom(mulakat.getRoom().getId(), istek.roomId());
+        InterviewSessionResponse onceki = InterviewSessionResponse.from(mulakat);
         katilimcilariDegistir(mulakat, istek.interviewerId(), istek.candidateId(), userId);
         durumuDegistir(mulakat, istek.status());
         mulakat.setTopic(istek.topic());
@@ -122,8 +131,7 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
         mulakat.setQuestion(istek.question());
         mulakat.setScheduledAt(DatabaseInstants.toStorable(istek.scheduledAt(), "scheduledAt"));
 
-        InterviewSession guncel = mulakatDeposu.update(mulakat);
-        return InterviewSessionResponse.from(guncel);
+        return kaydet(onceki, mulakat);
     }
 
     @Override
@@ -144,6 +152,7 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
         if (istek.candidateId() != null) {
             adayId = istek.candidateId();
         }
+        InterviewSessionResponse onceki = InterviewSessionResponse.from(mulakat);
         katilimcilariDegistir(mulakat, mulakatciId, adayId, userId);
 
         if (istek.topic() != null) {
@@ -162,15 +171,30 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
             mulakat.setScheduledAt(DatabaseInstants.toStorable(istek.scheduledAt(), "scheduledAt"));
         }
 
-        InterviewSession guncel = mulakatDeposu.update(mulakat);
-        return InterviewSessionResponse.from(guncel);
+        return kaydet(onceki, mulakat);
     }
 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public void delete(Long id, Long userId) {
         InterviewSession mulakat = odayiKilitleyipBul(id, userId);
+        Long roomId = mulakat.getRoom().getId();
         mulakatDeposu.delete(mulakat);
+        oturumDegisti(roomId, id);
+    }
+
+    // Aynı değerleri yineleyen güncelleme bir değişiklik değildir; olay yayınlanmaz.
+    private InterviewSessionResponse kaydet(InterviewSessionResponse onceki, InterviewSession mulakat) {
+        InterviewSessionResponse sonraki = InterviewSessionResponse.from(mulakatDeposu.update(mulakat));
+        if (!sonraki.equals(onceki)) {
+            oturumDegisti(sonraki.roomId(), sonraki.id());
+        }
+        return sonraki;
+    }
+
+    private void oturumDegisti(Long roomId, Long oturumId) {
+        olayYayinci.publishEvent(new RoomEvent(RoomEventType.SESSION_CHANGED, roomId, Instant.now(saat),
+                new SessionChanged(oturumId, SessionChanged.Kind.INTERVIEW)));
     }
 
     private String soruSec(InterviewCategory kategori, String konu) {

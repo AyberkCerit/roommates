@@ -13,6 +13,7 @@ import jakarta.persistence.PersistenceException;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -24,9 +25,13 @@ import com.roommates.common.error.ConflictException;
 import com.roommates.common.error.DatabaseErrorSummary;
 import com.roommates.common.error.InvalidRequestException;
 import com.roommates.common.error.ResourceNotFoundException;
+import com.roommates.common.event.MemberRemoved;
+import com.roommates.common.event.RoomEvent;
+import com.roommates.common.event.RoomEventType;
 import com.roommates.common.web.PageQuery;
 import com.roommates.common.web.PageResponse;
 import com.roommates.common.web.SortParser;
+import com.roommates.room.RoomMembershipRepository;
 import com.roommates.user.dto.UserCreateRequest;
 import com.roommates.user.dto.UserPatchRequest;
 import com.roommates.user.dto.UserResponse;
@@ -44,17 +49,23 @@ public class UserServiceImpl implements UserService {
     private final PasswordEncoder parolaSifreleyici;
     private final Clock saat;
     private final UserUniqueness benzersizlik;
+    private final RoomMembershipRepository uyelikDeposu;
+    private final ApplicationEventPublisher olayYayinci;
 
     public UserServiceImpl(UserRepository kullaniciDeposu,
                            RoleRepository rolDeposu,
                            PasswordEncoder parolaSifreleyici,
                            Clock saat,
-                           UserUniqueness benzersizlik) {
+                           UserUniqueness benzersizlik,
+                           RoomMembershipRepository uyelikDeposu,
+                           ApplicationEventPublisher olayYayinci) {
         this.kullaniciDeposu = kullaniciDeposu;
         this.rolDeposu = rolDeposu;
         this.parolaSifreleyici = parolaSifreleyici;
         this.saat = saat;
         this.benzersizlik = benzersizlik;
+        this.uyelikDeposu = uyelikDeposu;
+        this.olayYayinci = olayYayinci;
     }
 
     @Override
@@ -163,7 +174,11 @@ public class UserServiceImpl implements UserService {
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional
     public void delete(Long id) {
-        User kullanici = kullaniciyiBul(id);
+        // Üyelikler veritabanında basamaklı silinir; olayları için önce okunur. Kullanıcı satırının kilidi ilk
+        // sorgudur: eşzamanlı bir katılım ya burada görünür ya da silmeyi bekleyip başarısız olur. Oda kilitlenmez.
+        User kullanici = kullaniciDeposu.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Kullanıcı", id));
+        List<Long> odalari = uyelikDeposu.findRoomIdsByUserId(id);
 
         try {
             kullaniciDeposu.delete(kullanici);
@@ -171,6 +186,11 @@ public class UserServiceImpl implements UserService {
         } catch (DataIntegrityViolationException | PersistenceException hata) {
             logYazici.warn("Kullanıcı silinemedi: id=" + id + " " + DatabaseErrorSummary.of(hata));
             throw new ConflictException("Kullanıcının odası, oturumu veya eklediği video olduğu için silinemez");
+        }
+
+        for (Long roomId : odalari) {
+            olayYayinci.publishEvent(new RoomEvent(RoomEventType.MEMBER_REMOVED, roomId, Instant.now(saat),
+                    new MemberRemoved(id, MemberRemoved.Reason.ACCOUNT_DELETED)));
         }
     }
 

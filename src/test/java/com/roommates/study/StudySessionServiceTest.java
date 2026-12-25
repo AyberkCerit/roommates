@@ -13,6 +13,8 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import org.springframework.context.ApplicationEventPublisher;
+
 import com.roommates.room.Room;
 import com.roommates.room.RoomAccess;
 import com.roommates.room.RoomType;
@@ -38,7 +40,7 @@ class StudySessionServiceTest {
         when(odaErisimi.lockRoom(1L)).thenReturn(oda);
         when(oturumDeposu.update(any())).thenAnswer(cagri -> cagri.getArgument(0));
         servis = new StudySessionServiceImpl(oturumDeposu, mock(StudyTimerRegistry.class), odaErisimi,
-                Clock.fixed(SIMDI, ZoneOffset.UTC), 25, 5);
+                mock(ApplicationEventPublisher.class), Clock.fixed(SIMDI, ZoneOffset.UTC), 25, 5);
     }
 
     @Test

@@ -25,5 +25,8 @@ public interface RoomMembershipRepository {
 
     void delete(RoomMembership membership);
 
+    /** Kullanıcının üye olduğu odaların numaraları, artan sırada. */
+    List<Long> findRoomIdsByUserId(Long userId);
+
     int deleteByRoomId(Long roomId);
 }

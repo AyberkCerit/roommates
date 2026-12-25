@@ -21,6 +21,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import org.springframework.context.ApplicationEventPublisher;
+
 import com.roommates.common.error.InvalidRequestException;
 import com.roommates.room.Room;
 import com.roommates.room.RoomAccess;
@@ -49,7 +51,8 @@ class VideoQueueServiceTest {
 
     @BeforeEach
     void hazirla() {
-        servis = new VideoQueueServiceImpl(videoDeposu, odaErisimi, Clock.fixed(SIMDI, ZoneOffset.UTC));
+        servis = new VideoQueueServiceImpl(videoDeposu, odaErisimi, mock(ApplicationEventPublisher.class),
+                Clock.fixed(SIMDI, ZoneOffset.UTC));
         when(odaErisimi.lockRoom(ODA)).thenReturn(oda);
         when(odaErisimi.requireMember(ODA, MODERATOR))
                 .thenReturn(new RoomMembership(oda, moderator, RoomRole.MODERATOR, SIMDI));

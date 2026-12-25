@@ -1,15 +1,20 @@
 package com.roommates.room;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Comparator;
+import java.util.List;
+
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.roommates.interview.InterviewSessionRepository;
-import com.roommates.study.StudySessionRepository;
-import com.roommates.video.VideoQueueItemRepository;
+import com.roommates.common.event.RoomEvent;
+import com.roommates.common.event.RoomEventType;
 
 /**
- * Odayı ona bağlı her şeyle birlikte siler; yetki denetlemez. Odaya bağlı yeni bir tablo ekleyen
- * modülün silme adımı da buraya, odanın silinmesinden önceye eklenir.
+ * Odayı ona bağlı her şeyle birlikte siler; yetki denetlemez. Başka modüllerin içeriğini onların
+ * {@link RoomContentRemover} adımları siler; bu paketin kendi tabloları onlardan sonra gelir.
  */
 @Service
 public class RoomDeletionService {
@@ -18,39 +23,43 @@ public class RoomDeletionService {
     private final RoomMembershipRepository uyelikDeposu;
     private final RoomBanRepository engelDeposu;
     private final RoomInviteRepository davetDeposu;
-    private final VideoQueueItemRepository videoDeposu;
-    private final StudySessionRepository calismaDeposu;
-    private final InterviewSessionRepository mulakatDeposu;
+    private final List<RoomContentRemover> icerikSiliciler;
+    private final ApplicationEventPublisher olayYayinci;
+    private final Clock saat;
 
     public RoomDeletionService(RoomAccess odaErisimi,
                                RoomRepository odaDeposu,
                                RoomMembershipRepository uyelikDeposu,
                                RoomBanRepository engelDeposu,
                                RoomInviteRepository davetDeposu,
-                               VideoQueueItemRepository videoDeposu,
-                               StudySessionRepository calismaDeposu,
-                               InterviewSessionRepository mulakatDeposu) {
+                               List<RoomContentRemover> icerikSiliciler,
+                               ApplicationEventPublisher olayYayinci,
+                               Clock saat) {
         this.odaErisimi = odaErisimi;
         this.odaDeposu = odaDeposu;
         this.uyelikDeposu = uyelikDeposu;
         this.engelDeposu = engelDeposu;
         this.davetDeposu = davetDeposu;
-        this.videoDeposu = videoDeposu;
-        this.calismaDeposu = calismaDeposu;
-        this.mulakatDeposu = mulakatDeposu;
+        this.icerikSiliciler = icerikSiliciler.stream()
+                .sorted(Comparator.comparingInt(RoomContentRemover::order))
+                .toList();
+        this.olayYayinci = olayYayinci;
+        this.saat = saat;
     }
 
     @Transactional
     public void delete(Long roomId) {
         Room oda = odaErisimi.lockRoom(roomId);
 
-        videoDeposu.deleteByRoomId(roomId);
-        calismaDeposu.deleteByRoomId(roomId);
-        mulakatDeposu.deleteByRoomId(roomId);
+        for (RoomContentRemover silici : icerikSiliciler) {
+            silici.removeByRoomId(roomId);
+        }
         // Kullanıcı silme de engel ve davet satırlarını üyelikten önce kilitler; ters sıra deadlock üretir.
         engelDeposu.deleteByRoomId(roomId);
         davetDeposu.deleteByRoomId(roomId);
         uyelikDeposu.deleteByRoomId(roomId);
         odaDeposu.delete(oda);
+
+        olayYayinci.publishEvent(new RoomEvent(RoomEventType.ROOM_DELETED, roomId, Instant.now(saat), null));
     }
 }

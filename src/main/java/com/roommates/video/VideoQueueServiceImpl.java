@@ -6,11 +6,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.roommates.common.error.InvalidRequestException;
 import com.roommates.common.error.ResourceNotFoundException;
+import com.roommates.common.event.QueueChanged;
+import com.roommates.common.event.RoomEvent;
+import com.roommates.common.event.RoomEventType;
 import com.roommates.room.Room;
 import com.roommates.room.RoomAccess;
 import com.roommates.room.RoomMembership;
@@ -27,13 +31,16 @@ public class VideoQueueServiceImpl implements VideoQueueService {
 
     private final VideoQueueItemRepository videoDeposu;
     private final RoomAccess odaErisimi;
+    private final ApplicationEventPublisher olayYayinci;
     private final Clock saat;
 
     public VideoQueueServiceImpl(VideoQueueItemRepository videoDeposu,
                                  RoomAccess odaErisimi,
+                                 ApplicationEventPublisher olayYayinci,
                                  Clock saat) {
         this.videoDeposu = videoDeposu;
         this.odaErisimi = odaErisimi;
+        this.olayYayinci = olayYayinci;
         this.saat = saat;
     }
 
@@ -90,6 +97,7 @@ public class VideoQueueServiceImpl implements VideoQueueService {
                 oda, uyelik.getUser(), simdi);
         videoDeposu.save(yeniVideo);
         oda.touch(simdi);
+        kuyrukDegisti(roomId, yeniVideo.getId());
 
         return VideoResponse.from(yeniVideo);
     }
@@ -99,6 +107,7 @@ public class VideoQueueServiceImpl implements VideoQueueService {
     public VideoResponse update(Long roomId, Long videoId, VideoUpdateRequest istek, Long userId) {
         Room oda = odaErisimi.lockRoom(roomId);
         VideoQueueItem video = degistirilecekVideoyuBul(roomId, videoId, userId);
+        VideoResponse onceki = VideoResponse.from(video);
 
         if (!istek.position().equals(video.getPosition())) {
             odaErisimi.requireModerator(roomId, userId);
@@ -107,8 +116,7 @@ public class VideoQueueServiceImpl implements VideoQueueService {
         video.setYoutubeVideoId(istek.youtubeVideoId());
         video.setTitle(istek.title());
 
-        VideoQueueItem guncel = videoDeposu.update(video);
-        return VideoResponse.from(guncel);
+        return kaydet(onceki, video);
     }
 
     @Override
@@ -125,6 +133,7 @@ public class VideoQueueServiceImpl implements VideoQueueService {
             throw new InvalidRequestException("Birincil anahtar (id) PATCH ile değiştirilemez");
         }
 
+        VideoResponse onceki = VideoResponse.from(video);
         if (siraDegisiyor) {
             tasi(oda, video, istek.position());
         }
@@ -135,8 +144,7 @@ public class VideoQueueServiceImpl implements VideoQueueService {
             video.setTitle(istek.title());
         }
 
-        VideoQueueItem guncel = videoDeposu.update(video);
-        return VideoResponse.from(guncel);
+        return kaydet(onceki, video);
     }
 
     @Override
@@ -150,6 +158,21 @@ public class VideoQueueServiceImpl implements VideoQueueService {
 
         videoDeposu.delete(video);
         videoDeposu.shiftPositions(roomId, eskiSira + 1, videoSayisi, -1);
+        kuyrukDegisti(roomId, videoId);
+    }
+
+    // Aynı değerleri yineleyen güncelleme bir değişiklik değildir; olay yayınlanmaz.
+    private VideoResponse kaydet(VideoResponse onceki, VideoQueueItem video) {
+        VideoResponse sonraki = VideoResponse.from(videoDeposu.update(video));
+        if (!sonraki.equals(onceki)) {
+            kuyrukDegisti(sonraki.roomId(), sonraki.id());
+        }
+        return sonraki;
+    }
+
+    private void kuyrukDegisti(Long roomId, Long videoId) {
+        olayYayinci.publishEvent(new RoomEvent(RoomEventType.QUEUE_CHANGED, roomId, Instant.now(saat),
+                new QueueChanged(videoId)));
     }
 
     private void tasi(Room oda, VideoQueueItem video, int yeniSira) {

@@ -91,6 +91,15 @@ public class RoomMembershipRepositoryImpl implements RoomMembershipRepository {
     }
 
     @Override
+    public List<Long> findRoomIdsByUserId(Long userId) {
+        return entityManager
+                .createQuery("SELECT m.room.id FROM RoomMembership m WHERE m.user.id = :userId "
+                        + "ORDER BY m.room.id", Long.class)
+                .setParameter("userId", userId)
+                .getResultList();
+    }
+
+    @Override
     public void delete(RoomMembership membership) {
         entityManager.remove(membership);
     }

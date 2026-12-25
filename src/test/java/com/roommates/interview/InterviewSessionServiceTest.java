@@ -16,6 +16,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import org.springframework.context.ApplicationEventPublisher;
+
 import com.roommates.interview.dto.InterviewSessionCreateRequest;
 import com.roommates.interview.dto.InterviewSessionPatchRequest;
 import com.roommates.room.Room;
@@ -49,7 +51,7 @@ class InterviewSessionServiceTest {
         mulakatci = uye(2L);
         aday = uye(3L);
         servis = new InterviewSessionServiceImpl(mulakatDeposu, uyelikDeposu, mock(UserRepository.class),
-                odaErisimi, Clock.fixed(SIMDI, ZoneOffset.UTC), konu -> "teknik: " + konu, konu -> "davranışsal: " + konu);
+                odaErisimi, mock(ApplicationEventPublisher.class), Clock.fixed(SIMDI, ZoneOffset.UTC), konu -> "teknik: " + konu, konu -> "davranışsal: " + konu);
     }
 
     @ParameterizedTest

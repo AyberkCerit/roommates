@@ -383,6 +383,34 @@ class MembershipIT extends AbstractIT {
         assertThat(uyeSayisi(oda)).isEqualTo(3);
     }
 
+    /** Hedef kilitten sonra okunmalı: kilidi beklerken odadan ayrılanın rolü değiştirilemez. */
+    @Test
+    void changeRole_seesLeaveMadeWhileItWaitedForTheLock() throws Exception {
+        Long oda = acikOda(5);
+
+        CompletableFuture<MvcTestResult> istek = RoomLock.whileRequestWaits(odaDeposu, islem, oda,
+                () -> rolDegistir(sahip, oda, uye.id(), "{\"role\": \"MODERATOR\"}"),
+                () -> rooms.removeMember(oda, uye));
+
+        assertThat(istek.get(30, TimeUnit.SECONDS)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(uyeSayisi(oda)).isEqualTo(2);
+    }
+
+    /** Rol kilitten sonra okunmalı: kilidi beklerken moderatörlüğü alınan kişi artık engel kaldıramaz. */
+    @Test
+    void unban_seesDemotionMadeWhileItWaitedForTheLock() throws Exception {
+        Long oda = acikOda(5);
+        assertThat(cikar(sahip, oda, uye)).hasStatus(HttpStatus.NO_CONTENT);
+
+        CompletableFuture<MvcTestResult> istek = RoomLock.whileRequestWaits(odaDeposu, islem, oda,
+                () -> engeliKaldir(moderator, oda, uye.id()),
+                () -> veritabani.update("UPDATE room_memberships SET role = 'MEMBER' "
+                        + "WHERE room_id = ? AND user_id = ?", oda, moderator.id()));
+
+        assertThat(istek.get(30, TimeUnit.SECONDS)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(engelSayisi(oda)).isEqualTo(1);
+    }
+
     /** Sahibi, bir moderatörü ve bir üyesi olan, son etkinliği eski açık oda. */
     private Long acikOda(int enFazlaUye) {
         return oda(RoomVisibility.PUBLIC, enFazlaUye);
