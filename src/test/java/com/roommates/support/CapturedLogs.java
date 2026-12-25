@@ -13,7 +13,14 @@ import ch.qos.logback.core.read.ListAppender;
 public final class CapturedLogs implements AutoCloseable {
     private final Logger gunluk;
     private final Level eskiDuzey;
-    private final ListAppender<ILoggingEvent> kayitlar = new ListAppender<>();
+    private final ListAppender<ILoggingEvent> kayitlar = new ListAppender<>() {
+        @Override
+        protected void append(ILoggingEvent olay) {
+            // MDC ilk okunduğunda kopyalanır; istek bittikten sonra okunursa boş kalırdı.
+            olay.prepareForDeferredProcessing();
+            super.append(olay);
+        }
+    };
 
     public CapturedLogs(String gunlukAdi) {
         gunluk = (Logger) LoggerFactory.getLogger(gunlukAdi);
@@ -25,7 +32,11 @@ public final class CapturedLogs implements AutoCloseable {
     }
 
     public List<String> messages() {
-        return List.copyOf(kayitlar.list).stream().map(ILoggingEvent::getFormattedMessage).toList();
+        return events().stream().map(ILoggingEvent::getFormattedMessage).toList();
+    }
+
+    public List<ILoggingEvent> events() {
+        return List.copyOf(kayitlar.list);
     }
 
     @Override

@@ -1,3 +1,5 @@
+# Bu dosya güvenli taraftır: profil verilmeden açılan uygulamada örnek kullanıcı, Swagger ve sağlık ayrıntısı
+# yoktur. Yerel geliştirme kolaylıkları application-dev.yml'de, canlı ortam kuralları application-prod.yml'dedir.
 spring:
   application:
     name: roommates
@@ -52,6 +54,9 @@ spring:
         connector: jdk
 
 logging:
+  pattern:
+    # İstek kimliği okunur biçimde de görünür (JSON biçimi MDC'yi kendisi yazar).
+    correlation: "%X{requestId:-} "
   level:
     # Hibernate, veritabanı hata mesajını olduğu gibi yazar; benzersizlik hatasında mesaj e-postayı taşır.
     # Hata kaybolmaz: GlobalExceptionHandler kısıt ihlallerini, kilit çakışmalarını ve diğer veri bütünlüğü
@@ -93,10 +98,8 @@ roommates:
     # Not araması ve iki model denemesinin toplam süresi.
     time-limit: 60s
   seed:
-    admin-password: ${SEED_ADMIN_PASSWORD:Admin.2026!}
-    ayse-password: ${SEED_AYSE_PASSWORD:Ayse.2026!}
-    mehmet-password: ${SEED_MEHMET_PASSWORD:Mehmet.2026!}
-    inactive-password: ${SEED_INACTIVE_PASSWORD:Pasif.2026!}
+    # Verilmişse açılışta yalnız "admin" oluşturulur; var olan hesaba dokunulmaz.
+    admin-password: ${SEED_ADMIN_PASSWORD:}
 
 management:
   endpoints:
@@ -105,11 +108,17 @@ management:
         include: health,info,metrics
   endpoint:
     health:
-      show-details: when-authorized
+      show-details: never
       roles: ROLE_ADMIN
   info:
     env:
       enabled: true
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
 
 info:
   app:

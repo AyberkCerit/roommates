@@ -18,6 +18,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import com.roommates.common.error.ConflictException;
 import com.roommates.common.error.DatabaseErrorSummary;
@@ -208,7 +209,8 @@ public class UserServiceImpl implements UserService {
 
     private void ornekKullaniciOlustur(String kullaniciAdi, String parola, String gorunenAd,
                                        boolean aktifMi, Set<String> rolAdlari) {
-        if (kullaniciDeposu.findByUsername(kullaniciAdi).isPresent()) {
+        // Parolası verilmeyen örnek hesap kurulmaz.
+        if (!StringUtils.hasText(parola) || kullaniciDeposu.findByUsername(kullaniciAdi).isPresent()) {
             return;
         }
 

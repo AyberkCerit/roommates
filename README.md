@@ -58,7 +58,7 @@ Bağlantı bilgileri ortam değişkenlerinden okunur:
 
 [.env.example](.env.example) dosyasını `.env.local` adıyla kopyalayıp `DB_PASSWORD` değerini doldurun. `.env.local` git'e girmez.
 
-Örnek kullanıcıların parolaları da isterseniz `SEED_ADMIN_PASSWORD`, `SEED_EDITOR_PASSWORD`, `SEED_VIEWER_PASSWORD`, `SEED_INACTIVE_PASSWORD` değişkenleriyle değiştirilebilir. Verilmezse 7. bölümdeki varsayılanlar kullanılır.
+Örnek kullanıcıların parolaları da isterseniz `SEED_ADMIN_PASSWORD`, `SEED_EDITOR_PASSWORD`, `SEED_VIEWER_PASSWORD`, `SEED_INACTIVE_PASSWORD` değişkenleriyle değiştirilebilir. Geliştirme profilinde (`dev`) verilmezse 7. bölümdeki varsayılanlar kullanılır. Profil verilmeden açılan uygulamada örnek kullanıcı ve Swagger yoktur.
 
 ## 5. Çalıştırma
 
@@ -68,7 +68,7 @@ Bağlantı bilgileri ortam değişkenlerinden okunur:
 scripts/run-local.sh
 ```
 
-Betik `.env.local` dosyasını okuyup `./mvnw spring-boot:run` çalıştırır.
+Betik `.env.local` dosyasını okuyup `./mvnw spring-boot:run` çalıştırır; `SPRING_PROFILES_ACTIVE` verilmemişse `dev` profilini seçer.
 
 **Windows PowerShell:**
 
@@ -76,10 +76,11 @@ Betik `.env.local` dosyasını okuyup `./mvnw spring-boot:run` çalıştırır.
 $env:DB_URL = "jdbc:mysql://localhost:3306/roommates"
 $env:DB_USERNAME = "roommates"
 $env:DB_PASSWORD = "seçtiğiniz-parola"
+$env:SPRING_PROFILES_ACTIVE = "dev"
 .\mvnw.cmd spring-boot:run
 ```
 
-**IntelliJ IDEA / Spring Tools:** IDE `.env.local` dosyasını okumaz. Run Configuration içindeki *Environment variables* alanına `DB_URL`, `DB_USERNAME` ve `DB_PASSWORD` değerlerini girip `RoomMatesApplication` sınıfını çalıştırın.
+**IntelliJ IDEA / Spring Tools:** IDE `.env.local` dosyasını okumaz. Run Configuration içindeki *Environment variables* alanına `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` ve `SPRING_PROFILES_ACTIVE=dev` değerlerini girip `RoomMatesApplication` sınıfını çalıştırın.
 
 Uygulama açıldığında log'da şu satırlar görünür:
 

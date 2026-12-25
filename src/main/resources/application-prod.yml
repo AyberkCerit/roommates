@@ -1,0 +1,15 @@
+# Canlı ortam. Değişkenlerin varsayılanı yoktur; eksik olanı ProfileCheck açılışta adıyla bildirir.
+# JWT_SECRET ana dosyada da varsayılansızdır.
+spring:
+  main:
+    # Çıktının her satırı bir JSON nesnesi olsun.
+    banner-mode: off
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+
+logging:
+  structured:
+    format:
+      console: ecs

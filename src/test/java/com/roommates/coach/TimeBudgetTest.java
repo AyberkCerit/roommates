@@ -11,6 +11,7 @@ import java.util.concurrent.TimeoutException;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.slf4j.MDC;
 
 import com.roommates.common.error.CoachUnavailableException;
 
@@ -23,6 +24,20 @@ class TimeBudgetTest {
 
         assertThat(sure.run(() -> "cevap")).isEqualTo("cevap");
         assertThat(sure.isSpent()).isFalse();
+    }
+
+    @Test
+    void run_carriesTheLogContextToTheStepThread() {
+        MDC.put("requestId", "kimlik-1");
+        try {
+            var sure = new TimeBudget(Duration.ofSeconds(5));
+
+            assertThat(sure.run(() -> MDC.get("requestId"))).isEqualTo("kimlik-1");
+            MDC.remove("requestId");
+            assertThat(sure.run(() -> MDC.get("requestId") == null)).isTrue();
+        } finally {
+            MDC.remove("requestId");
+        }
     }
 
     @Test

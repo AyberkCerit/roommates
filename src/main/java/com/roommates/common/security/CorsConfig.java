@@ -10,6 +10,8 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import com.roommates.common.web.RequestIdFilter;
+
 @Configuration
 public class CorsConfig {
     @Bean
@@ -19,6 +21,7 @@ public class CorsConfig {
         kurallar.setAllowedOrigins(izinliKaynaklar);
         kurallar.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE"));
         kurallar.setAllowedHeaders(List.of(HttpHeaders.AUTHORIZATION, HttpHeaders.CONTENT_TYPE));
+        kurallar.setExposedHeaders(List.of(RequestIdFilter.HEADER));
 
         UrlBasedCorsConfigurationSource kaynak = new UrlBasedCorsConfigurationSource();
         kaynak.registerCorsConfiguration("/**", kurallar);
