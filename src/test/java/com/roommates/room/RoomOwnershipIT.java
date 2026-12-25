@@ -151,6 +151,31 @@ class RoomOwnershipIT extends AbstractIT {
         assertThat(tipsiz).bodyJson().extractingPath("$.type").isEqualTo("WATCH");
     }
 
+    // PATCH gönderilmeyen alana dokunmaz; PUT ise gönderilmeyeni boşaltır (§4.5, ODA-06).
+    @Test
+    void description_keptByPatch_emptiedByPut() {
+        Long oda = rooms.create(sahip, RoomType.WATCH, RoomVisibility.PUBLIC, 5);
+        assertThat(degistir("PATCH", sahip, oda, "{\"description\": \"Kalacak\"}")).hasStatus(HttpStatus.OK);
+
+        assertThat(degistir("PATCH", sahip, oda, "{\"name\": \"Yeni Ad\"}")).hasStatus(HttpStatus.OK);
+        assertThat((String) oku(getir(sahip, oda), "$.description")).isEqualTo("Kalacak");
+
+        assertThat(degistir("PUT", sahip, oda, govde("Yeni Ad", null, 5))).hasStatus(HttpStatus.OK);
+        assertThat((String) oku(getir(sahip, oda), "$.description")).isNull();
+    }
+
+    @Test
+    void patch_withId_isRefused() {
+        Long oda = rooms.create(sahip, RoomType.WATCH, RoomVisibility.PUBLIC, 5);
+
+        MvcTestResult sonuc = degistir("PATCH", sahip, oda, "{\"id\": " + oda + ", \"name\": \"Yeni Ad\"}");
+
+        assertThat(sonuc).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(sonuc).bodyJson().extractingPath("$.message")
+                .isEqualTo("Birincil anahtar (id) PATCH ile değiştirilemez");
+        assertThat((String) oku(getir(sahip, oda), "$.name")).isEqualTo("Test Odası");
+    }
+
     @Test
     void maxMembers_rules() {
         assertThat(olustur("Mülakat Üç", "INTERVIEW", "PUBLIC", 3)).hasStatus(HttpStatus.BAD_REQUEST);
