@@ -58,7 +58,7 @@ Bağlantı bilgileri ortam değişkenlerinden okunur:
 
 [.env.example](.env.example) dosyasını `.env.local` adıyla kopyalayıp `DB_PASSWORD` değerini doldurun. `.env.local` git'e girmez.
 
-Örnek kullanıcıların parolaları da isterseniz `SEED_ADMIN_PASSWORD`, `SEED_EDITOR_PASSWORD`, `SEED_VIEWER_PASSWORD`, `SEED_INACTIVE_PASSWORD` değişkenleriyle değiştirilebilir. Geliştirme profilinde (`dev`) verilmezse 7. bölümdeki varsayılanlar kullanılır. Profil verilmeden açılan uygulamada örnek kullanıcı ve Swagger yoktur.
+Örnek kullanıcıların parolaları da isterseniz `SEED_ADMIN_PASSWORD`, `SEED_AYSE_PASSWORD`, `SEED_MEHMET_PASSWORD`, `SEED_INACTIVE_PASSWORD` değişkenleriyle değiştirilebilir. Geliştirme profilinde (`dev`) verilmezse 7. bölümdeki varsayılanlar kullanılır. Profil verilmeden açılan uygulamada örnek kullanıcı ve Swagger yoktur.
 
 ## 5. Çalıştırma
 

@@ -2,13 +2,19 @@ package com.roommates.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 import javax.sql.DataSource;
@@ -21,6 +27,9 @@ import com.jayway.jsonpath.JsonPath;
 import jakarta.validation.Validator;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.slf4j.Logger;
 import org.springframework.boot.Banner;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
@@ -166,14 +175,20 @@ class ProfileIT {
         for (String gecerli : List.of("istemci-42", "a".repeat(64))) {
             assertThat(donenKimlik(baglam, gecerli)).isEqualTo(gecerli);
         }
-        try (CapturedLogs kayitlar = new CapturedLogs("org.springframework.security.web.FilterChainProxy")) {
-            for (String gecersiz : List.of("", "a".repeat(65), "bosluk var", "alt_cizgi", "tirnak\"li", "çğ",
-                    "iki\nsatir")) {
+        List<String> gecersizler = List.of("a".repeat(65), "bosluk var", "alt_cizgi", "tirnak\"li", "çğ",
+                "iki\nsatir");
+        // Bütün günlük dalları: reddedilen değer ne iletide ne de kimlik alanında görünmeli.
+        try (CapturedLogs kayitlar = new CapturedLogs(Logger.ROOT_LOGGER_NAME)) {
+            assertThat(UUID.fromString(donenKimlik(baglam, ""))).isNotNull();
+            for (String gecersiz : gecersizler) {
                 assertThat(UUID.fromString(donenKimlik(baglam, gecersiz))).isNotNull();
             }
-            assertThat(kayitlar.events())
-                    .extracting(kayit -> kayit.getMDCPropertyMap().get("requestId"))
-                    .doesNotContain("alt_cizgi", "bosluk var");
+            assertThat(kayitlar.events()).isNotEmpty().allSatisfy(kayit -> {
+                for (String gecersiz : gecersizler) {
+                    assertThat(kayit.getFormattedMessage()).doesNotContain(gecersiz);
+                    assertThat(kayit.getMDCPropertyMap().values()).noneMatch(deger -> deger.contains(gecersiz));
+                }
+            });
         }
     }
 
@@ -246,6 +261,7 @@ class ProfileIT {
             Environment ayarlar = yukle("--spring.profiles.active=" + profil);
 
             assertThat(ayarlar.getProperty("logging.level.org.hibernate.orm.jdbc.error")).isEqualTo("off");
+            assertThat(ayarlar.getProperty("logging.level.org.hibernate.orm.connections.pooling")).isEqualTo("warn");
             assertThat(ayarlar.getProperty("logging.level.org.springframework.web.client.DefaultRestClient"))
                     .isEqualTo("info");
             assertThat(ayarlar.getProperty("logging.level.root")).isNull();
@@ -275,6 +291,55 @@ class ProfileIT {
                 .hasMessageContaining("dev")
                 .hasMessageContaining("prod")
                 .hasMessageContaining("birlikte");
+    }
+
+    /**
+     * İçinde "${" olan değer Spring'de çözülemez ve çözücünün hatası değerin tamamını yazar. Hiçbir profilde
+     * değer ne hata zincirinde ne de çıktıda görünmelidir.
+     */
+    @ParameterizedTest
+    @CsvSource({
+            "prod, DB_URL", "prod, DB_USERNAME", "prod, DB_PASSWORD", "prod, JWT_SECRET",
+            "'', DB_URL", "'', DB_PASSWORD", "'', JWT_SECRET", "'', SEED_ADMIN_PASSWORD",
+            "dev, SEED_AYSE_PASSWORD"})
+    void valueWithPlaceholderSyntax_isRefusedWithoutBeingPrinted(String profil, String degisken) {
+        // Adres kapalı bir porttur: açılış ilerlese bile hiçbir veritabanına bağlanmaz.
+        Map<String, String> degerler = new LinkedHashMap<>(Map.of(
+                "DB_URL", "jdbc:mysql://127.0.0.1:1/yok",
+                "DB_USERNAME", "kullanici",
+                "DB_PASSWORD", "parola",
+                "JWT_SECRET", "yer-tutucu-testinin-anahtari-0123456789"));
+        degerler.put(degisken, "GIZLIBAS${zz}GIZLISON-0123456789-0123456789");
+        List<String> secenekler = new ArrayList<>(List.of("--server.port=0"));
+        if (!profil.isEmpty()) {
+            secenekler.add("--spring.profiles.active=" + profil);
+        }
+        degerler.forEach((ad, deger) -> secenekler.add("--" + ad + "=" + deger));
+
+        var cikti = new ByteArrayOutputStream();
+        Throwable hata = ciktiyiYakala(cikti, () -> catchThrowable(
+                () -> baslatici(RoomMatesApplication.class).run(secenekler.toArray(String[]::new)).close()));
+
+        assertThat(hata).isNotNull();
+        for (Throwable neden = hata; neden != null; neden = neden.getCause()) {
+            assertThat(String.valueOf(neden)).doesNotContain("GIZLI");
+        }
+        assertThat(cikti.toString(StandardCharsets.UTF_8)).contains(degisken).doesNotContain("GIZLI");
+        assertThat(hata).hasMessageContaining(degisken).hasMessageContaining("${");
+    }
+
+    /** Çıktı yalnız belleğe gider; beklenen hataların yığın izleri test çıktısını doldurmaz. */
+    private static Throwable ciktiyiYakala(ByteArrayOutputStream hedef, Supplier<Throwable> is) {
+        PrintStream cikti = System.out;
+        PrintStream hataCiktisi = System.err;
+        try (PrintStream yakalayan = new PrintStream(hedef, true, StandardCharsets.UTF_8)) {
+            System.setOut(yakalayan);
+            System.setErr(yakalayan);
+            return is.get();
+        } finally {
+            System.setOut(cikti);
+            System.setErr(hataCiktisi);
+        }
     }
 
     private static MockMvcTester mvc(ApplicationContext baglam) {

@@ -63,6 +63,8 @@ logging:
     # hatalarını (ör. kesilen veya aralık dışı değer) mesajsız özetle (kısıt adı, SQL kodu), kalan beklenmeyen
     # hataları yığın iziyle kaydeder.
     org.hibernate.orm.jdbc.error: "off"
+    # Açılışta veritabanı adresini olduğu gibi yazar; adresin içinde parola olabilir.
+    org.hibernate.orm.connections.pooling: warn
     # Doğrulama hatası nesnesi reddedilen değerleri (parola, e-posta) taşır. Onu çözücü DEBUG'da
     # ("Resolved [...]"), HandlerMethod ise TRACE'te ("Arguments: [...]") yazar.
     org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver: info

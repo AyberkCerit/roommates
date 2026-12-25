@@ -28,6 +28,12 @@ springdoc:
   swagger-ui:
     enabled: true
 
+# dev profilindeki ayar: ayrıntıyı yalnız ADMIN görür (HealthDetailsIT).
+management:
+  endpoint:
+    health:
+      show-details: when-authorized
+
 logging:
   level:
     root: warn
