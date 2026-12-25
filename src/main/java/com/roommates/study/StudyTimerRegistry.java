@@ -89,10 +89,6 @@ public class StudyTimerRegistry {
         calisanZamanlayicilar.remove(sessionId);
     }
 
-    public boolean isActive(Long sessionId) {
-        return calisanZamanlayicilar.containsKey(sessionId);
-    }
-
     List<Timer> timers() {
         return List.copyOf(calisanZamanlayicilar.values());
     }

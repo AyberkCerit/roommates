@@ -53,10 +53,14 @@ public class StudyParticipant {
         this.joinedAt = joinedAt;
     }
 
-    /** Katılımı bitirir; ayrılış, oturumun bitmesi gereken andan sonra olamaz. */
+    /**
+     * Katılımı bitirir; ayrılış, oturumun bitmesi gereken andan sonra ve katılıştan önce olamaz (saat geri
+     * alınmış olabilir).
+     */
     public void leave(Instant at) {
         Instant sinir = session.scheduledEnd();
-        this.leftAt = sinir != null && sinir.isBefore(at) ? sinir : at;
+        Instant an = sinir != null && sinir.isBefore(at) ? sinir : at;
+        this.leftAt = an.isBefore(joinedAt) ? joinedAt : an;
     }
 
     public StudySession getSession() {

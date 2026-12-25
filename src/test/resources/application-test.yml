@@ -11,7 +11,7 @@ roommates:
     inactive-password: "Pasif.2026!"
   study:
     # Zamanlanmış çalışma kapalıdır; testler tick'i kendileri çağırır.
-    tick-cron: "-"
+    tick-delay: "-"
   coach:
     index-file: target/coach/knowledge-index.json
     warm-up: false

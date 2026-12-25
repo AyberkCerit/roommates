@@ -4,12 +4,12 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.annotation.EnableScheduling;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import com.roommates.common.error.DatabaseErrorSummary;
@@ -17,8 +17,8 @@ import com.roommates.common.event.RoomEvent;
 import com.roommates.common.event.RoomEventType;
 
 /**
- * Saniyede bir defterdeki oturumlara bakar: süresi dolanı bitirir, evresi değişeni duyurur. Defter boşsa
- * veritabanına dokunmaz. {@code roommates.study.tick-cron} değeri {@code -} ise kendiliğinden çalışmaz.
+ * Her çalışmada defterdeki oturumlara bakar: süresi dolanı bitirir, evresi değişeni duyurur. Defter boşsa
+ * veritabanına dokunmaz. Ne sıklıkla çalışacağını {@link StudyTickSchedule} belirler.
  */
 @Component
 @EnableScheduling
@@ -45,16 +45,21 @@ public class StudyTicker {
         this.saat = saat;
     }
 
-    @Scheduled(cron = "${roommates.study.tick-cron:* * * * * *}")
+    /** {@link StudyTickSchedule} çağırır. */
     public void tick() {
-        tick(Instant.now(saat));
+        // Saat her oturum için ayrı okunur: kilitte bekleyen bir oturum sonrakilerin evresini bayatlatmasın.
+        tick(() -> Instant.now(saat));
     }
 
     void tick(Instant simdi) {
+        tick(() -> simdi);
+    }
+
+    private void tick(Supplier<Instant> an) {
         for (StudyTimerRegistry.Timer kayit : defter.timers()) {
             Long oturumId = kayit.start().sessionId();
             try {
-                isle(kayit, simdi);
+                isle(kayit, an.get());
                 hataVerenler.remove(oturumId);
             } catch (RuntimeException hata) {
                 if (hataVerenler.add(oturumId)) {

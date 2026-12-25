@@ -14,6 +14,6 @@ public interface StudyParticipantRepository {
 
     List<StudyParticipant> findOpenBySessionId(Long sessionId);
 
-    /** Oturumun bütün katılımları, kullanıcılarıyla birlikte, katılma sırasında. */
+    /** Oturumun bütün katılımları, kullanıcılarıyla birlikte, yazılma (id) sırasında; saate güvenilmez. */
     List<StudyParticipant> findBySessionId(Long sessionId);
 }

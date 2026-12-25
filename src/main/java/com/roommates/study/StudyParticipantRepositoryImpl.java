@@ -54,7 +54,7 @@ public class StudyParticipantRepositoryImpl implements StudyParticipantRepositor
     public List<StudyParticipant> findBySessionId(Long sessionId) {
         return entityManager
                 .createQuery("SELECT p FROM StudyParticipant p JOIN FETCH p.user "
-                        + "WHERE p.session.id = :sessionId ORDER BY p.joinedAt, p.id", StudyParticipant.class)
+                        + "WHERE p.session.id = :sessionId ORDER BY p.id", StudyParticipant.class)
                 .setParameter("sessionId", sessionId)
                 .getResultList();
     }

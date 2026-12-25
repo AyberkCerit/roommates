@@ -212,7 +212,9 @@ public class StudySessionServiceImpl implements StudySessionService {
                 oturum.getBreakMinutes(), oturum.getRounds()));
     }
 
-    private void bitir(StudySession oturum, Instant an) {
+    private void bitir(StudySession oturum, Instant istenen) {
+        // Saat geri alınmışsa bitiş başlangıçtan önceye düşmesin.
+        Instant an = istenen.isBefore(oturum.getStartedAt()) ? oturum.getStartedAt() : istenen;
         oturum.setStatus(StudySessionStatus.FINISHED);
         oturum.setFinishedAt(an);
         katilimDeposu.findOpenBySessionId(oturum.getId()).forEach(katilim -> katilim.leave(an));

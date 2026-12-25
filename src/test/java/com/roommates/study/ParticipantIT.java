@@ -350,7 +350,7 @@ class ParticipantIT extends AbstractIT {
         Long calisan = olustur(oda);
         baslat(calisan);
         assertThat(send(DELETE, sahip, yol(calisan), null)).hasStatus(HttpStatus.NO_CONTENT);
-        assertThat(defter.isActive(calisan)).isFalse();
+        assertThat(kayitli(calisan)).isFalse();
 
         Long biten = olustur(oda);
         baslat(biten);
@@ -371,7 +371,7 @@ class ParticipantIT extends AbstractIT {
         Instant bitis = Instant.parse(read(biten, "$.finishedAt"));
         assertThat(bitis).isBetween(once, Instant.now());
         assertThat((String) read(liste(oturum), "$.participants[0].leftAt")).isEqualTo(read(biten, "$.finishedAt"));
-        assertThat(defter.isActive(oturum)).isFalse();
+        assertThat(kayitli(oturum)).isFalse();
 
         Long gecKalan = olustur(oda);
         baslat(gecKalan);
@@ -401,7 +401,7 @@ class ParticipantIT extends AbstractIT {
         assertThat((String) read(biten, "$.status")).isEqualTo("FINISHED");
         assertThat(Instant.parse(read(biten, "$.finishedAt"))).isEqualTo(bitis);
         assertThat((Boolean) read(biten, "$.timerActive")).isFalse();
-        assertThat(defter.isActive(oturum)).isFalse();
+        assertThat(kayitli(oturum)).isFalse();
         MvcTestResult katilimcilar = liste(oturum);
         assertThat((Object) read(katilimcilar, "$.phase")).isNull();
         assertThat(Instant.parse(read(katilimcilar, "$.participants[0].leftAt"))).isEqualTo(bitis);
@@ -449,7 +449,7 @@ class ParticipantIT extends AbstractIT {
             assertThat((String) read(biten, "$.status")).isEqualTo("FINISHED");
             assertThat((String) read(biten, "$.finishedAt")).isEqualTo("2026-11-10T10:55:00Z");
         }
-        assertThat(defter.isActive(suren)).isTrue();
+        assertThat(kayitli(suren)).isTrue();
         // Yeniden başlatmadan sonra süren evre yeniden duyurulmaz.
         assertThat(olaylar.stream(RoomEvent.class)
                 .filter(olay -> olay.type() == RoomEventType.PHASE_CHANGED)
@@ -465,15 +465,15 @@ class ParticipantIT extends AbstractIT {
             baslat(oturum);
             durum.setRollbackOnly();
         });
-        assertThat(defter.isActive(oturum)).isFalse();
+        assertThat(kayitli(oturum)).isFalse();
 
         baslat(oturum);
-        assertThat(defter.isActive(oturum)).isTrue();
+        assertThat(kayitli(oturum)).isTrue();
         islem.executeWithoutResult(durum -> {
             assertThat(send(PATCH, sahip, yol(oturum), "{\"status\": \"FINISHED\"}")).hasStatus(HttpStatus.OK);
             durum.setRollbackOnly();
         });
-        assertThat(defter.isActive(oturum)).isTrue();
+        assertThat(kayitli(oturum)).isTrue();
     }
 
     @Test
@@ -483,7 +483,7 @@ class ParticipantIT extends AbstractIT {
 
         assertThat(send(DELETE, sahip, "/api/rooms/" + oda, null)).hasStatus(HttpStatus.NO_CONTENT);
 
-        assertThat(defter.isActive(oturum)).isFalse();
+        assertThat(kayitli(oturum)).isFalse();
     }
 
     @Test
@@ -499,8 +499,85 @@ class ParticipantIT extends AbstractIT {
         ticker.tick();
 
         assertThat((String) read(send(GET, sahip, yol(planli), null), "$.status")).isEqualTo("PLANNED");
-        assertThat(List.of(planli, OLMAYAN, OLMAYAN - 1, diger)).noneMatch(defter::isActive);
+        assertThat(List.of(planli, OLMAYAN, OLMAYAN - 1, diger)).noneMatch(this::kayitli);
         assertThat(govdeler(olaylar, RoomEventType.PHASE_CHANGED, oda)).isEmpty();
+    }
+
+    /** Saat geri alınmışsa bitiş başlangıçtan, ayrılış katılıştan önce yazılmaz. */
+    @Test
+    void clockSetBack_neverProducesAnEndBeforeTheStart() {
+        Long oturum = olustur(oda);
+        baslat(oturum);
+        assertThat(katil(uye, oturum)).hasStatus(HttpStatus.CREATED);
+        ileriAl("study_sessions", "started_at", "id", oturum);
+        ileriAl("study_participants", "joined_at", "session_id", oturum);
+
+        assertThat(ayril(uye, oturum, uye)).hasStatus(HttpStatus.NO_CONTENT);
+        MvcTestResult ayrilan = send(GET, sahip, katilimci(oturum, uye), null);
+        assertThat((String) read(ayrilan, "$.leftAt")).isEqualTo(read(ayrilan, "$.joinedAt"));
+
+        MvcTestResult biten = send(PATCH, sahip, yol(oturum), "{\"status\": \"FINISHED\"}");
+        assertThat((String) read(biten, "$.finishedAt")).isEqualTo(read(biten, "$.startedAt"));
+    }
+
+    @Test
+    void latestParticipation_isTheLastOneWritten_evenIfTheClockWentBack() {
+        Long oturum = olustur(oda);
+        assertThat(katil(uye, oturum)).hasStatus(HttpStatus.CREATED);
+        ileriAl("study_participants", "joined_at", "session_id", oturum);
+        assertThat(ayril(uye, oturum, uye)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(katil(uye, oturum)).hasStatus(HttpStatus.CREATED);
+
+        assertThat((String) read(send(GET, uye, katilimci(oturum, uye), null), "$.status")).isEqualTo("ACTIVE");
+        assertThat((String) read(liste(oturum), "$.participants[0].status")).isEqualTo("ACTIVE");
+    }
+
+    /** İki kişi aynı iki oda arasında ters yönlerde geçer; kilitler artan sırada alındığı için deadlock olmaz. */
+    @Test
+    void usersMovingInOppositeDirections_bothSucceed() throws Exception {
+        TestUser diger = users.create();
+        Long digerOda = calismaOdasi();
+        rooms.addMember(oda, diger, RoomRole.MEMBER);
+        rooms.addMember(digerOda, diger, RoomRole.MEMBER);
+        Long birinci = olustur(oda);
+        Long ikinci = olustur(digerOda);
+        assertThat(katil(uye, birinci)).hasStatus(HttpStatus.CREATED);
+        assertThat(katil(diger, ikinci)).hasStatus(HttpStatus.CREATED);
+
+        for (int tur = 0; tur < 10; tur++) {
+            Long hedefUye = tur % 2 == 0 ? ikinci : birinci;
+            Long hedefDiger = tur % 2 == 0 ? birinci : ikinci;
+            assertThat(birlikte(() -> katil(uye, hedefUye), () -> katil(diger, hedefDiger)))
+                    .containsExactly(201, 201);
+        }
+        assertThat(aktifSayisi(uye)).isEqualTo(1);
+        assertThat(aktifSayisi(diger)).isEqualTo(1);
+    }
+
+    /** Hangisi önce gelirse gelsin biten oturumda açık katılım kalmaz. */
+    @Test
+    void joiningAgainstFinishing_leavesNoOpenRow() throws Exception {
+        for (int tur = 0; tur < 10; tur++) {
+            Long yeniOda = calismaOdasi();
+            Long oturum = olustur(yeniOda);
+            baslat(oturum);
+
+            List<Integer> durumlar = birlikte(() -> katil(uye, oturum),
+                    () -> send(PATCH, sahip, yol(oturum), "{\"status\": \"FINISHED\"}"));
+
+            assertThat(durumlar.get(0)).isIn(201, 400);
+            assertThat(durumlar.get(1)).isEqualTo(200);
+            assertThat(aktifSayisi(uye)).isZero();
+        }
+    }
+
+    private void ileriAl(String tablo, String sutun, String anahtar, Long deger) {
+        veritabani.update("UPDATE " + tablo + " SET " + sutun + " = " + sutun + " + INTERVAL 1 HOUR WHERE "
+                + anahtar + " = ?", deger);
+    }
+
+    private boolean kayitli(Long oturum) {
+        return defter.timers().stream().anyMatch(kayit -> kayit.start().sessionId().equals(oturum));
     }
 
     private List<Object> govdeler(ApplicationEvents olaylar, RoomEventType tur, Long odaId) {

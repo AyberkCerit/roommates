@@ -110,6 +110,8 @@ roommates:
   study:
     default-focus-minutes: 25
     default-break-minutes: 5
+    # Biten oturumları kapatan ve evre değişimini duyuran görevin iki çalışması arası; "-" kapatır.
+    tick-delay: 1s
   coach:
     # Kurulan vektör indeksi; silinirse yeniden kurulur.
     index-file: data/knowledge-index.json
