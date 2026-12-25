@@ -9,6 +9,9 @@ roommates:
     ayse-password: "Ayse.2026!"
     mehmet-password: "Mehmet.2026!"
     inactive-password: "Pasif.2026!"
+  study:
+    # Zamanlanmış çalışma kapalıdır; testler tick'i kendileri çağırır.
+    tick-cron: "-"
   coach:
     index-file: target/coach/knowledge-index.json
     warm-up: false

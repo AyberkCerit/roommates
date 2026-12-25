@@ -114,9 +114,10 @@ public class StudySessionController {
 
     @PutMapping("/{id}")
     @Operation(summary = "Çalışma oturumunu tamamen güncelle (yalnız sahip veya moderatör; durum yalnız "
-            + "PLANNED → RUNNING → FINISHED ilerler, oda değişmez)")
+            + "PLANNED → RUNNING → FINISHED ilerler, oda değişmez; süreler yalnız PLANNED iken değişir)")
     @ApiResponse(responseCode = "200", description = "Güncellendi")
-    @ApiResponse(responseCode = "400", description = "Geçersiz istek, durum geçişi veya başka bir roomId",
+    @ApiResponse(responseCode = "400", description = "Geçersiz istek, durum geçişi, başlamış oturumda süre "
+            + "değişikliği veya başka roomId",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "404", description = "Oturum yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
@@ -124,7 +125,7 @@ public class StudySessionController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    @ApiResponse(responseCode = "409", description = "Kayıt aynı anda değişiyor",
+    @ApiResponse(responseCode = "409", description = "Odada çalışan bir oturum var veya kayıt aynı anda değişiyor",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public StudySessionResponse oturumGuncelle(@PathVariable Long id,
                                                @Valid @RequestBody StudySessionUpdateRequest istek,
@@ -134,10 +135,10 @@ public class StudySessionController {
 
     @PatchMapping("/{id}")
     @Operation(summary = "Çalışma oturumunu kısmen güncelle (yalnız sahip veya moderatör; ör. sadece durumunu "
-            + "RUNNING yap, oda değişmez)")
+            + "RUNNING yap, oda değişmez; süreler yalnız PLANNED iken değişir)")
     @ApiResponse(responseCode = "200", description = "Güncellendi")
-    @ApiResponse(responseCode = "400", description = "Geçersiz istek, durum geçişi, başka bir roomId veya gövdede "
-            + "id var",
+    @ApiResponse(responseCode = "400", description = "Geçersiz istek, durum geçişi, başlamış oturumda süre "
+            + "değişikliği, başka roomId veya gövdede id var",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "404", description = "Oturum yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
@@ -145,7 +146,7 @@ public class StudySessionController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    @ApiResponse(responseCode = "409", description = "Kayıt aynı anda değişiyor",
+    @ApiResponse(responseCode = "409", description = "Odada çalışan bir oturum var veya kayıt aynı anda değişiyor",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public StudySessionResponse oturumKismenGuncelle(@PathVariable Long id,
                                                      @Valid @RequestBody StudySessionPatchRequest istek,
@@ -154,7 +155,7 @@ public class StudySessionController {
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Çalışma oturumunu sil (yalnız sahip veya moderatör)")
+    @Operation(summary = "Çalışma oturumunu sil (yalnız sahip veya moderatör; biten oturum silinmez)")
     @ApiResponse(responseCode = "204", description = "Silindi")
     @ApiResponse(responseCode = "404", description = "Oturum yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
@@ -162,7 +163,7 @@ public class StudySessionController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    @ApiResponse(responseCode = "400", description = "Geçersiz numara",
+    @ApiResponse(responseCode = "400", description = "Geçersiz numara veya biten oturum",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "409", description = "Kayıt aynı anda değişiyor",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))

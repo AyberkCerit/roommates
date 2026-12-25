@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.roommates.common.error.ConflictException;
 import com.roommates.common.error.InvalidRequestException;
 import com.roommates.common.error.ResourceNotFoundException;
 import com.roommates.common.event.RoomEvent;
@@ -22,6 +23,7 @@ import com.roommates.common.web.PageResponse;
 import com.roommates.common.web.SortParser;
 import com.roommates.room.Room;
 import com.roommates.room.RoomAccess;
+import com.roommates.room.RoomRepository;
 import com.roommates.room.RoomType;
 import com.roommates.study.dto.StudySessionCreateRequest;
 import com.roommates.study.dto.StudySessionPatchRequest;
@@ -36,7 +38,9 @@ public class StudySessionServiceImpl implements StudySessionService {
             "title", "s.title");
 
     private final StudySessionRepository oturumDeposu;
+    private final StudyParticipantRepository katilimDeposu;
     private final StudyTimerRegistry zamanlayicilar;
+    private final RoomRepository odaDeposu;
     private final RoomAccess odaErisimi;
     private final ApplicationEventPublisher olayYayinci;
     private final Clock saat;
@@ -44,14 +48,18 @@ public class StudySessionServiceImpl implements StudySessionService {
     private final int varsayilanMolaDakikasi;
 
     public StudySessionServiceImpl(StudySessionRepository oturumDeposu,
+                                   StudyParticipantRepository katilimDeposu,
                                    StudyTimerRegistry zamanlayicilar,
+                                   RoomRepository odaDeposu,
                                    RoomAccess odaErisimi,
                                    ApplicationEventPublisher olayYayinci,
                                    Clock saat,
                                    @Value("${roommates.study.default-focus-minutes}") int varsayilanCalismaDakikasi,
                                    @Value("${roommates.study.default-break-minutes}") int varsayilanMolaDakikasi) {
         this.oturumDeposu = oturumDeposu;
+        this.katilimDeposu = katilimDeposu;
         this.zamanlayicilar = zamanlayicilar;
+        this.odaDeposu = odaDeposu;
         this.odaErisimi = odaErisimi;
         this.olayYayinci = olayYayinci;
         this.saat = saat;
@@ -69,7 +77,7 @@ public class StudySessionServiceImpl implements StudySessionService {
         String siralama = SortParser.toOrderBy(sayfa.sort(), SIRALAMA_ALANLARI, "id,desc");
 
         List<StudySessionResponse> oturumlar = oturumDeposu.search(roomId, durum, userId, sayfa, siralama).stream()
-                .map(this::cevabaCevir)
+                .map(StudySessionResponse::from)
                 .toList();
         return PageResponse.of(oturumlar, sayfa, oturumDeposu.count(roomId, durum, userId));
     }
@@ -79,7 +87,7 @@ public class StudySessionServiceImpl implements StudySessionService {
     public StudySessionResponse findById(Long id, Long userId) {
         StudySession oturum = oturumuBul(id);
         odaErisimi.requireMember(oturum.getRoom().getId(), userId);
-        return cevabaCevir(oturum);
+        return StudySessionResponse.from(oturum);
     }
 
     @Override
@@ -106,7 +114,7 @@ public class StudySessionServiceImpl implements StudySessionService {
         oda.touch(Instant.now(saat));
         oturumDegisti(istek.roomId(), yeniOturum.getId());
 
-        return cevabaCevir(yeniOturum);
+        return StudySessionResponse.from(yeniOturum);
     }
 
     @Override
@@ -115,12 +123,11 @@ public class StudySessionServiceImpl implements StudySessionService {
         StudySession oturum = odayiKilitleyipBul(id, userId);
 
         RoomAccess.requireSameRoom(oturum.getRoom().getId(), istek.roomId());
-        StudySessionResponse onceki = cevabaCevir(oturum);
-        durumuDegistir(oturum, istek.status());
+        StudySessionResponse onceki = StudySessionResponse.from(oturum);
+        // Süreler durumdan önce: oturumu başlatan istek zamanlayıcıyı yeni değerlerle kurar.
+        sureleriDegistir(oturum, istek.focusMinutes(), istek.breakMinutes(), istek.rounds());
         oturum.setTitle(istek.title());
-        oturum.setFocusMinutes(istek.focusMinutes());
-        oturum.setBreakMinutes(istek.breakMinutes());
-        oturum.setRounds(istek.rounds());
+        durumuDegistir(oturum, istek.status());
 
         return kaydet(onceki, oturum);
     }
@@ -135,21 +142,13 @@ public class StudySessionServiceImpl implements StudySessionService {
         }
 
         RoomAccess.requireSameRoom(oturum.getRoom().getId(), istek.roomId());
-        StudySessionResponse onceki = cevabaCevir(oturum);
-        if (istek.status() != null) {
-            durumuDegistir(oturum, istek.status());
-        }
+        StudySessionResponse onceki = StudySessionResponse.from(oturum);
+        sureleriDegistir(oturum, istek.focusMinutes(), istek.breakMinutes(), istek.rounds());
         if (istek.title() != null) {
             oturum.setTitle(istek.title());
         }
-        if (istek.focusMinutes() != null) {
-            oturum.setFocusMinutes(istek.focusMinutes());
-        }
-        if (istek.breakMinutes() != null) {
-            oturum.setBreakMinutes(istek.breakMinutes());
-        }
-        if (istek.rounds() != null) {
-            oturum.setRounds(istek.rounds());
+        if (istek.status() != null) {
+            durumuDegistir(oturum, istek.status());
         }
 
         return kaydet(onceki, oturum);
@@ -160,14 +159,17 @@ public class StudySessionServiceImpl implements StudySessionService {
     public void delete(Long id, Long userId) {
         StudySession oturum = odayiKilitleyipBul(id, userId);
         Long roomId = oturum.getRoom().getId();
+        if (oturum.getStatus() == StudySessionStatus.FINISHED) {
+            throw new InvalidRequestException("Biten oturum silinemez");
+        }
         oturumDeposu.delete(oturum);
-        zamanlayicilar.unregister(id);
+        olayYayinci.publishEvent(new TimerStopped(id));
         oturumDegisti(roomId, id);
     }
 
     // Aynı değerleri yineleyen güncelleme bir değişiklik değildir; olay yayınlanmaz.
     private StudySessionResponse kaydet(StudySessionResponse onceki, StudySession oturum) {
-        StudySessionResponse sonraki = cevabaCevir(oturumDeposu.update(oturum));
+        StudySessionResponse sonraki = StudySessionResponse.from(oturumDeposu.update(oturum));
         if (!sonraki.equals(onceki)) {
             oturumDegisti(sonraki.roomId(), sonraki.id());
         }
@@ -190,16 +192,72 @@ public class StudySessionServiceImpl implements StudySessionService {
         }
 
         Instant simdi = Instant.now(saat);
-        if (eskiDurum == StudySessionStatus.PLANNED && yeniDurum == StudySessionStatus.RUNNING) {
-            oturum.setStartedAt(simdi);
-            zamanlayicilar.register(oturum.getId(), simdi);
+        if (yeniDurum == StudySessionStatus.RUNNING) {
+            baslat(oturum, simdi);
+        } else {
+            Instant sinir = oturum.scheduledEnd();
+            bitir(oturum, sinir.isBefore(simdi) ? sinir : simdi);
         }
-        if (eskiDurum == StudySessionStatus.RUNNING && yeniDurum == StudySessionStatus.FINISHED) {
-            zamanlayicilar.unregister(oturum.getId());
-        }
-
-        oturum.setStatus(yeniDurum);
         oturum.getRoom().touch(simdi);
+    }
+
+    private void baslat(StudySession oturum, Instant an) {
+        Long roomId = oturum.getRoom().getId();
+        if (oturumDeposu.existsByRoomIdAndStatus(roomId, StudySessionStatus.RUNNING)) {
+            throw new ConflictException("Bu odada zaten çalışan bir oturum var");
+        }
+        oturum.setStatus(StudySessionStatus.RUNNING);
+        oturum.setStartedAt(an);
+        olayYayinci.publishEvent(new TimerStarted(oturum.getId(), roomId, an, oturum.getFocusMinutes(),
+                oturum.getBreakMinutes(), oturum.getRounds()));
+    }
+
+    private void bitir(StudySession oturum, Instant an) {
+        oturum.setStatus(StudySessionStatus.FINISHED);
+        oturum.setFinishedAt(an);
+        katilimDeposu.findOpenBySessionId(oturum.getId()).forEach(katilim -> katilim.leave(an));
+        olayYayinci.publishEvent(new TimerStopped(oturum.getId()));
+    }
+
+    // Evre ve odak süresi bunlardan hesaplanır; başlamış oturumda değişemez. Aynı değer değişiklik sayılmaz.
+    private void sureleriDegistir(StudySession oturum, Integer calisma, Integer mola, Integer tur) {
+        boolean degisiyor = calisma != null && !calisma.equals(oturum.getFocusMinutes())
+                || mola != null && !mola.equals(oturum.getBreakMinutes())
+                || tur != null && !tur.equals(oturum.getRounds());
+        if (!degisiyor) {
+            return;
+        }
+        if (oturum.getStatus() != StudySessionStatus.PLANNED) {
+            throw new InvalidRequestException("Süreler ve tur sayısı yalnız başlamamış oturumda değiştirilebilir");
+        }
+        if (calisma != null) {
+            oturum.setFocusMinutes(calisma);
+        }
+        if (mola != null) {
+            oturum.setBreakMinutes(mola);
+        }
+        if (tur != null) {
+            oturum.setRounds(tur);
+        }
+    }
+
+    @Override
+    @Transactional
+    public void finishIfDue(Long roomId, Long sessionId, Instant simdi) {
+        // Kilit ilk erişimdir; oda silinmişse oturumu da silinmiştir.
+        boolean odaVar = odaDeposu.findByIdForUpdate(roomId).isPresent();
+        Optional<StudySession> bulunan = odaVar ? oturumDeposu.findById(sessionId) : Optional.empty();
+        if (bulunan.isEmpty() || bulunan.get().getStatus() != StudySessionStatus.RUNNING) {
+            zamanlayicilar.unregister(sessionId);
+            return;
+        }
+        StudySession oturum = bulunan.get();
+        Instant sinir = oturum.scheduledEnd();
+        if (simdi.isBefore(sinir)) {
+            return;
+        }
+        bitir(oturum, sinir);
+        oturumDegisti(roomId, sessionId);
     }
 
     /**
@@ -220,10 +278,5 @@ public class StudySessionServiceImpl implements StudySessionService {
             throw new ResourceNotFoundException("Çalışma oturumu", id);
         }
         return bulunan.get();
-    }
-
-    private StudySessionResponse cevabaCevir(StudySession oturum) {
-        boolean zamanlayiciAktif = zamanlayicilar.isActive(oturum.getId());
-        return StudySessionResponse.from(oturum, zamanlayiciAktif);
     }
 }

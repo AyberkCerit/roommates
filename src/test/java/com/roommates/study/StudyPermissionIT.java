@@ -129,7 +129,8 @@ class StudyPermissionIT extends AbstractIT {
         for (TestUser yetkili : List.of(moderator, sahip)) {
             Long oturum = olustur(yetkili, oda, "Oturum");
 
-            MvcTestResult baslayan = send(PATCH, yetkili, yol(oturum), "{\"status\": \"RUNNING\"}");
+            MvcTestResult baslayan = send(PATCH, yetkili, yol(oturum),
+                    "{\"status\": \"RUNNING\", \"focusMinutes\": 40, \"breakMinutes\": 10, \"rounds\": 2}");
             assertThat(baslayan).hasStatus(HttpStatus.OK);
             assertThat((String) read(baslayan, "$.startedAt")).isNotBlank();
             assertThat((Boolean) read(baslayan, "$.timerActive")).isTrue();
@@ -142,8 +143,11 @@ class StudyPermissionIT extends AbstractIT {
 
             assertThat(send(PATCH, yetkili, yol(oturum), "{\"status\": \"RUNNING\"}"))
                     .hasStatus(HttpStatus.BAD_REQUEST);
-            assertThat(send(DELETE, yetkili, yol(oturum), null)).hasStatus(HttpStatus.NO_CONTENT);
-            assertThat(send(GET, yetkili, yol(oturum), null)).hasStatus(HttpStatus.NOT_FOUND);
+            assertThat(send(DELETE, yetkili, yol(oturum), null)).hasStatus(HttpStatus.BAD_REQUEST);
+
+            Long silinecek = olustur(yetkili, oda, "Silinecek");
+            assertThat(send(DELETE, yetkili, yol(silinecek), null)).hasStatus(HttpStatus.NO_CONTENT);
+            assertThat(send(GET, yetkili, yol(silinecek), null)).hasStatus(HttpStatus.NOT_FOUND);
         }
     }
 
@@ -260,11 +264,12 @@ class StudyPermissionIT extends AbstractIT {
         assertThat(rooms.lastActivity(oda)).isAfter(ESKI);
 
         rooms.setLastActivity(oda, ESKI);
-        assertThat(send(PUT, moderator, yol(oturum), putGovde(null, "Biten", "FINISHED"))).hasStatus(HttpStatus.OK);
+        assertThat(send(PATCH, moderator, yol(oturum), "{\"status\": \"FINISHED\"}")).hasStatus(HttpStatus.OK);
         assertThat(rooms.lastActivity(oda)).isAfter(ESKI);
 
+        Long silinecek = olustur(moderator, oda, "Silinecek");
         rooms.setLastActivity(oda, ESKI);
-        assertThat(send(DELETE, moderator, yol(oturum), null)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(send(DELETE, moderator, yol(silinecek), null)).hasStatus(HttpStatus.NO_CONTENT);
         assertThat(rooms.lastActivity(oda)).isEqualTo(ESKI);
     }
 

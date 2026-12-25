@@ -14,9 +14,10 @@ public record StudySessionResponse(
         Integer rounds,
         StudySessionStatus status,
         Instant startedAt,
+        Instant finishedAt,
         boolean timerActive
 ) {
-    public static StudySessionResponse from(StudySession oturum, boolean zamanlayiciAktif) {
+    public static StudySessionResponse from(StudySession oturum) {
         return new StudySessionResponse(
                 oturum.getId(),
                 oturum.getRoom().getId(),
@@ -26,6 +27,8 @@ public record StudySessionResponse(
                 oturum.getRounds(),
                 oturum.getStatus(),
                 oturum.getStartedAt(),
-                zamanlayiciAktif);
+                oturum.getFinishedAt(),
+                // Defter ancak commit'ten sonra değişir; cevap durumdan söyler.
+                oturum.getStatus() == StudySessionStatus.RUNNING);
     }
 }

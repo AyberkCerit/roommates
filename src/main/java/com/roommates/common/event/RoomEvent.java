@@ -8,8 +8,8 @@ import java.time.Instant;
  *
  * <p>Gövde odanın bütün üyelerine gidebilir: varlık, davet kodu, e-posta, mülakat sorusu veya koç metni taşımaz.
  *
- * @param payload türe göre {@code MessageResponse}, silinen mesajın numarası, bu paketteki bir kayıt ya da
- *                {@code null}
+ * @param payload türe göre {@code MessageResponse}, silinen mesajın numarası, bu paketteki bir kayıt,
+ *                {@code PhaseChanged} ya da {@code null}
  */
 public record RoomEvent(RoomEventType type, Long roomId, Instant at, Object payload) {
     /** Gövde mesaj içeriği taşıyabilir; olayı yazan bir günlük satırına girmez. */

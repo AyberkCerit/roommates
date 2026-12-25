@@ -49,6 +49,9 @@ public class StudySession {
     @Column(name = "started_at")
     private Instant startedAt;
 
+    @Column(name = "finished_at")
+    private Instant finishedAt;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "room_id", nullable = false)
     @OnDelete(action = OnDeleteAction.CASCADE)
@@ -116,6 +119,22 @@ public class StudySession {
 
     public void setStartedAt(Instant startedAt) {
         this.startedAt = startedAt;
+    }
+
+    public Instant getFinishedAt() {
+        return finishedAt;
+    }
+
+    public void setFinishedAt(Instant finishedAt) {
+        this.finishedAt = finishedAt;
+    }
+
+    /** Başlamış oturumun kendiliğinden biteceği an; başlamadıysa {@code null}. */
+    public Instant scheduledEnd() {
+        if (startedAt == null) {
+            return null;
+        }
+        return StudyClock.endsAt(startedAt, focusMinutes, breakMinutes, rounds);
     }
 
     /**

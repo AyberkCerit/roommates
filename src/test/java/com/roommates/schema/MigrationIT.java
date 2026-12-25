@@ -276,6 +276,26 @@ class MigrationIT extends AbstractIT {
                 .containsExactly("session_id", "author_id");
     }
 
+    /** Başlangıcı olmayan çalışan oturumun süresi hesaplanamaz; kapatılır, ötekilere dokunulmaz. */
+    @Test
+    void runningSessionWithoutStart_isClosed() throws SQLException {
+        JdbcTemplate sema = vizeSemasi();
+        tasi(sema, "3");
+        kullaniciEkle(sema, 1, "sahip");
+        eskiOdaEkle(sema, 1, "STUDY", 5, 1);
+        String ekle = "INSERT INTO study_sessions (break_minutes, focus_minutes, rounds, started_at, status, title, "
+                + "room_id) VALUES (5, 25, 4, ?, ?, 'Ders', 1)";
+        sema.update(ekle, null, "RUNNING");
+        sema.update(ekle, "2026-11-10 09:00:00", "RUNNING");
+        sema.update(ekle, null, "PLANNED");
+
+        tasi(sema);
+
+        assertThat(sema.queryForList("SELECT CONCAT(status, '/', COALESCE(finished_at, '-')) "
+                + "FROM study_sessions ORDER BY id", String.class))
+                .containsExactly("FINISHED/-", "RUNNING/-", "PLANNED/-");
+    }
+
     private static JdbcTemplate vizeSemasi() throws SQLException {
         return vizeSemasi("SYSTEM");
     }

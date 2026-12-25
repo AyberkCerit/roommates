@@ -13,6 +13,11 @@ public interface StudySessionRepository {
     /** Oturumun odası; varlığı yüklemez. */
     Optional<Long> findRoomId(Long id);
 
+    /** Oturumun durumu; varlığı yüklemez. */
+    Optional<StudySessionStatus> findStatus(Long id);
+
+    boolean existsByRoomIdAndStatus(Long roomId, StudySessionStatus status);
+
     List<StudySession> findAll();
 
     StudySession update(StudySession session);

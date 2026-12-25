@@ -17,6 +17,7 @@ import org.springframework.context.ApplicationEventPublisher;
 
 import com.roommates.room.Room;
 import com.roommates.room.RoomAccess;
+import com.roommates.room.RoomRepository;
 import com.roommates.room.RoomType;
 import com.roommates.room.RoomVisibility;
 import com.roommates.study.dto.StudySessionCreateRequest;
@@ -39,7 +40,8 @@ class StudySessionServiceTest {
         RoomAccess odaErisimi = mock(RoomAccess.class);
         when(odaErisimi.lockRoom(1L)).thenReturn(oda);
         when(oturumDeposu.update(any())).thenAnswer(cagri -> cagri.getArgument(0));
-        servis = new StudySessionServiceImpl(oturumDeposu, mock(StudyTimerRegistry.class), odaErisimi,
+        servis = new StudySessionServiceImpl(oturumDeposu, mock(StudyParticipantRepository.class),
+                mock(StudyTimerRegistry.class), mock(RoomRepository.class), odaErisimi,
                 mock(ApplicationEventPublisher.class), Clock.fixed(SIMDI, ZoneOffset.UTC), 25, 5);
     }
 
