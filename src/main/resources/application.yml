@@ -17,8 +17,9 @@ spring:
       filter:
         enabled: false
   jackson:
-    # Yanlış türdeki değer sessizce çevrilmez, 400 döner (SRS §4.4): yoksa "visibility": 0 özel odayı açar,
-    # "expiresAt": "" süresiz davet kodu üretir, 2.9 tam sayı alanına 2 yazılır.
+    # Sayı, mantıksal değer, tarih ve enum alanlarında yanlış türdeki değer çevrilmez, 400 döner (SRS §4.4):
+    # yoksa "visibility": 0 özel odayı açar, "expiresAt": "" süresiz davet kodu üretir, 2.9 tam sayıya 2 yazılır.
+    # Metin alanına gelen sayı ise metin olarak alınır. Ayar, dil modelinden gelen JSON'u da kapsar.
     mapper:
       allow-coercion-of-scalars: false
     deserialization:

@@ -9,7 +9,7 @@ import org.apache.catalina.connector.Request;
 import org.apache.catalina.connector.Response;
 import org.apache.catalina.valves.ErrorReportValve;
 import org.apache.coyote.ActionCode;
-import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 
 import tools.jackson.databind.json.JsonMapper;
 
@@ -39,7 +39,7 @@ public class JsonErrorReportValve extends ErrorReportValve {
             return;
         }
 
-        HttpStatus durum = HttpStatus.valueOf(durumKodu);
+        HttpStatusCode durum = HttpStatusCode.valueOf(durumKodu);
         String mesaj = durum.is5xxServerError() ? "Beklenmeyen bir hata oluştu" : "İstek işlenemedi";
         try {
             cevap.setContentType("application/json");

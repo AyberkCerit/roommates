@@ -467,7 +467,7 @@ Her hata, durum kodundan bağımsız olarak aynı gövdeyle döner. Tek istisna,
 }
 ```
 
-`fieldErrors` yalnız doğrulama hatalarında yer alır. Mesajlar Türkçedir. Kullanılan durum kodları:
+`fieldErrors` yalnız doğrulama hatalarında yer alır. `path`, sunucunun uygulamaya ulaştırmadan reddettiği bozuk isteklerde bulunmaz. Mesajlar Türkçedir. Kullanılan durum kodları:
 
 | Kod | Ne zaman |
 |---|---|

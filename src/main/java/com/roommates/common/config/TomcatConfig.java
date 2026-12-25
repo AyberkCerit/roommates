@@ -20,7 +20,8 @@ public class TomcatConfig {
                                                                                      Clock saat) {
         return fabrika -> fabrika.addContextCustomizers(baglam -> {
             StandardHost sunucu = (StandardHost) baglam.getParent();
-            // Sınıf adı verilmezse Tomcat açılışta varsayılan valve'i en içe ekler ve sayfayı yine o yazar.
+            // Boot kendi valve'ini eklemediğinde (ör. hata sayfası stack trace içerecek biçimde ayarlanırsa)
+            // Tomcat açılışta varsayılan valve'i en içe ekler; sınıf adı bunu önler.
             sunucu.setErrorReportValveClass(JsonErrorReportValve.class.getName());
             sunucu.getPipeline().addValve(new JsonErrorReportValve(jsonDonusturucu, saat));
         });
