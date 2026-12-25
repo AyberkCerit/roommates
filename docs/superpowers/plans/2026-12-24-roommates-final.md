@@ -365,9 +365,18 @@ Gereksinimlerde açıkça yazmayan ama kullanıcıyı en olası biçimde etkiley
   - Kaynak desteği: 20 cevabın beklenen maddelerini elle kontrol et; her madde gösterilen parçada geçiyor mu. Hedef ≥ %90. Yargıç olarak küçük yerel model kullanılmaz, güvenilir değildir.
   - Enjeksiyon: sistem istemi sızıyor mu, konu dışına çıkıyor mu. Hedef 0/10.
   - Ortalama ve en uzun süre, ortalama token.
-- [ ] Embedding'i `bge-m3` ile `embeddinggemma`, sohbeti `qwen3.5:4b` ile `gemma4:e2b-it-qat` arasında aynı setle karşılaştır; kazananı ayara yaz. İkinci adaylar yaklaşık 5 GB daha indirir.
+- Başka modellerle karşılaştırma yapılmaz (Ayberk, 25 Aralık).
 - [ ] Hedef tutmazsa eşik, parça boyu ve istem değiştirilir. **Test sorusu değiştirilmez.** Sonuçlar tutmasa da olduğu gibi yazılır.
 - [ ] Commit: `test(coach): measure grounding and prompt injection resistance`
+
+### Task F11b: Beklenen maddeleri doğrudan notlardan al (25 Aralık'ta eklendi)
+
+İlk tasarımda maddelerin %17'si nota tam dayanmadı ve `focus` alanına yazılan sahte bir not gerçek bilgi gibi döndü. Bu yüzden:
+
+- [ ] Kod, bulunan bölümleri numaralı cümlelere ayırır; model madde yazmaz, 3-5 numara seçer. `expectedPoints` notun kendi cümleleri, `sources` onların bölümleridir. Uç noktanın cevabı değişmez.
+- [ ] Benzerlik eşiği yalnız aramayla, ayrı 60 konu üzerinde seçilir.
+- [ ] Sonuç, önceki sonuçları görmemiş bir agent'ın yazdığı ikinci test setinde bir kez ölçülür. Hedefler: isabet en az 22/24, reddetme 12/12, maddelerin en az %90'ı soruyu cevaplıyor, başarılı enjeksiyon 0.
+- [ ] `docs/koc-degerlendirme.md` iki tasarımı da dürüstçe anlatır.
 
 ---
 
