@@ -180,37 +180,37 @@ curl -sS -g --noproxy 'localhost,127.0.0.1,::1' -o /dev/null -f "$BASE/actuator/
 echo "Kullanıcılar"
 tohum_kullanici ayse "$AYSE_PAROLA"
 tohum_kullanici mehmet "$MEHMET_PAROLA"
-demo_kullanici zeynep "Zeynep Kaya"
-demo_kullanici mert "Mert Demir"
-demo_kullanici elif "Elif Şahin"
+demo_kullanici defne "Defne Kaya"
+demo_kullanici kaan "Kaan Demir"
+demo_kullanici burcu "Burcu Şahin"
 
 echo "Odalar ve üyeler"
 oda ayse "Demo: Backend Çalışma Grubu" "REST, JPA ve güvenlik tekrarı" STUDY PUBLIC 10; BACKEND=$ODA_ID
 oda ayse "Demo: Final Haftası Kampı" "Davetle girilen çalışma odası" STUDY PRIVATE 8; KAMP=$ODA_ID
 oda mehmet "Demo: Ders Videoları" "Hafta hafta ders kayıtları" WATCH PUBLIC 20; DERS=$ODA_ID
-oda zeynep "Demo: Film Kulübü" "Yalnız üyelerin gördüğü izleme odası" WATCH PRIVATE 6; FILM=$ODA_ID
+oda defne "Demo: Film Kulübü" "Yalnız üyelerin gördüğü izleme odası" WATCH PRIVATE 6; FILM=$ODA_ID
 oda ayse "Demo: Java Mülakat Provası" "İki kişilik teknik mülakat" INTERVIEW PUBLIC 2; JAVA=$ODA_ID
-oda mert "Demo: Davranışsal Mülakat" "İK sorularına hazırlık" INTERVIEW PUBLIC 2; IK=$ODA_ID
-oda mert "Demo: Sabah Okuma Saati" "Güne okuyarak başlayanlar" STUDY PUBLIC 25
-oda elif "Demo: Konferans Kayıtları" "Seçme yazılım konuşmaları" WATCH PUBLIC 30
+oda kaan "Demo: Davranışsal Mülakat" "İK sorularına hazırlık" INTERVIEW PUBLIC 2; IK=$ODA_ID
+oda kaan "Demo: Sabah Okuma Saati" "Güne okuyarak başlayanlar" STUDY PUBLIC 25
+oda burcu "Demo: Konferans Kayıtları" "Seçme yazılım konuşmaları" WATCH PUBLIC 30
 
 katil mehmet "$BACKEND"
-katil zeynep "$BACKEND"
+katil defne "$BACKEND"
 moderator_yap ayse "$BACKEND" mehmet
-cikar_ve_engelle ayse "$BACKEND" elif
-davetle_katil ayse "$KAMP" zeynep
+cikar_ve_engelle ayse "$BACKEND" burcu
+davetle_katil ayse "$KAMP" defne
 katil ayse "$DERS"
-katil zeynep "$DERS"
+katil defne "$DERS"
 moderator_yap mehmet "$DERS" ayse
 katil mehmet "$JAVA"
-katil elif "$IK"
+katil burcu "$IK"
 
 echo "Video kuyrukları"
 video mehmet "$DERS" "demoDers001" "Hafta 1 - Spring Boot'a giriş"
 video ayse "$DERS" "demoDers002" "Hafta 2 - Bağımlılık enjeksiyonu"
-video zeynep "$DERS" "demoDers003" "Hafta 3 - JPA ve EntityManager"
+video defne "$DERS" "demoDers003" "Hafta 3 - JPA ve EntityManager"
 video mehmet "$DERS" "demoDers004" "Hafta 4 - Spring Security"
-video zeynep "$FILM" "demoFilm001" "Film 1 - Uzay yolculuğu"
+video defne "$FILM" "demoFilm001" "Film 1 - Uzay yolculuğu"
 
 echo "Çalışma oturumları"
 calisma ayse "$BACKEND" "REST tasarım tekrarı" FINISHED
@@ -224,27 +224,42 @@ gerekli ayse GET "/api/interview-sessions/$KOC"
 if [[ "$(alan '.status == "SCHEDULED" and (.scheduledAt[0:19] + "Z") < (now | todate)')" == true ]]; then
   gerekli ayse PATCH "/api/interview-sessions/$KOC" "$(jq -n '{scheduledAt: ((now + 3*86400) | todate)}')"
 fi
-mulakat mert elif "$IK" "Takım içinde anlaşmazlık" BEHAVIORAL 1; BITEN=$MULAKAT_ID
-gerekli mert GET "/api/interview-sessions/$BITEN"
-[[ "$(alan .status)" == COMPLETED ]] || gerekli mert PATCH "/api/interview-sessions/$BITEN" '{"status":"COMPLETED"}'
+mulakat kaan burcu "$IK" "Takım içinde anlaşmazlık" BEHAVIORAL 1; BITEN=$MULAKAT_ID
+gerekli kaan GET "/api/interview-sessions/$BITEN"
+[[ "$(alan .status)" == COMPLETED ]] || gerekli kaan PATCH "/api/interview-sessions/$BITEN" '{"status":"COMPLETED"}'
 
 cat <<SON
 
-Örnek veri hazır. Parolalar: ayse ve mehmet README'deki örnek kullanıcı parolaları; zeynep, mert, elif: $DEMO_PAROLA
+Örnek veri hazır. Parolalar: ayse ve mehmet README'deki örnek kullanıcı parolaları; defne, kaan, burcu: $DEMO_PAROLA
 
 Gösterilecekler (önce POST /api/auth/login ile token alın):
-  elif    GET  /api/rooms?q=Demo&size=3&sort=name,asc          sayfalama ve sıralama
-  ayse    GET  /api/rooms/$FILM                                  403: özel oda "Demo: Film Kulübü"
-  ayse    GET  /api/rooms/$BACKEND/members                              "Demo: Backend Çalışma Grubu", moderatör: mehmet
-  mehmet  GET  /api/rooms/$BACKEND/bans                                 moderatör engelleri görür: elif
-  elif    POST /api/rooms/$BACKEND/members                              403: engellenen katılamaz
-  ayse    GET  /api/rooms/$KAMP/invites                              davet kodu ("Demo: Final Haftası Kampı")
-  mert    POST /api/rooms/$KAMP/members  {"inviteCode":"<kod>"}      kodla özel odaya katılma
-  zeynep  GET  /api/rooms/$DERS/videos                              "Demo: Ders Videoları" kuyruğu
-  ayse    GET  /api/study-sessions?roomId=$BACKEND                      FINISHED, RUNNING, PLANNED
-  ayse    PATCH /api/study-sessions/$PLANLI_CALISMA  {"status":"RUNNING"}         oturumu başlatma
-  elif    POST /api/rooms/$JAVA/members                              409: mülakat odası iki kişiliktir
-  ayse    POST /api/interview-sessions/$KOC/coach-suggestions  {"level":"INTERMEDIATE"}   mülakat koçu (Ollama ister)
-  mehmet  POST /api/interview-sessions/$KOC/coach-suggestions  {"level":"INTERMEDIATE"}   403: adaya kapalı
-  mert    GET  /api/interview-sessions/$BITEN                        tamamlanmış davranışsal mülakat
 SON
+goster() { printf '  %-6s %-5s %s\n               %s\n' "$@"; }
+goster burcu  GET   "/api/rooms?q=Demo&size=3&sort=name,asc" \
+  "sayfalama ve sıralama"
+goster ayse   GET   "/api/rooms/$FILM" \
+  "403: özel oda \"Demo: Film Kulübü\""
+goster ayse   GET   "/api/rooms/$BACKEND/members" \
+  "\"Demo: Backend Çalışma Grubu\", moderatör: mehmet"
+goster mehmet GET   "/api/rooms/$BACKEND/bans" \
+  "moderatör engelleri görür: burcu"
+goster burcu  POST  "/api/rooms/$BACKEND/members" \
+  "403: engellenen katılamaz"
+goster ayse   GET   "/api/rooms/$KAMP/invites" \
+  "davet kodu (\"Demo: Final Haftası Kampı\")"
+goster kaan   POST  "/api/rooms/$KAMP/members {\"inviteCode\":\"<kod>\"}" \
+  "kodla özel odaya katılma"
+goster defne  GET   "/api/rooms/$DERS/videos" \
+  "\"Demo: Ders Videoları\" kuyruğu"
+goster ayse   GET   "/api/study-sessions?roomId=$BACKEND" \
+  "FINISHED, RUNNING, PLANNED"
+goster ayse   PATCH "/api/study-sessions/$PLANLI_CALISMA {\"status\":\"RUNNING\"}" \
+  "oturumu başlatma"
+goster burcu  POST  "/api/rooms/$JAVA/members" \
+  "409: mülakat odası iki kişiliktir"
+goster ayse   POST  "/api/interview-sessions/$KOC/coach-suggestions {\"level\":\"INTERMEDIATE\"}" \
+  "mülakat koçu (Ollama ister)"
+goster mehmet POST  "/api/interview-sessions/$KOC/coach-suggestions {\"level\":\"INTERMEDIATE\"}" \
+  "403: adaya kapalı"
+goster kaan   GET   "/api/interview-sessions/$BITEN" \
+  "tamamlanmış davranışsal mülakat"
