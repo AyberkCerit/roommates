@@ -130,4 +130,14 @@ public class InterviewSessionRepositoryImpl implements InterviewSessionRepositor
                 .setParameter("status", status)
                 .setParameter("userId", userId);
     }
+
+    @Override
+    public List<Long> findRoomIdsByParticipant(Long userId) {
+        return entityManager
+                .createQuery("SELECT DISTINCT i.room.id FROM InterviewSession i "
+                        + "WHERE i.room IS NOT NULL AND (i.interviewer.id = :userId OR i.candidate.id = :userId)",
+                        Long.class)
+                .setParameter("userId", userId)
+                .getResultList();
+    }
 }

@@ -1,5 +1,6 @@
 package com.roommates.room;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -47,6 +48,22 @@ public class RoomRepositoryImpl implements RoomRepository {
     public List<Room> findAll() {
         return entityManager
                 .createQuery("SELECT r FROM Room r ORDER BY r.id", Room.class)
+                .getResultList();
+    }
+
+    @Override
+    public List<Long> findIdsInactiveSince(Instant before) {
+        return entityManager
+                .createQuery("SELECT r.id FROM Room r WHERE r.lastActivityAt < :before ORDER BY r.id", Long.class)
+                .setParameter("before", before)
+                .getResultList();
+    }
+
+    @Override
+    public List<Long> findIdsByOwnerId(Long ownerId) {
+        return entityManager
+                .createQuery("SELECT r.id FROM Room r WHERE r.owner.id = :ownerId ORDER BY r.id", Long.class)
+                .setParameter("ownerId", ownerId)
                 .getResultList();
     }
 

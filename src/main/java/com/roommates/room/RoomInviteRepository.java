@@ -21,5 +21,8 @@ public interface RoomInviteRepository {
     /** Odanın {@code now} anında açık (iptal edilmemiş, süresi dolmamış) kodlarını iptal eder. */
     int revokeOpenByRoomId(Long roomId, Instant now);
 
+    /** Kullanıcının ürettiği bütün kodları iptal eder. */
+    int revokeByCreatorId(Long userId);
+
     int deleteByRoomId(Long roomId);
 }

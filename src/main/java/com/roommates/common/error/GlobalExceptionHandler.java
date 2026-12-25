@@ -46,6 +46,8 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     private static final String DESTEKLENMEYEN_TUR = "İstek gövdesinin içerik türü desteklenmiyor";
+    private static final List<MediaType> JSON_TURLERI =
+            List.of(MediaType.APPLICATION_JSON, new MediaType("application", "*+json"));
     private static final Logger logYazici = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     private final Clock saat;
@@ -116,6 +118,24 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         String tur = istek.getContentType();
         return HttpMethod.POST.matches(istek.getMethod()) && tur != null
                 && tur.startsWith(MediaType.APPLICATION_FORM_URLENCODED_VALUE);
+    }
+
+    // Spring, DELETE isteğinde okuyamadığı içerik türünü 415 yerine "gövde yok" sayar (SRS §4.4).
+    @Override
+    protected ResponseEntity<Object> handleHttpMessageNotReadable(HttpMessageNotReadableException hata,
+                                                                  HttpHeaders basliklar, HttpStatusCode durum,
+                                                                  WebRequest istek) {
+        if (istek instanceof ServletWebRequest web && jsonOlmayanSilmeGovdesi(web.getRequest())) {
+            return handleExceptionInternal(new HttpMediaTypeNotSupportedException(DESTEKLENMEYEN_TUR), null,
+                    basliklar, HttpStatus.UNSUPPORTED_MEDIA_TYPE, istek);
+        }
+        return super.handleHttpMessageNotReadable(hata, basliklar, durum, istek);
+    }
+
+    private boolean jsonOlmayanSilmeGovdesi(HttpServletRequest istek) {
+        String tur = istek.getContentType();
+        return HttpMethod.DELETE.matches(istek.getMethod()) && tur != null
+                && JSON_TURLERI.stream().noneMatch(json -> json.includes(MediaType.parseMediaType(tur)));
     }
 
     // Controller ve servisten çıkan güvenlik hataları, filtreden çıkanlarla aynı yazıcılardan geçer.

@@ -112,6 +112,11 @@ roommates:
     default-break-minutes: 5
     # Biten oturumları kapatan ve evre değişimini duyuran görevin iki çalışması arası; "-" kapatır.
     tick-delay: 1s
+  rooms:
+    # Bu kadar gündür etkinlik görmeyen oda silinir (ODA-09); en az 1.
+    inactive-days: 30
+    # Temizliğin zamanı, UTC; "-" kapatır.
+    cleanup-cron: "0 30 3 * * *"
   coach:
     # Kurulan vektör indeksi; silinirse yeniden kurulur.
     index-file: data/knowledge-index.json

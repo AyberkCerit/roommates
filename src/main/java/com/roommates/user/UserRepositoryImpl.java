@@ -134,6 +134,15 @@ public class UserRepositoryImpl implements UserRepository {
     }
 
     @Override
+    public List<Long> findEnabledIdsByRole(String role) {
+        return entityManager
+                .createQuery("SELECT u.id FROM User u JOIN u.roles r WHERE r.name = :role AND u.enabled = true "
+                        + "ORDER BY u.id", Long.class)
+                .setParameter("role", role)
+                .getResultList();
+    }
+
+    @Override
     public void flush() {
         entityManager.flush();
     }

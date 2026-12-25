@@ -12,6 +12,8 @@ roommates:
   study:
     # Zamanlanmış çalışma kapalıdır; testler tick'i kendileri çağırır.
     tick-delay: "-"
+  rooms:
+    cleanup-cron: "-"
   coach:
     index-file: target/coach/knowledge-index.json
     warm-up: false

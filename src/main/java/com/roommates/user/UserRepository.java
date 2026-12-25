@@ -31,5 +31,8 @@ public interface UserRepository {
 
     Optional<User> findByEmail(String email);
 
+    /** {@code role} rolündeki etkin kullanıcıların numaraları, artan sırada. */
+    List<Long> findEnabledIdsByRole(String role);
+
     void flush();
 }

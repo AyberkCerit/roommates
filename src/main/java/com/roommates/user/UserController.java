@@ -104,7 +104,7 @@ public class UserController {
     @PutMapping("/{id}")
     @Operation(summary = "Kullanıcıyı tamamen güncelle (bütün alanlar zorunlu)")
     @ApiResponse(responseCode = "200", description = "Güncellendi")
-    @ApiResponse(responseCode = "400", description = "Geçersiz istek",
+    @ApiResponse(responseCode = "400", description = "Geçersiz istek veya etkin son yönetici",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "404", description = "Kullanıcı yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
@@ -123,7 +123,7 @@ public class UserController {
     @PatchMapping("/{id}")
     @Operation(summary = "Kullanıcıyı kısmen güncelle (sadece gönderilen alanlar değişir)")
     @ApiResponse(responseCode = "200", description = "Güncellendi")
-    @ApiResponse(responseCode = "400", description = "Geçersiz istek veya gövdede id var",
+    @ApiResponse(responseCode = "400", description = "Geçersiz istek, gövdede id var veya etkin son yönetici",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "404", description = "Kullanıcı yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
@@ -140,18 +140,17 @@ public class UserController {
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Kullanıcıyı sil")
+    @Operation(summary = "Kullanıcıyı sil; odaları silinir, diğer kayıtlarından kişi boşaltılır (HSP-10)")
     @ApiResponse(responseCode = "204", description = "Silindi")
     @ApiResponse(responseCode = "404", description = "Kullanıcı yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    @ApiResponse(responseCode = "409",
-            description = "Kullanıcının odası, oturumu veya eklediği video var ya da kayıt aynı anda değişiyor",
+    @ApiResponse(responseCode = "409", description = "Kullanıcının odaları veya kaydı aynı anda değişiyor",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "401", description = "Giriş yapılmamış",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    @ApiResponse(responseCode = "400", description = "Geçersiz numara",
+    @ApiResponse(responseCode = "400", description = "Geçersiz numara veya etkin son yönetici",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public ResponseEntity<Void> kullaniciSil(@PathVariable Long id) {
         kullaniciServisi.delete(id);

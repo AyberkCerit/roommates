@@ -4,12 +4,14 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.roommates.account.dto.AccountDeletionRequest;
 import com.roommates.account.dto.MePatchRequest;
 import com.roommates.account.dto.MeResponse;
 import com.roommates.account.dto.PasswordChangeRequest;
 import com.roommates.common.error.InvalidRequestException;
 import com.roommates.common.error.ResourceNotFoundException;
 import com.roommates.user.User;
+import com.roommates.user.UserEraser;
 import com.roommates.user.UserRepository;
 import com.roommates.user.UserUniqueness;
 
@@ -18,13 +20,16 @@ public class AccountServiceImpl implements AccountService {
     private final UserRepository kullaniciDeposu;
     private final UserUniqueness benzersizlik;
     private final PasswordEncoder parolaSifreleyici;
+    private final UserEraser kullaniciSilici;
 
     public AccountServiceImpl(UserRepository kullaniciDeposu,
                               UserUniqueness benzersizlik,
-                              PasswordEncoder parolaSifreleyici) {
+                              PasswordEncoder parolaSifreleyici,
+                              UserEraser kullaniciSilici) {
         this.kullaniciDeposu = kullaniciDeposu;
         this.benzersizlik = benzersizlik;
         this.parolaSifreleyici = parolaSifreleyici;
+        this.kullaniciSilici = kullaniciSilici;
     }
 
     @Override
@@ -56,12 +61,23 @@ public class AccountServiceImpl implements AccountService {
     @Transactional
     public void changePassword(Long userId, PasswordChangeRequest istek) {
         User kullanici = kullaniciyiBul(userId);
+        parolayiDogrula(istek.currentPassword(), kullanici);
+        kullanici.setPassword(parolaSifreleyici.encode(istek.newPassword()));
+    }
 
-        // 401 değil 400: istemcinin oturumu düşmemeli.
-        if (!parolaSifreleyici.matches(istek.currentPassword(), kullanici.getPassword())) {
+    // Transaction'sızdır: parola doğrulaması yavaştır ve kilit tutulurken yapılmaz. Silen transaction
+    // kullanıcıyı yeniden, kilitleyerek okur.
+    @Override
+    public void delete(Long userId, AccountDeletionRequest istek) {
+        parolayiDogrula(istek.password(), kullaniciyiBul(userId));
+        kullaniciSilici.erase(userId);
+    }
+
+    // 401 değil 400: istemcinin oturumu düşmemeli.
+    private void parolayiDogrula(String parola, User kullanici) {
+        if (!parolaSifreleyici.matches(parola, kullanici.getPassword())) {
             throw new InvalidRequestException("Mevcut parola hatalı");
         }
-        kullanici.setPassword(parolaSifreleyici.encode(istek.newPassword()));
     }
 
     private User kullaniciyiBul(Long id) {

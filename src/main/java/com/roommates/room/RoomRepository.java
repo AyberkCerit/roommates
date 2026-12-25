@@ -1,5 +1,6 @@
 package com.roommates.room;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -17,6 +18,12 @@ public interface RoomRepository {
     Optional<Room> findByIdForUpdate(Long id);
 
     List<Room> findAll();
+
+    /** Son etkinliği {@code before} anından eski odaların numaraları, artan sırada. */
+    List<Long> findIdsInactiveSince(Instant before);
+
+    /** Kullanıcının sahip olduğu odaların numaraları, artan sırada. */
+    List<Long> findIdsByOwnerId(Long ownerId);
 
     Room update(Room room);
 

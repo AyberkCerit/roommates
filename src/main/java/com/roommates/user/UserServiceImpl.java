@@ -9,12 +9,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-import jakarta.persistence.PersistenceException;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -22,18 +18,11 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
-import com.roommates.common.error.ConflictException;
-import com.roommates.common.error.DatabaseErrorSummary;
 import com.roommates.common.error.InvalidRequestException;
 import com.roommates.common.error.ResourceNotFoundException;
-import com.roommates.common.event.MemberRemoved;
-import com.roommates.common.event.RoomEvent;
-import com.roommates.common.event.RoomEventType;
 import com.roommates.common.web.PageQuery;
 import com.roommates.common.web.PageResponse;
 import com.roommates.common.web.SortParser;
-import com.roommates.room.RoomMembershipRepository;
-import com.roommates.room.RoomRepository;
 import com.roommates.user.dto.UserCreateRequest;
 import com.roommates.user.dto.UserPatchRequest;
 import com.roommates.user.dto.UserResponse;
@@ -51,26 +40,23 @@ public class UserServiceImpl implements UserService {
     private final PasswordEncoder parolaSifreleyici;
     private final Clock saat;
     private final UserUniqueness benzersizlik;
-    private final RoomRepository odaDeposu;
-    private final RoomMembershipRepository uyelikDeposu;
-    private final ApplicationEventPublisher olayYayinci;
+    private final LastAdminGuard yoneticiKorumasi;
+    private final UserEraser kullaniciSilici;
 
     public UserServiceImpl(UserRepository kullaniciDeposu,
                            RoleRepository rolDeposu,
                            PasswordEncoder parolaSifreleyici,
                            Clock saat,
                            UserUniqueness benzersizlik,
-                           RoomRepository odaDeposu,
-                           RoomMembershipRepository uyelikDeposu,
-                           ApplicationEventPublisher olayYayinci) {
+                           LastAdminGuard yoneticiKorumasi,
+                           UserEraser kullaniciSilici) {
         this.kullaniciDeposu = kullaniciDeposu;
         this.rolDeposu = rolDeposu;
         this.parolaSifreleyici = parolaSifreleyici;
         this.saat = saat;
         this.benzersizlik = benzersizlik;
-        this.odaDeposu = odaDeposu;
-        this.uyelikDeposu = uyelikDeposu;
-        this.olayYayinci = olayYayinci;
+        this.yoneticiKorumasi = yoneticiKorumasi;
+        this.kullaniciSilici = kullaniciSilici;
     }
 
     @Override
@@ -121,8 +107,11 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @PreAuthorize("hasRole('ADMIN')")
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public UserResponse update(Long id, UserUpdateRequest istek) {
+        if (!istek.enabled() || !istek.roles().contains(Role.ADMIN)) {
+            yoneticiKorumasi.requireAnotherAdmin(id);
+        }
         User kullanici = kullaniciyiBul(id);
 
         benzersizlik.checkUsername(istek.username(), id);
@@ -142,8 +131,12 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @PreAuthorize("hasRole('ADMIN')")
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public UserResponse patch(Long id, UserPatchRequest istek) {
+        if (Boolean.FALSE.equals(istek.enabled())
+                || istek.roles() != null && !istek.roles().contains(Role.ADMIN)) {
+            yoneticiKorumasi.requireAnotherAdmin(id);
+        }
         User kullanici = kullaniciyiBul(id);
 
         if (istek.id() != null) {
@@ -175,39 +168,11 @@ public class UserServiceImpl implements UserService {
         return UserResponse.from(guncel);
     }
 
+    // Transaction'ı UserEraser açar.
     @Override
     @PreAuthorize("hasRole('ADMIN')")
-    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void delete(Long id) {
-        // Üyelikler veritabanında basamaklı silinir, yani bu işlem odaların satırlarını değiştirir: önce odalar artan
-        // numarayla, sonra kullanıcı kilitlenir. Liste hangi odaların kilitleneceğini bilmek için kilitsiz okunur;
-        // READ_COMMITTED sayesinde bu okuma sonrakilerin görüntüsünü dondurmaz. Arada silinen oda atlanır.
-        List<Long> kilitlenenler = uyelikDeposu.findRoomIdsByUserId(id);
-        for (Long roomId : kilitlenenler) {
-            odaDeposu.findByIdForUpdate(roomId);
-        }
-        User kullanici = kullaniciDeposu.findByIdForUpdate(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Kullanıcı", id));
-
-        // Kilitlerden sonraki liste kesindir: yeni bir katılım kullanıcı kilidini bekler. Arada katılınan odanın
-        // kilidi artık sıraya uygun alınamaz; kilitsiz silmek yerine istek yinelenir.
-        List<Long> odalari = uyelikDeposu.findRoomIdsByUserId(id);
-        if (!kilitlenenler.containsAll(odalari)) {
-            throw new ConflictException("Kullanıcı bu sırada bir odaya katıldı, yeniden deneyin");
-        }
-
-        try {
-            kullaniciDeposu.delete(kullanici);
-            kullaniciDeposu.flush();
-        } catch (DataIntegrityViolationException | PersistenceException hata) {
-            logYazici.warn("Kullanıcı silinemedi: id=" + id + " " + DatabaseErrorSummary.of(hata));
-            throw new ConflictException("Kullanıcının odası, oturumu veya eklediği video olduğu için silinemez");
-        }
-
-        for (Long roomId : odalari) {
-            olayYayinci.publishEvent(new RoomEvent(RoomEventType.MEMBER_REMOVED, roomId, Instant.now(saat),
-                    new MemberRemoved(id, MemberRemoved.Reason.ACCOUNT_DELETED)));
-        }
+        kullaniciSilici.erase(id);
     }
 
     // Açılışta giriş yapmış kimse yoktur; bu metoda @PreAuthorize konmaz.

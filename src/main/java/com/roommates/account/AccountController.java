@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.roommates.account.dto.AccountDeletionRequest;
 import com.roommates.account.dto.HistoryResponse;
 import com.roommates.account.dto.MePatchRequest;
 import com.roommates.account.dto.MeResponse;
@@ -73,6 +75,21 @@ public class AccountController {
     public ResponseEntity<Void> parolayiDegistir(Authentication kimlik,
                                                  @Valid @RequestBody PasswordChangeRequest istek) {
         hesapServisi.changePassword(CurrentUser.id(kimlik), istek);
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping
+    @Operation(summary = "Parolayı doğrulayarak kendi hesabını sil (HSP-07, HSP-10)")
+    @ApiResponse(responseCode = "204", description = "Hesap silindi")
+    @ApiResponse(responseCode = "400", description = "Geçersiz istek, parola hatalı veya etkin son yönetici",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "401", description = "Giriş yapılmamış",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "409", description = "Kullanıcının odaları veya kaydı aynı anda değişiyor",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    public ResponseEntity<Void> hesabiSil(Authentication kimlik,
+                                          @Valid @RequestBody AccountDeletionRequest istek) {
+        hesapServisi.delete(CurrentUser.id(kimlik), istek);
         return ResponseEntity.noContent().build();
     }
 

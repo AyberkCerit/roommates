@@ -43,4 +43,7 @@ public interface InterviewSessionRepository {
     List<InterviewSession> findCompletedByParticipant(Long userId, PageQuery page);
 
     long countCompletedByParticipant(Long userId);
+
+    /** Kullanıcının mülakatçı veya aday olduğu oturumların odaları. */
+    List<Long> findRoomIdsByParticipant(Long userId);
 }

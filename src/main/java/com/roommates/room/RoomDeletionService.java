@@ -47,6 +47,22 @@ public class RoomDeletionService {
         this.saat = saat;
     }
 
+    /**
+     * Oda kilitlendikten sonra hâlâ {@code before} anından beri etkinlik görmemişse siler.
+     *
+     * @return oda silindiyse {@code true}; bu arada silinmiş veya etkinlik görmüşse {@code false}
+     */
+    @Transactional
+    public boolean deleteIfInactive(Long roomId, Instant before) {
+        boolean etkinliksiz = odaDeposu.findByIdForUpdate(roomId)
+                .filter(oda -> oda.getLastActivityAt().isBefore(before))
+                .isPresent();
+        if (etkinliksiz) {
+            delete(roomId);
+        }
+        return etkinliksiz;
+    }
+
     @Transactional
     public void delete(Long roomId) {
         Room oda = odaErisimi.lockRoom(roomId);

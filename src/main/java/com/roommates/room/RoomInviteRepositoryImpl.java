@@ -76,6 +76,15 @@ public class RoomInviteRepositoryImpl implements RoomInviteRepository {
     }
 
     @Override
+    public int revokeByCreatorId(Long userId) {
+        return entityManager
+                .createQuery("UPDATE RoomInvite i SET i.revoked = true "
+                        + "WHERE i.createdBy.id = :userId AND i.revoked = false")
+                .setParameter("userId", userId)
+                .executeUpdate();
+    }
+
+    @Override
     public int deleteByRoomId(Long roomId) {
         return entityManager
                 .createQuery("DELETE FROM RoomInvite i WHERE i.room.id = :roomId")
