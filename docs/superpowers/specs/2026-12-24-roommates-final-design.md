@@ -47,7 +47,7 @@ Vizedeki CRUD API'sini Bologna'nın (YZMSEC319) dokuz öğrenme çıktısını k
 | D10 | STOMP güvenliği iki kanal kesicisiyle (kimlik, abonelik). `@EnableWebSocketSecurity` kullanılmaz. | O anotasyon CONNECT'te CSRF token'ı zorunlu kılıyor ve kapatılamıyor; bizde kimlik çerezde değil. | `@EnableWebSocketSecurity` |
 | D11 | Dil modeli yerelde, **Ollama** ile. Sohbet `qwen3.5:4b`, embedding `bge-m3`; F11'deki ölçüm sonucuna göre değişebilir. | Kişisel veri dışarı çıkmaz, maliyet yok, internetsiz sunulabilir. 6 GB ekran kartına sığıyor (3,3 + 1,2 GB). | Bulut API |
 | D12 | Vektör deposu `SimpleVectorStore`, dosyaya kaydedilir. | Yaklaşık 100 parça için yeterli. Spring belgeleri üretim için önermiyor; sınır final raporuna yazılır. | İkinci veritabanı (pgvector) |
-| D13 | Koçun kaynak listesini model yazmaz. Model yalnız verilen parçaların numarasını döner, sunucu denetleyip başlığa çevirir. | Uydurma kaynak imkânsızlaşır. | Kaynağı serbest metin istemek |
+| D13 | Koçun beklenen maddelerini ve kaynak listesini model yazmaz. Model yalnız not cümlelerinin numarasını döner; sunucu denetler, cümleyi nottan aynen koyar ve kaynağı ondan çıkarır (25 Aralık, F11b). | Uydurma madde ve kaynak imkânsızlaşır. İlk tasarımda maddeleri model yazıyordu ve %17'si nota tam dayanmadı. | Maddeyi ya da kaynağı serbest metin istemek |
 | D14 | Koç önerisini yalnız o turun mülakatçısı görür. | Öneri beklenen cevabı içeriyor; aday görürse mülakat anlamsızlaşır. Kural o oturumu korur: aday aynı konuyla, rolleri değişik ikinci bir oturum açıp benzer bir öneri alabilir. Bu bilinen bir sınırdır; notlar depoda açık olduğu ve konu başka sözcüklerle yazılabildiği için ek denetim bir şey kazandırmaz. | Odadaki herkese açmak |
 | D15 | Hesap silinince sahibi olunan odalar silinir (SRS A2). SRS A7–A9'daki taslak değerler aynen geçerli. | SRS'nin varsayımı; devretme yeni bir akış ister. | Moderatöre devretmek |
 
@@ -67,7 +67,7 @@ com.roommates
 └── common     + web (sayfalama), security (JWT), event (RoomEvent)
 ```
 
-**Mülakat koçu akışı:** mülakatçı isteği → rol ve günlük sınır kontrolü → konu + kategoriyle vektör araması → parça yoksa 400, model çağrılmaz → parçalar numaralanıp isteme konur → model şemalı JSON döner → sunucu kaynak numaralarını doğrular → süre ve token kaydedilir → cevap. Model çağrısı sırasında veritabanı transaction'ı açık tutulmaz.
+**Mülakat koçu akışı:** mülakatçı isteği → rol ve günlük sınır kontrolü → konu + kategoriyle vektör araması → parça yoksa 400, model çağrılmaz → parçalar cümlelere ayrılıp numaralanır ve isteme konur → model soruyu, devam sorusunu ve 3-5 cümle numarasını şemalı JSON ile döner → sunucu numaraları doğrular, cümleleri nottan koyar → süre ve token kaydedilir → cevap. Model çağrısı sırasında veritabanı transaction'ı açık tutulmaz.
 
 ## 5. Uygulayıcıya bırakılanlar
 

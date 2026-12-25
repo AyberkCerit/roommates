@@ -324,7 +324,7 @@ Gereksinimlerde açıkça yazmayan ama kullanıcıyı en olası biçimde etkiley
 **Arayüzler — üretir**
 - `POST /api/interview-sessions/{id}/coach-suggestions` gövde `CoachRequest(CoachLevel level, String focus)`; `CoachLevel` = `BEGINNER, INTERMEDIATE, ADVANCED`; `focus` isteğe bağlı, en çok 300 karakter → 200
 - `CoachSuggestionResponse(String question, List<String> expectedPoints, String followUp, List<Source(String docId, String title, String section)> sources, String notice)`; `notice` yapay zekâ çıktısının hatalı olabileceğini söyler (ETK-05)
-- `CoachModel.generate(CoachPrompt prompt): CoachModelResult(String question, List<String> expectedPoints, String followUp, List<Integer> sourceNumbers, Integer promptTokens, Integer completionTokens)` — testlerde sahtesi kullanılır
+- `CoachModel.generate(CoachPrompt prompt): CoachModelResult(String question, List<Integer> pointNumbers, String followUp, Integer promptTokens, Integer completionTokens)` — testlerde sahtesi kullanılır
 
 **Kurallar**
 - Yalnız `currentInterviewer()` çağırabilir. Aday dahil başkası 403 alır (D14).

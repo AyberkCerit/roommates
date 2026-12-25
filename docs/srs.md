@@ -343,7 +343,7 @@ Gereksinimler `MODÜL-NN` biçiminde numaralanır. "Sistem ... -malıdır" ifade
 | YZ-09 | Her dil modeli çağrısının süresi ve kullanılan token sayısı log'a yazılmalı; ortalama gecikme ve tahmini maliyet final raporunda verilmelidir. | [F] |
 | YZ-08 | Dil modeli sağlayıcısı yanıt vermezse veya zaman aşımına uğrarsa uç nokta anlaşılır bir hata (503) dönmeli, uygulamanın geri kalanı etkilenmemelidir. | [F] |
 
-Konu bilgi notlarında yoksa dil modeli çağrılmaz ve 400 döner.
+Konu bilgi notlarında yoksa dil modeli çağrılmaz ve 400 döner. Beklenen cevap maddeleri notların kendi cümleleridir; model onları yazmaz, seçer. Ölçüm sonuçları [koç değerlendirmesinde](koc-degerlendirme.md).
 
 ### 3.10 Yetkilendirme (YTK)
 
