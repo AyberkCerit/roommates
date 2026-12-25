@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Gösterim için örnek veri üretir. Her şeyi çalışan uygulamanın REST API'si üzerinden yapar.
 # Kullanım: scripts/demo-data.sh   (uygulama dev profiliyle açık olmalı)
-# Tekrar çalıştırılabilir: var olanı bulur, yalnız eksik olanı açar.
+# Tekrar çalıştırılabilir. Sondaki listenin istekleri aynı cevabı versin diye bir prova sonrasında
+# üyelikleri, rolleri, oda ayarlarını ve video sırasını geri alır; durumu ilerlemiş oturumun yerine
+# yenisini açar. Hiç dokunulmamış veride hiçbir şey açmaz ve değiştirmez.
 # Ortam değişkenleri:
 #   BASE_URL              varsayılan http://localhost:8080
 #   DEMO_ALLOW_REMOTE=1   localhost dışındaki bir adrese de yazmaya izin verir. Bu betik parolası
@@ -30,14 +32,18 @@ fi
 
 # --- HTTP ---------------------------------------------------------------------------------------
 # istek KULLANICI METOT YOL [GOVDE]  -> KOD ve CEVAP değişkenlerini doldurur. KULLANICI "-" ise token yok.
-# Gövde standart girdiden gider; parola komut satırında görünmez.
+# Gövde ve token curl'e ayar dosyası olarak standart girdiden gider (-K -): parola ve token komut
+# satırında görünmez. printf kabuğun kendi komutudur. Gövde tek satır olmalıdır (jq -c).
 KOD=""; CEVAP=""
+kacir() { local m="${1//\\/\\\\}"; printf '%s' "${m//\"/\\\"}"; }
 istek() {
   local kim="$1" metot="$2" yol="$3" govde="${4:-}" cikti token=""
   [[ "$kim" != - ]] && { local ad="TOKEN_$kim"; token="${!ad}"; }
-  cikti=$(printf '%s' "$govde" | curl -sS -g --noproxy 'localhost,127.0.0.1,::1' -w '\n%{http_code}' \
-    -X "$metot" "$BASE$yol" -H 'Content-Type: application/json' \
-    ${token:+-H "Authorization: Bearer $token"} --data-binary @-) || hata "$metot $yol gönderilemedi"
+  cikti=$({
+      [[ -n "$token" ]] && printf 'header = "Authorization: Bearer %s"\n' "$token"
+      printf 'data-binary = "%s"\n' "$(kacir "$govde")"
+    } | curl -sS -g --noproxy 'localhost,127.0.0.1,::1' -w '\n%{http_code}' \
+      -X "$metot" "$BASE$yol" -H 'Content-Type: application/json' -K -) || hata "$metot $yol gönderilemedi"
   KOD="${cikti##*$'\n'}"
   CEVAP="${cikti%$'\n'*}"
 }
@@ -50,7 +56,8 @@ alan() { jq -r "$1" <<<"$CEVAP"; }
 
 # --- Kullanıcılar -------------------------------------------------------------------------------
 giris_dene() { # giris_dene AD PAROLA
-  istek - POST /api/auth/login "$(jq -n --arg u "$1" --arg p "$2" '{username:$u,password:$p}')"
+  # Parola jq'ya ortam değişkeniyle verilir; argüman listesinde görünmez.
+  istek - POST /api/auth/login "$(PAROLA="$2" jq -cn --arg u "$1" '{username:$u,password:env.PAROLA}')"
 }
 oturum_ac() { # oturum_ac AD: token ve id'yi TOKEN_AD, ID_AD değişkenlerine yazar
   printf -v "TOKEN_$1" '%s' "$(alan .accessToken)"
@@ -65,8 +72,8 @@ tohum_kullanici() { # tohum_kullanici AD PAROLA  (dev profilinin açtığı hesa
 demo_kullanici() { # demo_kullanici AD GORUNEN_AD  (yoksa kaydolur)
   giris_dene "$1" "$DEMO_PAROLA"
   if [[ "$KOD" == 401 ]]; then
-    gerekli - POST /api/auth/register "$(jq -n --arg u "$1" --arg d "$2" --arg p "$DEMO_PAROLA" \
-      '{username:$u,email:($u+"@example.com"),displayName:$d,password:$p}')"
+    gerekli - POST /api/auth/register "$(PAROLA="$DEMO_PAROLA" jq -cn --arg u "$1" --arg d "$2" \
+      '{username:$u,email:($u+"@example.com"),displayName:$d,password:env.PAROLA}')"
     echo "  kullanıcı açıldı: $1"
     giris_dene "$1" "$DEMO_PAROLA"
   fi
@@ -79,54 +86,91 @@ ODA_ID=""
 oda() { # oda SAHIP AD ACIKLAMA TIP GORUNURLUK MAKS -> ODA_ID
   local sahip="$1" ad="$2"
   gerekli "$sahip" GET "/api/rooms?size=100&q=$(jq -rn --arg a "$ad" '$a|@uri')"
-  ODA_ID=$(jq -r --arg a "$ad" --arg s "$sahip" \
-    '[.content[] | select(.name == $a and .ownerUsername == $s)][0].id // empty' <<<"$CEVAP")
+  CEVAP=$(jq -c --arg a "$ad" --arg s "$sahip" \
+    '[.content[] | select(.name == $a and .ownerUsername == $s)][0] // {}' <<<"$CEVAP")
+  ODA_ID=$(alan '.id // empty')
   if [[ -z "$ODA_ID" ]]; then
-    gerekli "$sahip" POST /api/rooms "$(jq -n --arg n "$ad" --arg d "$3" --arg t "$4" --arg v "$5" \
+    gerekli "$sahip" POST /api/rooms "$(jq -cn --arg n "$ad" --arg d "$3" --arg t "$4" --arg v "$5" \
       --argjson m "$6" '{name:$n,description:$d,type:$t,visibility:$v,maxMembers:$m}')"
     ODA_ID=$(alan .id)
     echo "  oda açıldı: $ad ($sahip)"
+  elif [[ "$(alan .visibility)" != "$5" || "$(alan .maxMembers)" -lt "$6" ]]; then
+    gerekli "$sahip" PATCH "/api/rooms/$ODA_ID" \
+      "$(jq -cn --arg v "$5" --argjson m "$6" '{visibility:$v,maxMembers:$m}')"
   fi
 }
+ROL=""
 uye_rolu() { # uye_rolu SAHIP ODA AD -> ROL (üye değilse boş)
   gerekli "$1" GET "/api/rooms/$2/members?size=100"
   ROL=$(jq -r --arg a "$3" '[.content[] | select(.username == $a)][0].role // empty' <<<"$CEVAP")
 }
+engelli_mi() { # engelli_mi SAHIP ODA AD
+  gerekli "$1" GET "/api/rooms/$2/bans?size=100"
+  [[ -n "$(jq -r --arg a "$3" '.content[] | select(.username == $a) | .userId' <<<"$CEVAP")" ]]
+}
+engeli_kaldir() { # engeli_kaldir SAHIP ODA AD
+  local ad="ID_$3"
+  if engelli_mi "$1" "$2" "$3"; then
+    gerekli "$1" DELETE "/api/rooms/$2/bans/${!ad}"
+  fi
+}
 katil() { # katil AD ODA [DAVET_KODU]  (zaten üyeyse sunucu var olan üyeliği döndürür)
   local govde=""
-  [[ -n "${3:-}" ]] && govde=$(jq -n --arg k "$3" '{inviteCode:$k}')
+  [[ -n "${3:-}" ]] && govde=$(KOD_ENV="$3" jq -cn '{inviteCode:env.KOD_ENV}')
   gerekli "$1" POST "/api/rooms/$2/members" "$govde"
 }
+uye_olsun() { # uye_olsun SAHIP ODA AD  (açık oda)
+  uye_rolu "$1" "$2" "$3"
+  if [[ -z "$ROL" ]]; then
+    engeli_kaldir "$1" "$2" "$3"
+    katil "$3" "$2"
+  fi
+}
+uye_olmasin() { # uye_olmasin SAHIP ODA AD  (kendisi ayrılır, engel oluşmaz)
+  local ad="ID_$3"
+  uye_rolu "$1" "$2" "$3"
+  if [[ -n "$ROL" ]]; then
+    gerekli "$3" DELETE "/api/rooms/$2/members/${!ad}"
+  fi
+}
+yalniz_bunlar() { # yalniz_bunlar SAHIP ODA AD...  iki kişilik odada yeri başkası tutmasın
+  local sahip="$1" oda_id="$2" id; shift 2
+  gerekli "$sahip" GET "/api/rooms/$oda_id/members?size=100"
+  for id in $(jq -r --arg izinli "$*" \
+      '.content[] | select(.username as $u | ($izinli | split(" ") | index($u)) == null) | .userId' <<<"$CEVAP"); do
+    gerekli "$sahip" DELETE "/api/rooms/$oda_id/members/$id"
+    gerekli "$sahip" DELETE "/api/rooms/$oda_id/bans/$id"
+  done
+}
 KOD_DAVET=""
-davet_kodu() { # davet_kodu SAHIP ODA -> geçerli bir kod; yoksa 30 günlük yenisini açar
-  gerekli "$1" GET "/api/rooms/$2/invites?size=100"
-  KOD_DAVET=$(jq -r '[.content[] | select(.revoked | not)
-    | select(.expiresAt == null or .expiresAt > ((now + 86400) | todate))][0].code // empty' <<<"$CEVAP")
+davet_kodu() { # davet_kodu SAHIP ODA  listenin başındaki (en yeni) kod geçerli olsun
+  gerekli "$1" GET "/api/rooms/$2/invites?size=1"
+  KOD_DAVET=$(jq -r '.content[0] // empty | select(.revoked | not)
+    | select(.expiresAt == null or .expiresAt > ((now + 86400) | todate)) | .code' <<<"$CEVAP")
   if [[ -z "$KOD_DAVET" ]]; then
-    gerekli "$1" POST "/api/rooms/$2/invites" "$(jq -n '{expiresAt: ((now + 30*86400) | todate)}')"
+    gerekli "$1" POST "/api/rooms/$2/invites" "$(jq -cn '{expiresAt: ((now + 30*86400) | todate)}')"
     KOD_DAVET=$(alan .code)
   fi
 }
-davetle_katil() { # davetle_katil SAHIP ODA AD
+davetle_katil() { # davetle_katil SAHIP ODA AD  (özel oda)
   uye_rolu "$1" "$2" "$3"
-  if [[ -z "$ROL" ]]; then
-    davet_kodu "$1" "$2"
+  local rol="$ROL"
+  davet_kodu "$1" "$2"
+  if [[ -z "$rol" ]]; then
+    engeli_kaldir "$1" "$2" "$3"
     katil "$3" "$2" "$KOD_DAVET"
-  else
-    davet_kodu "$1" "$2"
   fi
 }
-moderator_yap() { # moderator_yap SAHIP ODA AD
+rol_olsun() { # rol_olsun SAHIP ODA AD ROL
+  local ad="ID_$3"
   uye_rolu "$1" "$2" "$3"
-  if [[ "$ROL" != MODERATOR ]]; then
-    local ad="ID_$3"
-    gerekli "$1" PATCH "/api/rooms/$2/members/${!ad}" '{"role":"MODERATOR"}'
+  if [[ "$ROL" != "$4" ]]; then
+    gerekli "$1" PATCH "/api/rooms/$2/members/${!ad}" "$(jq -cn --arg r "$4" '{role:$r}')"
   fi
 }
 cikar_ve_engelle() { # cikar_ve_engelle SAHIP ODA AD
-  gerekli "$1" GET "/api/rooms/$2/bans?size=100"
-  if [[ -z "$(jq -r --arg a "$3" '.content[] | select(.username == $a) | .userId' <<<"$CEVAP")" ]]; then
-    local ad="ID_$3"
+  local ad="ID_$3"
+  if ! engelli_mi "$1" "$2" "$3"; then
     katil "$3" "$2"
     gerekli "$1" DELETE "/api/rooms/$2/members/${!ad}"
     echo "  $3 odadan çıkarıldı ve engellendi"
@@ -134,42 +178,53 @@ cikar_ve_engelle() { # cikar_ve_engelle SAHIP ODA AD
 }
 
 # --- Oda içeriği --------------------------------------------------------------------------------
-video() { # video EKLEYEN ODA YOUTUBE_ID BASLIK  (kimlikler uydurmadır, sunucu YouTube'a bakmaz)
+# video EKLEYEN ODA YOUTUBE_ID BASLIK SIRA SAHIP  (kimlikler uydurmadır, sunucu YouTube'a bakmaz)
+video() {
+  local bulunan
   gerekli "$1" GET "/api/rooms/$2/videos"
-  if [[ -z "$(jq -r --arg y "$3" '.[] | select(.youtubeVideoId == $y) | .id' <<<"$CEVAP")" ]]; then
-    gerekli "$1" POST "/api/rooms/$2/videos" "$(jq -n --arg y "$3" --arg t "$4" '{youtubeVideoId:$y,title:$t}')"
+  bulunan=$(jq -c --arg y "$3" '[.[] | select(.youtubeVideoId == $y)][0] // empty' <<<"$CEVAP")
+  if [[ -z "$bulunan" ]]; then
+    gerekli "$1" POST "/api/rooms/$2/videos" "$(jq -cn --arg y "$3" --arg t "$4" '{youtubeVideoId:$y,title:$t}')"
+    bulunan="$CEVAP"
+  fi
+  if [[ "$(jq -r .position <<<"$bulunan")" != "$5" || "$(jq -r .title <<<"$bulunan")" != "$4" ]]; then
+    gerekli "$6" PATCH "/api/rooms/$2/videos/$(jq -r .id <<<"$bulunan")" \
+      "$(jq -cn --arg t "$4" --argjson s "$5" '{title:$t,position:$s}')"
   fi
 }
 CALISMA_ID=""
-calisma() { # calisma SAHIP ODA BASLIK HEDEF_DURUM -> CALISMA_ID
-  local durum
+calisma() { # calisma SAHIP ODA BASLIK DURUM -> CALISMA_ID  (yalnız bu durumdaki oturum yeniden kullanılır)
   gerekli "$1" GET "/api/study-sessions?roomId=$2&size=100"
-  CALISMA_ID=$(jq -r --arg t "$3" '[.content[] | select(.title == $t)][0].id // empty' <<<"$CEVAP")
-  durum=$(jq -r --arg t "$3" '[.content[] | select(.title == $t)][0].status // "PLANNED"' <<<"$CEVAP")
-  if [[ -z "$CALISMA_ID" ]]; then
-    gerekli "$1" POST /api/study-sessions "$(jq -n --arg t "$3" --argjson r "$2" \
-      '{title:$t,roomId:$r,focusMinutes:25,breakMinutes:5,rounds:4}')"
-    CALISMA_ID=$(alan .id)
-  fi
-  if [[ "$4" != PLANNED && "$durum" == PLANNED ]]; then
+  CALISMA_ID=$(jq -r --arg t "$3" --arg d "$4" \
+    '[.content[] | select(.title == $t and .status == $d)][0].id // empty' <<<"$CEVAP")
+  [[ -n "$CALISMA_ID" ]] && return
+  gerekli "$1" POST /api/study-sessions "$(jq -cn --arg t "$3" --argjson r "$2" \
+    '{title:$t,roomId:$r,focusMinutes:25,breakMinutes:5,rounds:4}')"
+  CALISMA_ID=$(alan .id)
+  if [[ "$4" != PLANNED ]]; then
     gerekli "$1" PATCH "/api/study-sessions/$CALISMA_ID" '{"status":"RUNNING"}'
-    durum=RUNNING
   fi
-  if [[ "$4" == FINISHED && "$durum" == RUNNING ]]; then
+  if [[ "$4" == FINISHED ]]; then
     gerekli "$1" PATCH "/api/study-sessions/$CALISMA_ID" '{"status":"FINISHED"}'
   fi
 }
 MULAKAT_ID=""
-mulakat() { # mulakat MULAKATCI ADAY ODA KONU KATEGORI GUN -> MULAKAT_ID  (GUN: bugünden kaç gün sonra)
+# mulakat MULAKATCI ADAY ODA KONU KATEGORI GUN DURUM -> MULAKAT_ID  (GUN: bugüne göre gün farkı)
+# Yalnız kişileri, kategorisi ve durumu aynı kalmış oturum yeniden kullanılır.
+mulakat() {
   local m="ID_$1" a="ID_$2" zaman
-  zaman=$(jq -rn --argjson g "$6" '(now + $g*86400) | todate')
   gerekli "$1" GET "/api/interview-sessions?roomId=$3&size=100"
-  MULAKAT_ID=$(jq -r --arg k "$4" '[.content[] | select(.topic == $k)][0].id // empty' <<<"$CEVAP")
-  if [[ -z "$MULAKAT_ID" ]]; then
-    gerekli "$1" POST /api/interview-sessions "$(jq -n --argjson o "$3" --argjson m "${!m}" \
-      --argjson a "${!a}" --arg k "$4" --arg c "$5" --arg z "$zaman" \
-      '{roomId:$o,interviewerId:$m,candidateId:$a,topic:$k,category:$c,scheduledAt:$z}')"
-    MULAKAT_ID=$(alan .id)
+  MULAKAT_ID=$(jq -r --arg k "$4" --arg c "$5" --arg d "$7" --argjson m "${!m}" --argjson a "${!a}" \
+    '[.content[] | select(.topic == $k and .category == $c and .status == $d
+      and .interviewerId == $m and .candidateId == $a)][0].id // empty' <<<"$CEVAP")
+  [[ -n "$MULAKAT_ID" ]] && return
+  zaman=$(jq -rn --argjson g "$6" '(now + $g*86400) | todate')
+  gerekli "$1" POST /api/interview-sessions "$(jq -cn --argjson o "$3" --argjson m "${!m}" \
+    --argjson a "${!a}" --arg k "$4" --arg c "$5" --arg z "$zaman" \
+    '{roomId:$o,interviewerId:$m,candidateId:$a,topic:$k,category:$c,scheduledAt:$z}')"
+  MULAKAT_ID=$(alan .id)
+  if [[ "$7" != SCHEDULED ]]; then
+    gerekli "$1" PATCH "/api/interview-sessions/$MULAKAT_ID" "$(jq -cn --arg d "$7" '{status:$d}')"
   fi
 }
 
@@ -194,23 +249,31 @@ oda kaan "Demo: Davranışsal Mülakat" "İK sorularına hazırlık" INTERVIEW P
 oda kaan "Demo: Sabah Okuma Saati" "Güne okuyarak başlayanlar" STUDY PUBLIC 25
 oda burcu "Demo: Konferans Kayıtları" "Seçme yazılım konuşmaları" WATCH PUBLIC 30
 
-katil mehmet "$BACKEND"
-katil defne "$BACKEND"
-moderator_yap ayse "$BACKEND" mehmet
+uye_olsun ayse "$BACKEND" mehmet
+uye_olsun ayse "$BACKEND" defne
+rol_olsun ayse "$BACKEND" mehmet MODERATOR
+rol_olsun ayse "$BACKEND" defne MEMBER
 cikar_ve_engelle ayse "$BACKEND" burcu
 davetle_katil ayse "$KAMP" defne
-katil ayse "$DERS"
-katil defne "$DERS"
-moderator_yap mehmet "$DERS" ayse
-katil mehmet "$JAVA"
-katil burcu "$IK"
+# kaan listede koda bakıp katılacak; ayse de "özel odayı göremez" örneği olacak.
+uye_olmasin ayse "$KAMP" kaan
+engeli_kaldir ayse "$KAMP" kaan
+uye_olmasin defne "$FILM" ayse
+uye_olsun mehmet "$DERS" ayse
+uye_olsun mehmet "$DERS" defne
+rol_olsun mehmet "$DERS" ayse MODERATOR
+yalniz_bunlar ayse "$JAVA" ayse mehmet
+uye_olsun ayse "$JAVA" mehmet
+engeli_kaldir ayse "$JAVA" burcu
+yalniz_bunlar kaan "$IK" kaan burcu
+uye_olsun kaan "$IK" burcu
 
 echo "Video kuyrukları"
-video mehmet "$DERS" "demoDers001" "Hafta 1 - Spring Boot'a giriş"
-video ayse "$DERS" "demoDers002" "Hafta 2 - Bağımlılık enjeksiyonu"
-video defne "$DERS" "demoDers003" "Hafta 3 - JPA ve EntityManager"
-video mehmet "$DERS" "demoDers004" "Hafta 4 - Spring Security"
-video defne "$FILM" "demoFilm001" "Film 1 - Uzay yolculuğu"
+video mehmet "$DERS" "demoDers001" "Hafta 1 - Spring Boot'a giriş" 1 mehmet
+video ayse "$DERS" "demoDers002" "Hafta 2 - Bağımlılık enjeksiyonu" 2 mehmet
+video defne "$DERS" "demoDers003" "Hafta 3 - JPA ve EntityManager" 3 mehmet
+video mehmet "$DERS" "demoDers004" "Hafta 4 - Spring Security" 4 mehmet
+video defne "$FILM" "demoFilm001" "Film 1 - Uzay yolculuğu" 1 defne
 
 echo "Çalışma oturumları"
 calisma ayse "$BACKEND" "REST tasarım tekrarı" FINISHED
@@ -218,15 +281,13 @@ calisma ayse "$BACKEND" "JPA ve transaction soruları" RUNNING
 calisma ayse "$BACKEND" "Güvenlik ve JWT" PLANNED; PLANLI_CALISMA=$CALISMA_ID
 
 echo "Mülakat oturumları"
-mulakat ayse mehmet "$JAVA" "Spring bean yaşam döngüsü" TECHNICAL 3; KOC=$MULAKAT_ID
+mulakat ayse mehmet "$JAVA" "Spring bean yaşam döngüsü" TECHNICAL 3 SCHEDULED; KOC=$MULAKAT_ID
 # Betik günler sonra yeniden çalıştırılırsa gösterilecek planlı mülakat geçmişte kalmasın.
 gerekli ayse GET "/api/interview-sessions/$KOC"
-if [[ "$(alan '.status == "SCHEDULED" and (.scheduledAt[0:19] + "Z") < (now | todate)')" == true ]]; then
-  gerekli ayse PATCH "/api/interview-sessions/$KOC" "$(jq -n '{scheduledAt: ((now + 3*86400) | todate)}')"
+if [[ "$(alan '(.scheduledAt[0:19] + "Z") < (now | todate)')" == true ]]; then
+  gerekli ayse PATCH "/api/interview-sessions/$KOC" "$(jq -cn '{scheduledAt: ((now + 3*86400) | todate)}')"
 fi
-mulakat kaan burcu "$IK" "Takım içinde anlaşmazlık" BEHAVIORAL 1; BITEN=$MULAKAT_ID
-gerekli kaan GET "/api/interview-sessions/$BITEN"
-[[ "$(alan .status)" == COMPLETED ]] || gerekli kaan PATCH "/api/interview-sessions/$BITEN" '{"status":"COMPLETED"}'
+mulakat kaan burcu "$IK" "Takım içinde anlaşmazlık" BEHAVIORAL -1 COMPLETED; BITEN=$MULAKAT_ID
 
 cat <<SON
 
@@ -263,3 +324,11 @@ goster mehmet POST  "/api/interview-sessions/$KOC/coach-suggestions {\"level\":\
   "403: adaya kapalı"
 goster kaan   GET   "/api/interview-sessions/$BITEN" \
   "tamamlanmış davranışsal mülakat"
+cat <<SON
+
+Provadan sonra betiği yeniden çalıştırın ve yeni listeyi kullanın (id'ler değişebilir).
+API ile geri alınamayanlar:
+  - Koçun günlük hakkı: kullanıcı başına UTC gününde 20 öneri.
+  - Parolası değiştirilen, silinen ya da devre dışı bırakılan örnek hesap (betik girişte durur).
+  - Provada açılan fazladan oda, oturum, video ve davetler silinmez.
+SON
