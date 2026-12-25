@@ -83,8 +83,9 @@ roommates:
   coach:
     # Kurulan vektör indeksi; silinirse yeniden kurulur.
     index-file: data/knowledge-index.json
-    # Geliştirme setinde en düşük doğru sonuç (0,516) ile en yüksek konu dışı sonucun (0,427) ortası.
-    similarity-threshold: 0.47
+    # 60 ayrı konuda bulunan ve reddedilen konu oranlarının ortalaması en yüksek değer (0,509-0,512'nin ortası):
+    # notlardaki 36 konunun 27'si bulunur, konu dışı 24 konunun tümü reddedilir (docs/koc-degerlendirme.md).
+    similarity-threshold: 0.51
     # Açılışta arka planda indeks hazırlanır ve sohbet modeli yüklenir.
     warm-up: true
     # Bir kullanıcının bir UTC gününde alabileceği öneri.

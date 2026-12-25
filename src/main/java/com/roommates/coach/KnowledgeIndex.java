@@ -93,6 +93,11 @@ public class KnowledgeIndex {
      * kurulum arka planda sürer.
      */
     public List<KnowledgeSection> search(String query, InterviewCategory category) {
+        return nearest(query, category, esik).stream().map(belge -> parcalar.get(belge.getId())).toList();
+    }
+
+    /** {@link #search}'ün benzerlikleriyle birlikte sonuçları; eşiğin seçildiği ölçüm onu 0 vererek çağırır. */
+    List<Document> nearest(String query, InterviewCategory category, double threshold) {
         SimpleVectorStore hazir = hazirDepo(beklemeSiniri);
         if (parcalar.isEmpty()) {
             return List.of();
@@ -100,11 +105,11 @@ public class KnowledgeIndex {
         SearchRequest istek = SearchRequest.builder()
                 .query(query)
                 .topK(EN_COK_PARCA)
-                .similarityThreshold(esik)
+                .similarityThreshold(threshold)
                 .filterExpression(new FilterExpressionBuilder().eq(KATEGORI, category.name()).build())
                 .build();
         try {
-            return hazir.similaritySearch(istek).stream().map(belge -> parcalar.get(belge.getId())).toList();
+            return hazir.similaritySearch(istek);
         } catch (RuntimeException hata) {
             throw new CoachUnavailableException(hata);
         }

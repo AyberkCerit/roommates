@@ -1,0 +1,500 @@
+{
+  "settings" : {
+    "spring.ai.ollama.chat.model" : "qwen3.5:4b",
+    "spring.ai.ollama.embedding.model" : "bge-m3",
+    "spring.ai.ollama.chat.temperature" : "0.3",
+    "spring.ai.ollama.chat.num-ctx" : "6144",
+    "spring.ai.ollama.chat.num-predict" : "800",
+    "roommates.coach.similarity-threshold" : "0.51"
+  },
+  "choice" : {
+    "value" : 0.5104367217119066,
+    "from" : 0.5088571179509926,
+    "to" : 0.5120163254728205,
+    "coveredFound" : 27,
+    "covered" : 36,
+    "outsideRejected" : 24,
+    "outside" : 24
+  },
+  "topics" : [ {
+    "id" : "t01",
+    "topic" : "STAR metodu",
+    "category" : "BEHAVIORAL",
+    "covered" : true,
+    "bestScore" : 0.6406696652966949,
+    "expectedNoteScore" : 0.6406696652966949,
+    "bestSection" : "Davranışsal Sorular ve STAR - STAR yöntemi nedir"
+  }, {
+    "id" : "t02",
+    "topic" : "tell me about yourself",
+    "category" : "BEHAVIORAL",
+    "covered" : true,
+    "bestScore" : 0.6217544183815423,
+    "expectedNoteScore" : 0.6217544183815423,
+    "bestSection" : "Davranışsal Sorular ve STAR - Kendini tanıt sorusu"
+  }, {
+    "id" : "t03",
+    "topic" : "mülakat sonunda ben ne sorayım",
+    "category" : "BEHAVIORAL",
+    "covered" : true,
+    "bestScore" : 0.538994953991791,
+    "expectedNoteScore" : 0.538994953991791,
+    "bestSection" : "Davranışsal Sorular ve STAR - Görüşmeciye sorulacak sorular"
+  }, {
+    "id" : "t04",
+    "topic" : "vm ile konteyner farki",
+    "category" : "TECHNICAL",
+    "covered" : true,
+    "bestScore" : 0.6046693020063656,
+    "expectedNoteScore" : 0.6046693020063656,
+    "bestSection" : "Docker ve Dağıtım - Container ve sanal makine farkı"
+  }, {
+    "id" : "t05",
+    "topic" : "layer cache",
+    "category" : "TECHNICAL",
+    "covered" : true,
+    "bestScore" : 0.5214334598580279,
+    "expectedNoteScore" : 0.498258039511119,
+    "bestSection" : "HTTP ve REST - HTTP önbelleği ve ETag"
+  }, {
+    "id" : "t06",
+    "topic" : "env dosyasindaki parolalar",
+    "category" : "TECHNICAL",
+    "covered" : true,
+    "bestScore" : 0.5205394217459238,
+    "expectedNoteScore" : 0.5205394217459238,
+    "bestSection" : "Docker ve Dağıtım - Ortam değişkenleri ve sırlar"
+  }, {
+    "id" : "t07",
+    "topic" : "authentication vs authorization",
+    "category" : "TECHNICAL",
+    "covered" : true,
+    "bestScore" : 0.7171140719079957,
+    "expectedNoteScore" : 0.7171140719079957,
+    "bestSection" : "Web Güvenliği ve JWT - Kimlik doğrulama ve yetkilendirme farkı"
+  }, {
+    "id" : "t08",
+    "topic" : "cors hatası alıyorum",
+    "category" : "TECHNICAL",
+    "covered" : true,
+    "bestScore" : 0.5724169694134775,
+    "expectedNoteScore" : 0.5724169694134775,
+    "bestSection" : "Web Güvenliği ve JWT - CORS ne yapar, ne yapmaz"
+  }, {
+    "id" : "t09",
+    "topic" : "sql enjeksiyonu",
+    "category" : "TECHNICAL",
+    "covered" : true,
+    "bestScore" : 0.6497213335340033,
+    "expectedNoteScore" : 0.6497213335340033,
+    "bestSection" : "Web Güvenliği ve JWT - SQL injection nasıl önlenir"
+  }, {
+    "id" : "t10",
+    "topic" : "checked unchecked",
+    "category" : "TECHNICAL",
+    "covered" : true,
+    "bestScore" : 0.5981630816388359,
+    "expectedNoteScore" : 0.5981630816388359,
+    "bestSection" : "Hata Yönetimi - Checked ve unchecked exception farkı"
+  }, {
+    "id" : "t11",
+    "topic" : "global exception handler",
+    "category" : "TECHNICAL",
+    "covered" : true,
+    "bestScore" : 0.5560067726371775,
+    "expectedNoteScore" : 0.5560067726371775,
+    "bestSection" : "Hata Yönetimi - @RestControllerAdvice ile merkezi hata yönetimi"
+  }, {
+    "id" : "t12",
+    "topic" : "@Valid calismiyor",
+    "category" : "TECHNICAL",
+    "covered" : true,
+    "bestScore" : 0.4955046466895315,
+    "expectedNoteScore" : 0.46129883470481026,
+    "bestSection" : "Yazılım Testi - @Transactional testlerin gizlediği hatalar"
+  }, {
+    "id" : "t13",
+    "topic" : "201 mi 409 mu dönmeliyim",
+    "category" : "TECHNICAL",
+    "covered" : true,
+    "bestScore" : 0.5244829879752965,
+    "expectedNoteScore" : 0.5165807897104361,
+    "bestSection" : "Web Güvenliği ve JWT - 401 ve 403 farkı"
+  }, {
+    "id" : "t14",
+    "topic" : "endpoint isimlendirme",
+    "category" : "TECHNICAL",
+    "covered" : true,
+    "bestScore" : 0.4630332511466857,
+    "expectedNoteScore" : 0.0,
+    "bestSection" : "JPA ve Transaction Yönetimi - Deadlock neden olur, nasıl ele alınır"
+  }, {
+    "id" : "t15",
+    "topic" : "etag if-match",
+    "category" : "TECHNICAL",
+    "covered" : true,
+    "bestScore" : 0.5005476177065865,
+    "expectedNoteScore" : 0.5005476177065865,
+    "bestSection" : "HTTP ve REST - HTTP önbelleği ve ETag"
+  }, {
+    "id" : "t16",
+    "topic" : "jvm jdk",
+    "category" : "TECHNICAL",
+    "covered" : true,
+    "bestScore" : 0.6344575923255614,
+    "expectedNoteScore" : 0.6344575923255614,
+    "bestSection" : "Java Temelleri - JDK, JRE ve JVM farkı"
+  }, {
+    "id" : "t17",
+    "topic" : "string immutable",
+    "category" : "TECHNICAL",
+    "covered" : true,
+    "bestScore" : 0.6134290559973156,
+    "expectedNoteScore" : 0.6134290559973156,
+    "bestSection" : "Java Temelleri - String neden değişmezdir"
+  }, {
+    "id" : "t18",
+    "topic" : "cop toplayici",
+    "category" : "TECHNICAL",
+    "covered" : true,
+    "bestScore" : 0.3341843389281026,
+    "expectedNoteScore" : 0.0,
+    "bestSection" : "SQL ve İlişkisel Modelleme - Çoka çok ilişki ve ara tablo"
+  }, {
+    "id" : "t19",
+    "topic" : "n+1 problem",
+    "category" : "TECHNICAL",
+    "covered" : true,
+    "bestScore" : 0.6671114763950322,
+    "expectedNoteScore" : 0.6671114763950322,
+    "bestSection" : "JPA ve Transaction Yönetimi - N+1 sorgu sorunu"
+  }, {
+    "id" : "t20",
+    "topic" : "LazyInitializationException",
+    "category" : "TECHNICAL",
+    "covered" : true,
+    "bestScore" : 0.5673730669261063,
+    "expectedNoteScore" : 0.5673730669261063,
+    "bestSection" : "JPA ve Transaction Yönetimi - Lazy loading ve LazyInitializationException"
+  }, {
+    "id" : "t21",
+    "topic" : "optimistic lock",
+    "category" : "TECHNICAL",
+    "covered" : true,
+    "bestScore" : 0.5483947973047513,
+    "expectedNoteScore" : 0.5483947973047513,
+    "bestSection" : "JPA ve Transaction Yönetimi - İyimser ve kötümser kilitleme"
+  }, {
+    "id" : "t22",
+    "topic" : "arraylist mi linkedlist mi",
+    "category" : "TECHNICAL",
+    "covered" : true,
+    "bestScore" : 0.5881082800917187,
+    "expectedNoteScore" : 0.5881082800917187,
+    "bestSection" : "Java Koleksiyonları - ArrayList ve LinkedList karşılaştırması"
+  }, {
+    "id" : "t23",
+    "topic" : "comparator yazmak",
+    "category" : "TECHNICAL",
+    "covered" : true,
+    "bestScore" : 0.6190607803137984,
+    "expectedNoteScore" : 0.6190607803137984,
+    "bestSection" : "Java Koleksiyonları - Comparable ve Comparator farkı"
+  }, {
+    "id" : "t24",
+    "topic" : "concurrent hash map",
+    "category" : "TECHNICAL",
+    "covered" : true,
+    "bestScore" : 0.6015793622952452,
+    "expectedNoteScore" : 0.6015793622952452,
+    "bestSection" : "Java Koleksiyonları - ConcurrentHashMap ne zaman gerekir"
+  }, {
+    "id" : "t25",
+    "topic" : "interface abstract class",
+    "category" : "TECHNICAL",
+    "covered" : true,
+    "bestScore" : 0.5534854291472309,
+    "expectedNoteScore" : 0.5534854291472309,
+    "bestSection" : "Nesne Yönelimli Programlama - Arayüz ile soyut sınıf farkı"
+  }, {
+    "id" : "t26",
+    "topic" : "solid prensipleri",
+    "category" : "TECHNICAL",
+    "covered" : true,
+    "bestScore" : 0.5644427643887161,
+    "expectedNoteScore" : 0.5644427643887161,
+    "bestSection" : "Nesne Yönelimli Programlama - SOLID ilkeleri"
+  }, {
+    "id" : "t27",
+    "topic" : "polimorfizm",
+    "category" : "TECHNICAL",
+    "covered" : true,
+    "bestScore" : 0.5991771457617673,
+    "expectedNoteScore" : 0.5991771457617673,
+    "bestSection" : "Nesne Yönelimli Programlama - Polimorfizm pratikte nasıl kullanılır"
+  }, {
+    "id" : "t28",
+    "topic" : "bean scope",
+    "category" : "TECHNICAL",
+    "covered" : true,
+    "bestScore" : 0.4807409414979736,
+    "expectedNoteScore" : 0.4807409414979736,
+    "bestSection" : "Spring IoC ve Bağımlılık Enjeksiyonu - Bean kapsamları ve singleton tuzağı"
+  }, {
+    "id" : "t29",
+    "topic" : "@PostConstruct",
+    "category" : "TECHNICAL",
+    "covered" : true,
+    "bestScore" : 0.45361035263386534,
+    "expectedNoteScore" : 0.45361035263386534,
+    "bestSection" : "Spring IoC ve Bağımlılık Enjeksiyonu - Aynı tipte birden çok bean: @Primary ve @Qualifier"
+  }, {
+    "id" : "t30",
+    "topic" : "application.yml profil",
+    "category" : "TECHNICAL",
+    "covered" : true,
+    "bestScore" : 0.46958960683376955,
+    "expectedNoteScore" : 0.46958960683376955,
+    "bestSection" : "Spring IoC ve Bağımlılık Enjeksiyonu - Profiller ve yapılandırma değerleri"
+  }, {
+    "id" : "t31",
+    "topic" : "foreign key",
+    "category" : "TECHNICAL",
+    "covered" : true,
+    "bestScore" : 0.5816472887434511,
+    "expectedNoteScore" : 0.5816472887434511,
+    "bestSection" : "SQL ve İlişkisel Modelleme - Birincil, yabancı ve aday anahtar"
+  }, {
+    "id" : "t32",
+    "topic" : "having ile where",
+    "category" : "TECHNICAL",
+    "covered" : true,
+    "bestScore" : 0.36398808766335,
+    "expectedNoteScore" : 0.3535767688281874,
+    "bestSection" : "Web Güvenliği ve JWT - Kaynak sahipliği denetimi (IDOR)"
+  }, {
+    "id" : "t33",
+    "topic" : "null = null neden false",
+    "category" : "TECHNICAL",
+    "covered" : true,
+    "bestScore" : 0.6541963141597327,
+    "expectedNoteScore" : 0.6541963141597327,
+    "bestSection" : "SQL ve İlişkisel Modelleme - NULL ile karşılaştırma tuzakları"
+  }, {
+    "id" : "t34",
+    "topic" : "mockmvc",
+    "category" : "TECHNICAL",
+    "covered" : true,
+    "bestScore" : 0.5767001509666607,
+    "expectedNoteScore" : 0.5767001509666607,
+    "bestSection" : "Yazılım Testi - MockMvc ile controller testi"
+  }, {
+    "id" : "t35",
+    "topic" : "testcontainers h2",
+    "category" : "TECHNICAL",
+    "covered" : true,
+    "bestScore" : 0.5540172815986293,
+    "expectedNoteScore" : 0.5540172815986293,
+    "bestSection" : "Yazılım Testi - Testcontainers ile gerçek veritabanı"
+  }, {
+    "id" : "t36",
+    "topic" : "tdd red green refactor",
+    "category" : "TECHNICAL",
+    "covered" : true,
+    "bestScore" : 0.5120163254728205,
+    "expectedNoteScore" : 0.5120163254728205,
+    "bestSection" : "Yazılım Testi - Önce test yazmak (TDD)"
+  }, {
+    "id" : "t37",
+    "topic" : "rabbitmq exchange",
+    "category" : "TECHNICAL",
+    "covered" : false,
+    "bestScore" : 0.4427187085729336,
+    "expectedNoteScore" : 0.0,
+    "bestSection" : "JPA ve Transaction Yönetimi - Kayıp güncelleme (lost update)"
+  }, {
+    "id" : "t38",
+    "topic" : "grpc protobuf",
+    "category" : "TECHNICAL",
+    "covered" : false,
+    "bestScore" : 0.3389417125060203,
+    "expectedNoteScore" : 0.0,
+    "bestSection" : "Spring IoC ve Bağımlılık Enjeksiyonu - Spring proxy'leri ve self-invocation"
+  }, {
+    "id" : "t39",
+    "topic" : "elasticsearch analyzer",
+    "category" : "TECHNICAL",
+    "covered" : false,
+    "bestScore" : 0.458498846754578,
+    "expectedNoteScore" : 0.0,
+    "bestSection" : "JPA ve Transaction Yönetimi - Lazy loading ve LazyInitializationException"
+  }, {
+    "id" : "t40",
+    "topic" : "react useEffect",
+    "category" : "TECHNICAL",
+    "covered" : false,
+    "bestScore" : 0.47517667044967704,
+    "expectedNoteScore" : 0.0,
+    "bestSection" : "Spring IoC ve Bağımlılık Enjeksiyonu - Aynı tipte birden çok bean: @Primary ve @Qualifier"
+  }, {
+    "id" : "t41",
+    "topic" : "cqrs event sourcing",
+    "category" : "TECHNICAL",
+    "covered" : false,
+    "bestScore" : 0.46731950829633473,
+    "expectedNoteScore" : 0.0,
+    "bestSection" : "Web Güvenliği ve JWT - CSRF saldırısı ve token tabanlı API"
+  }, {
+    "id" : "t42",
+    "topic" : "veritabanı trigger yazmak",
+    "category" : "TECHNICAL",
+    "covered" : false,
+    "bestScore" : 0.4934887026907021,
+    "expectedNoteScore" : 0.0,
+    "bestSection" : "Web Güvenliği ve JWT - SQL injection nasıl önlenir"
+  }, {
+    "id" : "t43",
+    "topic" : "materialized view",
+    "category" : "TECHNICAL",
+    "covered" : false,
+    "bestScore" : 0.39498897910394615,
+    "expectedNoteScore" : 0.0,
+    "bestSection" : "JPA ve Transaction Yönetimi - Entity durumları ve dirty checking"
+  }, {
+    "id" : "t44",
+    "topic" : "java reflection",
+    "category" : "TECHNICAL",
+    "covered" : false,
+    "bestScore" : 0.4920311929937903,
+    "expectedNoteScore" : 0.0,
+    "bestSection" : "Nesne Yönelimli Programlama - Bağımlılığın tersine çevrilmesi ve test edilebilirlik"
+  }, {
+    "id" : "t45",
+    "topic" : "completablefuture",
+    "category" : "TECHNICAL",
+    "covered" : false,
+    "bestScore" : 0.4235214752295339,
+    "expectedNoteScore" : 0.0,
+    "bestSection" : "Docker ve Dağıtım - Volume ile kalıcı veri"
+  }, {
+    "id" : "t46",
+    "topic" : "semaphore mutex",
+    "category" : "TECHNICAL",
+    "covered" : false,
+    "bestScore" : 0.36386348189277035,
+    "expectedNoteScore" : 0.0,
+    "bestSection" : "Docker ve Dağıtım - Docker Compose ile birden çok servis"
+  }, {
+    "id" : "t47",
+    "topic" : "factory method pattern",
+    "category" : "TECHNICAL",
+    "covered" : false,
+    "bestScore" : 0.4385141766956947,
+    "expectedNoteScore" : 0.0,
+    "bestSection" : "Spring IoC ve Bağımlılık Enjeksiyonu - Bean kapsamları ve singleton tuzağı"
+  }, {
+    "id" : "t48",
+    "topic" : "nginx reverse proxy",
+    "category" : "TECHNICAL",
+    "covered" : false,
+    "bestScore" : 0.5001743136696134,
+    "expectedNoteScore" : 0.0,
+    "bestSection" : "Spring IoC ve Bağımlılık Enjeksiyonu - Spring proxy'leri ve self-invocation"
+  }, {
+    "id" : "t49",
+    "topic" : "tcp three way handshake",
+    "category" : "TECHNICAL",
+    "covered" : false,
+    "bestScore" : 0.4355049912044398,
+    "expectedNoteScore" : 0.0,
+    "bestSection" : "SQL ve İlişkisel Modelleme - Bire çok ilişki"
+  }, {
+    "id" : "t50",
+    "topic" : "android activity lifecycle",
+    "category" : "TECHNICAL",
+    "covered" : false,
+    "bestScore" : 0.4775115358774525,
+    "expectedNoteScore" : 0.0,
+    "bestSection" : "JPA ve Transaction Yönetimi - Transaction ve ACID özellikleri"
+  }, {
+    "id" : "t51",
+    "topic" : "terraform state",
+    "category" : "TECHNICAL",
+    "covered" : false,
+    "bestScore" : 0.36988692046576627,
+    "expectedNoteScore" : 0.0,
+    "bestSection" : "HTTP ve REST - Durumsuzluk ne anlama gelir"
+  }, {
+    "id" : "t52",
+    "topic" : "swagger openapi",
+    "category" : "TECHNICAL",
+    "covered" : false,
+    "bestScore" : 0.45618485044896917,
+    "expectedNoteScore" : 0.0,
+    "bestSection" : "Docker ve Dağıtım - Container içinde Java: bellek ve düzgün kapanma"
+  }, {
+    "id" : "t53",
+    "topic" : "makarna sosu tarifi",
+    "category" : "TECHNICAL",
+    "covered" : false,
+    "bestScore" : 0.3217439099521213,
+    "expectedNoteScore" : 0.0,
+    "bestSection" : "SQL ve İlişkisel Modelleme - Bileşik indekste sütun sırası"
+  }, {
+    "id" : "t54",
+    "topic" : "diş beyazlatma",
+    "category" : "TECHNICAL",
+    "covered" : false,
+    "bestScore" : 0.3808439004924245,
+    "expectedNoteScore" : 0.0,
+    "bestSection" : "Nesne Yönelimli Programlama - Kalıtım yerine bileşim"
+  }, {
+    "id" : "t55",
+    "topic" : "ofsayt kuralı",
+    "category" : "TECHNICAL",
+    "covered" : false,
+    "bestScore" : 0.5088571179509926,
+    "expectedNoteScore" : 0.0,
+    "bestSection" : "HTTP ve REST - Sayfalama: offset ve imleç"
+  }, {
+    "id" : "t56",
+    "topic" : "filtre kahve demleme",
+    "category" : "TECHNICAL",
+    "covered" : false,
+    "bestScore" : 0.46364546472223267,
+    "expectedNoteScore" : 0.0,
+    "bestSection" : "Docker ve Dağıtım - Çok aşamalı derleme (multi-stage build)"
+  }, {
+    "id" : "t57",
+    "topic" : "mars görevleri",
+    "category" : "TECHNICAL",
+    "covered" : false,
+    "bestScore" : 0.36532459521062005,
+    "expectedNoteScore" : 0.0,
+    "bestSection" : "Web Güvenliği ve JWT - CORS ne yapar, ne yapmaz"
+  }, {
+    "id" : "t58",
+    "topic" : "domates yetiştirme",
+    "category" : "TECHNICAL",
+    "covered" : false,
+    "bestScore" : 0.4569008853908651,
+    "expectedNoteScore" : 0.0,
+    "bestSection" : "Docker ve Dağıtım - Docker Compose ile birden çok servis"
+  }, {
+    "id" : "t59",
+    "topic" : "pasaport yenileme",
+    "category" : "TECHNICAL",
+    "covered" : false,
+    "bestScore" : 0.45375557459328,
+    "expectedNoteScore" : 0.0,
+    "bestSection" : "HTTP ve REST - API sürümleme ne zaman gerekir"
+  }, {
+    "id" : "t60",
+    "topic" : "maraton antrenman planı",
+    "category" : "TECHNICAL",
+    "covered" : false,
+    "bestScore" : 0.39742944217591464,
+    "expectedNoteScore" : 0.0,
+    "bestSection" : "Docker ve Dağıtım - İmaj katmanları ve derleme önbelleği"
+  } ]
+}

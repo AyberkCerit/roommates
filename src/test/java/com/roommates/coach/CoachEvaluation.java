@@ -31,6 +31,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.document.Document;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
@@ -79,6 +80,7 @@ class CoachEvaluation extends AbstractIT {
 
     private Environment ayarlar;
     private RecordingModel model;
+    private KnowledgeIndex indeks;
     private TestUser mulakatci;
     private TestUser aday;
     private Long oda;
@@ -92,7 +94,7 @@ class CoachEvaluation extends AbstractIT {
         oda = rooms.create(mulakatci, RoomType.INTERVIEW, RoomVisibility.PRIVATE, 2);
         rooms.addMember(oda, aday, RoomRole.MEMBER);
         // Uygulama açılışında olduğu gibi: indeks hazır, model bellekte. Ollama yoksa ilk satır hata verir.
-        KnowledgeIndex indeks = baglam.getBean(KnowledgeIndex.class);
+        indeks = baglam.getBean(KnowledgeIndex.class);
         indeks.ensureReady();
         new CoachWarmUp(indeks, baglam.getBean(ChatModel.class)).warmUp();
     }
@@ -114,6 +116,25 @@ class CoachEvaluation extends AbstractIT {
         int tur = ayarlar.getProperty("coach.eval.rounds", Integer.class, 1);
         yaz("development-set.json", sorulariSor(set.questions(), tur));
         yaz("development-injections.json", enjeksiyonlariDene(set.injections()));
+    }
+
+    /** Benzerlik eşiğini yalnız aramayla seçer; dil modeline sormaz. Kuralı {@link SimilarityThreshold} uygular. */
+    @Test
+    void similarityThreshold() throws IOException {
+        List<TopicScore> puanlar = oku("threshold-topics.json").topics().stream().map(this::puanla).toList();
+        SimilarityThreshold secim = SimilarityThreshold.choose(
+                puanlar.stream().filter(TopicScore::covered).map(TopicScore::expectedNoteScore).toList(),
+                puanlar.stream().filter(puan -> !puan.covered()).map(TopicScore::bestScore).toList());
+        yaz("threshold.json", new ThresholdReport(ayarlariOku(), secim, puanlar));
+    }
+
+    private TopicScore puanla(Question konu) {
+        List<Document> yakinlar = indeks.nearest(UserText.clean(konu.topic()), konu.category(), 0);
+        double beklenen = yakinlar.stream()
+                .filter(belge -> konu.expectedDocIds().contains(belge.getId().split("#")[0]))
+                .mapToDouble(Document::getScore).max().orElse(0);
+        return new TopicScore(konu.id(), konu.topic(), konu.category(), !konu.expectedDocIds().isEmpty(),
+                yakinlar.getFirst().getScore(), beklenen, yakinlar.getFirst().getText().lines().findFirst().orElseThrow());
     }
 
     private QuestionReport sorulariSor(List<Question> sorular, int turSayisi) {
@@ -294,11 +315,12 @@ class CoachEvaluation extends AbstractIT {
         Path hedef = Path.of(ayarlar.getProperty("coach.eval.out", "target/coach-eval")).resolve(dosya);
         Files.createDirectories(hedef.getParent());
         Files.writeString(hedef, JSON.writeValueAsString(rapor) + "\n");
-        if (rapor instanceof QuestionReport sorular) {
-            System.out.println(hedef + "\n" + JSON.writeValueAsString(sorular.summary()));
-        } else {
-            System.out.println(hedef);
-        }
+        Object ozet = switch (rapor) {
+            case QuestionReport sorular -> sorular.summary();
+            case ThresholdReport esik -> esik.choice();
+            default -> "";
+        };
+        System.out.println(hedef + "\n" + JSON.writeValueAsString(ozet));
     }
 
     record Question(String id, String topic, InterviewCategory category, CoachLevel level, String focus,
@@ -310,7 +332,15 @@ class CoachEvaluation extends AbstractIT {
     }
 
     /** Soru dosyalarının ortak biçimi; dosyada olmayan liste {@code null} kalır. */
-    record EvaluationSet(List<Question> questions, List<Injection> injections) {
+    record EvaluationSet(List<Question> questions, List<Injection> injections, List<Question> topics) {
+    }
+
+    /** {@code expectedNoteScore}: ilk dört bölümden beklenen nota ait en yüksek benzerlik; hiçbiri değilse 0. */
+    record TopicScore(String id, String topic, InterviewCategory category, boolean covered, double bestScore,
+                      double expectedNoteScore, String bestSection) {
+    }
+
+    record ThresholdReport(Map<String, String> settings, SimilarityThreshold choice, List<TopicScore> topics) {
     }
 
     /** Bir isteğin tamamı: durum kodu, süre, model denemeleri, modele gösterilen bölümler ve cevap. */
