@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Sürüm** | 1.3 |
+| **Sürüm** | 1.4 |
 | **Tarih** | 2026-12-25 |
 | **Ders** | YZMSEC319 Sunucu Uygulama Geliştirme (Dr. Öğr. Üyesi Samet Tonyalı) |
 | **Ekip** | Şevval (A), Pınar (B), Adem (C), Ayberk (D) |
@@ -180,7 +180,7 @@ Gereksinimler `MODÜL-NN` biçiminde numaralanır. "Sistem ... -malıdır" ifade
 | Eklediği videolar | Kalır; ekleyen boşaltılır |
 | Ürettiği davet kodları | İptal edilir |
 | Çalışma katılımları | Silinir |
-| Mülakatçı veya aday olduğu oturumlar | Kalır; ilgili kişi "Silinmiş kullanıcı" olur |
+| Mülakatçı veya aday olduğu oturumlar | Kalır; ilgili kişi "Silinmiş kullanıcı" olur. O turun mülakatçısı silinen kişiyse turu onun yerine kimse ilerletemez; tamamlanmamış oturumu diğer katılımcı silebilir |
 | Verdiği ve aldığı geri bildirimler | Kalır; silinen tarafın kimliği boşaltılır |
 
 **İş kuralları**
@@ -190,9 +190,11 @@ Gereksinimler `MODÜL-NN` biçiminde numaralanır. "Sistem ... -malıdır" ifade
 - [F] Parola değiştirme veya hesap silmede mevcut parola yanlışsa 400 döner (401 değil; istemcinin oturumu düşmesin diye).
 - [F] JWT'nin geçerlilik süresi yapılandırılabilir; varsayılan 60 dakikadır.
 - [F] Devre dışı bırakılan hesabın mevcut token'ı da sonraki istekte reddedilir (401).
-- [V] Bir kullanıcının odası, oturumu veya eklediği videosu varsa silinmesi 409 döner. Finalde HSP-10 geçerlidir.
+- [V] Bir kullanıcının odası, oturumu veya eklediği videosu varsa silinmesi 409 döner. [F] Bu kural yoktur: hesap HSP-10'a göre silinir. Silme sürerken kullanıcının odaları değişirse istek 409 döner ve hiçbir şey değişmez; yeniden denenir.
+- [F] `DELETE /api/me` gövdesinde `password` ister ve 204 döner. `DELETE /api/users/{id}` parola istemeden aynı silmeyi yapar.
+- [F] HSP-08 geçmişi `GET /api/me/history` ile döner: `interviews` ve `studySessions` aynı `page` ve `size` ile sayfalanan iki listedir, en yeni önce; `totalFocusMinutes` sayfanın değil bütün geçmişin toplamıdır (saniyeler toplanıp dakikaya çevrilir). Mülakat kaydı yalnız tamamlanmış oturumlar içindir ve odadan ayrıldıktan sonra da görünür: konu, kategori, zaman, oda adı, kişinin ilk turdaki rolü, diğer kişinin görünen adı, iki soru, verilen ve alınan geri bildirim; koçun metinleri yer almaz. Çalışma kaydı oturum başına tektir: başlık, oda adı, ilk katılış, son ayrılış (hâlâ oturumdaysa boş), odak dakikası. Çalışan oturum o ana kadar sayılır, başlamamış oturum geçmişte yer almaz.
 - [F] Parola değişince eski token süresi dolana kadar geçerli kalır; token'lar sunucuda tutulmaz.
-- [F] Sistem son yöneticiyi korumaz: bir ADMIN kendi hesabını kapatabilir veya rolünü bırakabilir.
+- [F] Etkin son ADMIN silinemez, devre dışı bırakılamaz ve yönetici rolünü bırakamaz (400). Kural `/api/me` ve `/api/users` yollarının hepsinde, aynı anda gelen iki istekte de geçerlidir.
 
 ### 3.2 Odalar (ODA)
 
@@ -211,6 +213,9 @@ Gereksinimler `MODÜL-NN` biçiminde numaralanır. "Sistem ... -malıdır" ifade
 | ODA-11 | Oda silindiğinde kullanıcı geçmişi (HSP-08) korunmalıdır: tamamlanmış mülakat oturumları, geri bildirimleri ve çalışma katılımlarının odak süresi silinmez; yalnız odayla bağlantıları boşaltılır ve oda adı kayıtta metin olarak kalır (A8). | [F] |
 
 **İş kuralları**
+- [F] Çalışma oturumuna katılmak ve ayrılmak, oturumun kendiliğinden bitmesi ve geri bildirimin düzenlenmesi etkinlik sayılmaz; oturumu elle başlatmak ve bitirmek, mülakatta tur ilerletmek sayılır.
+- [F] ODA-09 görevi her gün 03.30'da (UTC) çalışır; süre `roommates.rooms.inactive-days` (en az 1), zaman `roommates.rooms.cleanup-cron` ayarıdır. Her oda ayrı bir transaction'da silinir; birinin hatası ötekileri durdurmaz.
+- [F] ODA-11: tamamlanmış mülakat odasından ayrılır ve oda adını saklar; artık yalnız geçmişte görünür (`/api/interview-sessions/{id}` ve alt yolları 404). Tamamlanmamış mülakatlar silinir. Çalışma katılımları kişi ve oturum başına tek kayıtta birleşir (oda adı, oturum başlığı, odak süresi); çalışan oturum silinme anına kadar sayılır.
 - Oda adı boş olamaz ve en fazla 100, açıklama en fazla 500 karakterdir. [F] Oda adı ayrıca en az 3 karakterdir.
 - En fazla üye sayısı 2–50 arasıdır. [F] Mülakat odası için 2'dir ve değiştirilemez; mevcut üye sayısının altına düşürülemez (400).
 - [F] Oda PRIVATE'tan PUBLIC'e geçince açık davet kodları iptal edilir; PUBLIC'ten PRIVATE'a geçince mevcut üyeler kalır.
@@ -250,7 +255,9 @@ Gereksinimler `MODÜL-NN` biçiminde numaralanır. "Sistem ... -malıdır" ifade
 
 **İş kuralları**
 - Mesaj 1–1000 karakterdir; yalnız boşluktan oluşamaz.
-- Üye olmayan kullanıcı mesaj yazamaz ve okuyamaz (403).
+- Üye olmayan kullanıcı mesaj yazamaz ve okuyamaz (403). Odadan ayrılmış kişi eski mesajlarını da düzenleyemez ve silemez.
+- Düzenlemeyi yalnız yazar yapar. Tek mesaj `GET /api/rooms/{roomId}/messages/{messageId}` ile getirilir; başka odanın mesajı 404 döner.
+- Hesabı silinen yazarın mesajı `authorId: null` ve "Silinmiş kullanıcı" adıyla döner.
 
 ### 3.5 İzleme odası ve video kuyruğu (VID)
 
@@ -292,6 +299,11 @@ Gereksinimler `MODÜL-NN` biçiminde numaralanır. "Sistem ... -malıdır" ifade
 - Oturum yalnız STUDY tipindeki odada oluşturulur; değilse 400.
 - [F] Bir odada aynı anda en fazla bir RUNNING oturum olur; ikincisini başlatma 409 döner. Bir kullanıcı aynı anda en fazla bir oturumda ACTIVE olur; yeni oturuma katılınca eskisinden ayrılmış sayılır.
 - [F] Ayrılıp yeniden katılan kullanıcı ACTIVE olur; aralıkları ayrı ayrı sayılır.
+- [F] Katılım `POST /api/study-sessions/{id}/participants` ile 201 döner; zaten bu oturumdaysa 200 ve var olan katılım döner. PLANNED oturuma da katılınabilir. Aynı anda gelen başka bir katılma yüzünden sıra bozulursa 409 döner ve istek yinelenir. Oturumdan yalnız kişinin kendisi ayrılır (başkası 403, oturumda değilse 404). Odadan ayrılan veya çıkarılan üye oturumdan da ayrılır.
+- [F] Süreler ve tur sayısı yalnız PLANNED oturumda değişir (400); başlık her zaman değişebilir. Bitmiş oturum silinmez (400).
+- [F] Yanıttaki `finishedAt` bitiş zamanıdır: elle bitirmede o an (en geç planlanan bitiş), kendiliğinden bitmede planlanan bitiştir.
+- [F] CAL-08 yanıtındaki `phase` yalnız çalışan oturumda doludur. Süre dolduktan sonra oturum FINISHED yazılana kadarki kısa anda (yaklaşık bir saniye) evre `DONE` görünebilir.
+- [F] Bilinen sınır: çalışan bir oturum silinirse odak süresi geçmişten kaybolur.
 - Evre ve kalan süre istemciden alınmaz; başlangıç zamanı, süreler ve sunucu saatinden hesaplanır.
 - FINISHED oturuma katılım 400 döner.
 
@@ -313,6 +325,12 @@ Gereksinimler `MODÜL-NN` biçiminde numaralanır. "Sistem ... -malıdır" ifade
 - Oturum yalnız INTERVIEW tipindeki odada oluşturulur; değilse 400.
 - Mülakatçı ile aday aynı kişi olamaz (400). Kullanıcılardan biri yoksa 404.
 - Konu boş olamaz ve en fazla 100, soru en fazla 500 karakterdir.
+- [F] İsteklerdeki ve yanıtlardaki birinci tur sorusu `questionRound1`'dir; `questionRound2` yalnız yanıttadır, ROUND_2 başlayana kadar boştur ve aynı kategoriden, ilk sorudan farklı seçilir.
+- [F] Turu birinci turda mülakatçı, ikinci turda aday ilerletir (başkası 403). Aynı durumu yinelemek değişiklik değildir.
+- [F] Konu, kategori, zaman, birinci soru ve katılımcılar yalnız SCHEDULED oturumda değişir (400). COMPLETED oturum hiçbir şekilde güncellenmez ve silinmez (400).
+- [F] Koç o turun mülakatçısına açıktır; model çalışırken tur, mülakatçı veya üyelik değişirse öneri verilmez (403).
+- [F] Geri bildirim yalnız COMPLETED oturuma yazılır (400). Alıcı her zaman öbür katılımcıdır. Liste, kişinin verdiği ve aldığı geri bildirimi döner; geri bildirim PUT ile düzenlenir, silinmez.
+- [F] Bilinen sınırlar: koçun önerisi yalnız o turun mülakatçısına verilir, ama aday aynı konuyla rolleri değişik yeni bir oturum açıp benzer bir öneri alabilir. İki tur aynı konu ve kategoriyi paylaştığı için ikinci turun adayı, birinci turda mülakatçıyken öneri görmüş olabilir. Elle yeniden yazılmış birinci soru, ikinci tur sorusu seçilirken aynı soru sayılmaz.
 - [F] Bir katılımcı aynı oturum için en fazla bir geri bildirim bırakır; ikincisi 409 döner. Geri bildirimi yalnız onu yazan kişi, gönderdikten sonraki 24 saat içinde düzenleyebilir.
 - [F] Yorum en fazla 2000 karakterdir.
 - Vizede oturum tek turludur ve durumlar SCHEDULED, IN_PROGRESS, COMPLETED'dir. Finalde MUL-06'daki durumlara geçilir.
@@ -341,7 +359,7 @@ Gereksinimler `MODÜL-NN` biçiminde numaralanır. "Sistem ... -malıdır" ifade
 | YZ-04 | Kaynak desteği, önceden hazırlanmış bir test soru setiyle ölçülmeli ve sonuç raporlanmalıdır. | [F] |
 | YZ-05 | Kullanıcı girdisi sistem talimatından ayrılmalı; istem enjeksiyonuna karşı önlem alınmalı ve test edilmelidir. | [F] |
 | YZ-06 | Dil modeline kişisel veri (e-posta, kullanıcı adı) gönderilmemelidir. | [F] |
-| YZ-07 | Kullanıcı başına günlük öneri sınırı olmalı (yapılandırılabilir, varsayılan 20); sınır aşılırsa 429 dönmelidir. Yalnız başarılı ve sürmekte olan istekler sayılır; notlarda bulunmayan konu ve başarısız çağrı haktan düşmez. | [F] |
+| YZ-07 | Kullanıcı başına günlük öneri sınırı olmalı (yapılandırılabilir, varsayılan 20); sınır aşılırsa 429 dönmelidir. Yalnız başarılı ve sürmekte olan istekler sayılır; notlarda bulunmayan konu ve başarısız çağrı haktan düşmez. Model çağrısı başarılı olduktan sonra tur veya mülakatçı değiştiği için reddedilen öneri de sayılır. | [F] |
 | YZ-09 | Her dil modeli çağrısının süresi ve kullanılan token sayısı log'a yazılmalı; ortalama gecikme ve tahmini maliyet final raporunda verilmelidir. | [F] |
 | YZ-08 | Dil modeli sağlayıcısı yanıt vermezse veya zaman aşımına uğrarsa uç nokta anlaşılır bir hata (503) dönmeli, uygulamanın geri kalanı etkilenmemelidir. | [F] |
 
@@ -532,8 +550,8 @@ Uç noktaların ayrıntılı şeması Swagger'da tutulur; bu tablo yalnız kayna
 | VideoQueueItem | YouTube kimliği, başlık, sıra, eklenme zamanı | oda, ekleyen | [V] |
 | PlaybackState | çalan video, oynuyor mu, konum (sn), ölçüm zamanı | oda (bire bir) | [F] |
 | StudySession | başlık, odak/mola süresi, tur, durum, başlangıç zamanı | oda | [V] |
-| StudyParticipant | katılma zamanı, ayrılma zamanı | oturum, kullanıcı | [F] |
-| InterviewSession | konu, kategori, durum, planlanan zaman, tur soruları | oda, mülakatçı, aday | [V→F] |
+| StudyParticipant | katılma zamanı, ayrılma zamanı; odası silinmişse oda adı, oturum başlığı, odak süresi | oturum, kullanıcı | [F] |
+| InterviewSession | konu, kategori, durum, planlanan zaman, `questionRound1`, `questionRound2`; odası silinmişse oda adı | oda, mülakatçı, aday | [V→F] |
 | InterviewFeedback | teknik bilgi, iletişim, problem çözme puanı, yorum, oluşturulma zamanı | oturum, veren, alan | [F] |
 
 ### 5.2 Veri kuralları
@@ -719,3 +737,4 @@ Kontrol listesindeki 38 maddenin her biri vize tasarım belgesinin 12. bölümü
 | 1.1 | 2026-12-24 | Final kararları işlendi: mülakat koçu, yerel dil modeli, rol geçişi, düz oturum yolları. A3 dışındaki açık konular kapandı. Kararların gerekçesi [final tasarım belgesinde](superpowers/specs/2026-12-24-roommates-final-design.md). |
 | 1.2 | 2026-12-25 | Mülakatçıyı ve adayı değiştirme yetkisi daraltıldı (§3.10): aday kendini mülakatçı yapıp koçun önerisini okuyamaz. Bilgi notlarının nasıl yazıldığı açıklandı (§3.9). |
 | 1.3 | 2026-12-25 | Metin, Faz 1–4 denetimindeki farklara göre netleştirildi: final yol matrisi, hata sırası, öneri sınırının nasıl sayıldığı, engellenen kişinin gördükleri, bitmiş oturumların silinmemesi ve küçük istisnalar. Yeni özellik eklenmedi. |
+| 1.4 | 2026-12-25 | Sohbet, iki turlu mülakat ve geri bildirim, ortak çalışma zamanlayıcısı, geçmiş ve hesap silme uygulandığı gibi netleştirildi; etkin son yöneticinin korunması eklendi; bilinen sınırlar yazıldı. |
