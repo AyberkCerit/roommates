@@ -7,6 +7,15 @@ spring:
     # Doğrulama mesajları istemcinin Accept-Language'ine ve makinenin diline bağlı olmasın (SRS §4.4).
     locale: tr_TR
     locale-resolver: fixed
+  # API yalnız JSON alır ve dosya yüklenmez. Controller'dan önceki form ve multipart ayrıştırıcıları kapalıdır:
+  # açıkken bu gövdeler (bozuk olsun olmasın) 415 yerine 500 veriyordu (SRS §4.4).
+  servlet:
+    multipart:
+      enabled: false
+  mvc:
+    formcontent:
+      filter:
+        enabled: false
   jackson:
     # Yanlış türdeki değer sessizce çevrilmez, 400 döner (SRS §4.4): yoksa "visibility": 0 özel odayı açar,
     # "expiresAt": "" süresiz davet kodu üretir, 2.9 tam sayı alanına 2 yazılır.

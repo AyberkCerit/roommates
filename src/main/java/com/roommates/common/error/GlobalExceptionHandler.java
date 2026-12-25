@@ -17,6 +17,7 @@ import org.springframework.core.NestedExceptionUtils;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
@@ -44,6 +45,7 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
+    private static final String DESTEKLENMEYEN_TUR = "İstek gövdesinin içerik türü desteklenmiyor";
     private static final Logger logYazici = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     private final Clock saat;
@@ -102,7 +104,18 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(InvalidParameterException.class)
     public ResponseEntity<ErrorResponse> parametreHatasiniYakala(InvalidParameterException hata,
                                                                  HttpServletRequest istek) {
+        // Spring MVC, form POST'unun gövdesini okurken onu parametrelerden kurar (ServletServerHttpRequest);
+        // bozuk form gövdesi bu yüzden buraya düşer. Sorun parametre değil, desteklenmeyen içerik türüdür.
+        if (formGonderimiMi(istek)) {
+            return cevapOlustur(HttpStatus.UNSUPPORTED_MEDIA_TYPE, DESTEKLENMEYEN_TUR, istek);
+        }
         return cevapOlustur(HttpStatus.valueOf(hata.getErrorCode()), "İstek parametreleri okunamadı", istek);
+    }
+
+    private boolean formGonderimiMi(HttpServletRequest istek) {
+        String tur = istek.getContentType();
+        return HttpMethod.POST.matches(istek.getMethod()) && tur != null
+                && tur.startsWith(MediaType.APPLICATION_FORM_URLENCODED_VALUE);
     }
 
     // Controller ve servisten çıkan güvenlik hataları, filtreden çıkanlarla aynı yazıcılardan geçer.
@@ -221,7 +234,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         }
 
         if (hata instanceof HttpMediaTypeNotSupportedException) {
-            return "İstek gövdesinin içerik türü desteklenmiyor";
+            return DESTEKLENMEYEN_TUR;
         }
 
         if (hata instanceof NoResourceFoundException) {
