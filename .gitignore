@@ -31,7 +31,8 @@ build/
 
 ### VS Code ###
 .vscode/
-.env.local
+.env*
+!.env.example
 
 ### Bilgi indeksi ###
 /data/

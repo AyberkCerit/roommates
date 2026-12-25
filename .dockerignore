@@ -1,0 +1,8 @@
+.git
+.superpowers
+.env*
+**/.env*
+data
+target
+docs
+postman

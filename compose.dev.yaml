@@ -1,0 +1,9 @@
+# Deneme ve gösterim: aynı imaj "dev" profiliyle (örnek kullanıcılar, Swagger).
+#   docker compose -f compose.yaml -f compose.dev.yaml up --build -d
+# Proje adı ayrıdır: parolası bilinen örnek hesaplar "prod" veritabanına yazılmaz.
+name: roommates-dev
+
+services:
+  app:
+    environment:
+      SPRING_PROFILES_ACTIVE: dev

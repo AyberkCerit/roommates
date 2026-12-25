@@ -1,0 +1,75 @@
+# Uygulama ve veritabanı: docker compose up --build -d
+# Sırlar .env dosyasından okunur (örneği .env.example); burada varsayılan parola yoktur.
+name: roommates
+
+services:
+  db:
+    image: mysql:8.4
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
+    environment:
+      TZ: ${TZ:-Europe/Istanbul}
+      MYSQL_DATABASE: roommates
+      MYSQL_USER: roommates
+      MYSQL_PASSWORD: ${DB_PASSWORD:?.env dosyasında DB_PASSWORD boş ya da yok}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?.env dosyasında DB_ROOT_PASSWORD boş ya da yok}
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      # TCP ile: ilk kurulumdaki geçici sunucu ağa kapalıdır, hazır sayılmaz. Parola istemez.
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    restart: unless-stopped
+
+  app:
+    build: .
+    image: roommates-app
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      TZ: ${TZ:-Europe/Istanbul}
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:mysql://db:3306/roommates
+      DB_USERNAME: roommates
+      DB_PASSWORD: ${DB_PASSWORD:?.env dosyasında DB_PASSWORD boş ya da yok}
+      JWT_SECRET: ${JWT_SECRET:?.env dosyasında JWT_SECRET boş ya da yok}
+      # Değersiz satır: yalnız .env'de ya da kabukta tanımlıysa geçer. Boş değer "dev" örnek parolasını ezerdi.
+      SEED_ADMIN_PASSWORD:
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
+      SPRING_AI_OLLAMA_BASE_URL: ${SPRING_AI_OLLAMA_BASE_URL:-http://ollama:11434}
+    ports:
+      # Yalnız bu bilgisayardan erişilir.
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+    volumes:
+      - app-data:/app/data
+    healthcheck:
+      # İmajda curl ve wget yok; bash'in /dev/tcp'si yeter. Veritabanı kapalıysa cevap 200 değildir.
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/8080 &&
+          printf 'GET /actuator/health HTTP/1.0\r\n\r\n' >&3 &&
+          head -n 1 <&3 | grep -q ' 200'
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
+    restart: unless-stopped
+
+  # Yalnız "--profile ai" ile açılır. Modeller indirilmez, komutu README'dedir.
+  ollama:
+    image: ollama/ollama
+    profiles: ["ai"]
+    volumes:
+      - ollama-data:/root/.ollama
+    restart: unless-stopped
+
+volumes:
+  db-data:
+  app-data:
+  ollama-data:
