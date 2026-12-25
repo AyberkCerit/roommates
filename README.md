@@ -20,14 +20,19 @@ Ayrıntılar: [gereksinimler (SRS)](docs/srs.md), [tasarım kararları](docs/sup
 | MySQL Server 8 | Evet | Testler MySQL 8.4 imajını kullanır |
 | İnternet | İlk derlemede | Maven ve bağımlılıklar indirilir; Maven'ı ayrıca kurmanız gerekmez (`mvnw`, `mvnw.cmd`) |
 | Git Bash | Windows'ta, betikler için | `scripts/*.sh` |
-| `curl`, `jq` | Örnek veri betiği için | |
+| `curl`, `jq` | Örnek veri betiği için | Git Bash `curl` ile gelir, `jq` ile gelmez: PowerShell'de `winget install jqlang.jq` çalıştırıp Git Bash'i yeniden açın |
 | Ollama | Yalnız mülakat koçu için | Yoksa her şey çalışır, koç 503 döner |
 | Postman ya da Node.js | İsteğe bağlı | Koleksiyonu çalıştırmak için |
 | Docker | İsteğe bağlı | Yalnız testlerde; yoksa [Testleri çalıştırma](#testleri-çalıştırma) |
 
 ## Kurulum
 
-Komutlar depo kök dizininde çalıştırılır.
+Depoyu alın; bundan sonraki komutlar depo kök dizininde çalıştırılır:
+
+```
+git clone https://github.com/AyberkCerit/roommates.git
+cd roommates
+```
 
 <!-- Docker ile kurulum bölümü buraya gelecek (F13). -->
 
@@ -42,6 +47,8 @@ mysql -u root -p < docs/sql/01-create-db-user.sql
 ```
 
 Windows PowerShell:
+
+Windows'ta MySQL kurucusu `mysql` komutunu `PATH`'e eklemez. Önce MySQL Server'ın `bin` klasörünü (ör. `C:\Program Files\MySQL\MySQL Server 8.4\bin`) `PATH`'e ekleyip yeni bir pencere açın; ya da komut yerine dosyayı MySQL Workbench'te root bağlantısıyla açıp çalıştırın (*File → Open SQL Script*, sonra *Execute*).
 
 ```powershell
 cmd /c "mysql -u root -p < docs\sql\01-create-db-user.sql"
@@ -68,7 +75,7 @@ scripts/run-local.sh
 
 Betik `.env.local` dosyasını okur, profil verilmemişse `dev` profilini seçer ve uygulamayı başlatır. `dev` profili örnek kullanıcıları oluşturur ve Swagger'ı açar. `Started RoomMatesApplication` satırını görünce uygulama hazırdır. Durdurmak için Ctrl+C.
 
-8080 portu doluysa:
+8080 portu doluysa (Linux / macOS / Git Bash; PowerShell'de önce `$env:SERVER_PORT = '8081'`):
 
 ```bash
 SERVER_PORT=8081 scripts/run-local.sh
@@ -91,13 +98,13 @@ IDE'den (IntelliJ, Spring Tools) çalıştırırken `.env.local` okunmaz: `DB_PA
 
 ### 4. Örnek veri (isteğe bağlı)
 
-Uygulama açıkken ikinci bir terminalde:
+Uygulama açıkken ikinci bir terminalde (Linux / macOS / Git Bash):
 
 ```bash
 scripts/demo-data.sh
 ```
 
-Betik API üzerinden üç kullanıcı (`defne`, `kaan`, `burcu`, parola `Demo.2026!`), sekiz oda, üyeler, davet kodu, video kuyruğu, çalışma ve mülakat oturumları açar; sonunda kiminle neyin gösterilebileceğini yazar. Tekrar çalıştırılabilir. Başka portta `BASE_URL=http://localhost:8081 scripts/demo-data.sh` kullanın. Parolası herkesçe bilinen hesaplar açtığı için localhost dışındaki bir adrese `DEMO_ALLOW_REMOTE=1` verilmeden yazmaz.
+Betik API üzerinden üç kullanıcı (`defne`, `kaan`, `burcu`, parola `Demo.2026!`), sekiz oda, üyeler, davet kodu, video kuyruğu, çalışma ve mülakat oturumları açar; sonunda kiminle neyin gösterilebileceğini yazar. Gösterim provasından sonra yeniden çalıştırın: betik listedeki istekler aynı cevabı versin diye veriyi toparlar (koçun günde 20 öneri hakkı geri gelmez). Başka portta `BASE_URL=http://localhost:8081 scripts/demo-data.sh` kullanın. Parolası herkesçe bilinen hesaplar açtığı için localhost dışındaki bir adrese `DEMO_ALLOW_REMOTE=1` verilmeden yazmaz.
 
 ## Ortam değişkenleri
 
@@ -125,7 +132,7 @@ Hiçbir değer `${` içeremez; uygulama böyle bir veritabanı, JWT ya da örnek
 | API | `http://localhost:8080/api/...` | Token gerekli (`/api/auth/**` hariç) |
 | Swagger UI | `http://localhost:8080/swagger-ui.html` | Herkese açık, yalnız `dev` |
 | OpenAPI JSON | `http://localhost:8080/v3/api-docs` | Herkese açık, yalnız `dev` |
-| Sağlık | `http://localhost:8080/actuator/health` | Herkese açık; ayrıntıyı yalnız ADMIN görür |
+| Sağlık | `http://localhost:8080/actuator/health` | Herkese açık; ayrıntıyı yalnız `dev` profilinde ADMIN görür |
 | Uygulama bilgisi | `http://localhost:8080/actuator/info` | Herkese açık |
 | Metrikler | `http://localhost:8080/actuator/metrics` | Yalnız ADMIN |
 
@@ -144,10 +151,18 @@ Yeni hesap herkes tarafından `POST /api/auth/register` ile açılabilir (`usern
 
 ## Giriş ve token
 
+Linux / macOS / Git Bash:
+
 ```bash
 curl -s -X POST http://localhost:8080/api/auth/login \
   -H 'Content-Type: application/json' \
   -d '{"username":"ayse","password":"Ayse.2026!"}'
+```
+
+Windows PowerShell:
+
+```powershell
+Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/auth/login -ContentType 'application/json' -Body '{"username":"ayse","password":"Ayse.2026!"}'
 ```
 
 Cevaptaki `accessToken` 60 dakika geçerlidir ve sonraki isteklerde `Authorization: Bearer <token>` başlığıyla gönderilir.
@@ -237,6 +252,8 @@ POST /api/interview-sessions/{id}/coach-suggestions
 
 ## Testleri çalıştırma
 
+Windows PowerShell'de `./mvnw` yerine `.\mvnw.cmd` yazın.
+
 Birim testleri (veritabanı istemez):
 
 ```bash
@@ -251,11 +268,22 @@ Entegrasyon testleriyle birlikte, Docker varsa (MySQL konteyneri kendiliğinden 
 
 Docker yoksa testler, şema açıp silebilen bir MySQL kullanıcısıyla çalışan sunucuya bağlanır. Testler rastgele adlı `rm_test_...` şemaları açıp siler; `roommates` veritabanına dokunmaz. `roommates` kullanıcısına bu yetkiyi vermek için root olarak bir kez şunu çalıştırın: ``GRANT ALL PRIVILEGES ON `rm\_test\_%`.* TO 'roommates'@'localhost';``
 
+Linux / macOS / Git Bash:
+
 ```bash
 TEST_DB_URL=jdbc:mysql://localhost:3306 TEST_DB_USERNAME=roommates TEST_DB_PASSWORD='seçtiğiniz-parola' ./mvnw verify
 ```
 
-`TEST_DB_URL` veritabanı adı içermez. Windows PowerShell'de üç değişkeni `$env:` ile verip `.\mvnw.cmd verify` çalıştırın. Testler Ollama istemez.
+Windows PowerShell:
+
+```powershell
+$env:TEST_DB_URL = 'jdbc:mysql://localhost:3306'
+$env:TEST_DB_USERNAME = 'roommates'
+$env:TEST_DB_PASSWORD = 'seçtiğiniz-parola'
+.\mvnw.cmd verify
+```
+
+`TEST_DB_URL` veritabanı adı içermez. Testler Ollama istemez.
 
 ## Canlı ortam profili
 
@@ -267,11 +295,19 @@ TEST_DB_URL=jdbc:mysql://localhost:3306 TEST_DB_USERNAME=roommates TEST_DB_PASSW
 - **Boş bir veritabanıyla başlayın.** `dev` profilinde açılmış hesaplar (parolaları yukarıda yazılı) veritabanında kalır; `prod` onları silmez.
 - `dev` ve `prod` birlikte verilemez.
 
-Değişkenleri ortama verdikten sonra:
+Değişkenleri ortama verdikten sonra (Linux / macOS / Git Bash):
 
 ```bash
 ./mvnw -q -DskipTests package
 SPRING_PROFILES_ACTIVE=prod java -jar target/roommates-0.1.0.jar
+```
+
+Windows PowerShell:
+
+```powershell
+.\mvnw.cmd -q -DskipTests package
+$env:SPRING_PROFILES_ACTIVE = 'prod'
+java -jar target\roommates-0.1.0.jar
 ```
 
 Koçun indeksi çalışma dizinindeki `data/` klasörüne yazılır. `/actuator/health/readiness` veritabanını denetlemez; veritabanı dahil durum için `/actuator/health` kullanın.
