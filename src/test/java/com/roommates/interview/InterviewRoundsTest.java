@@ -72,7 +72,7 @@ class InterviewRoundsTest {
         aday = uye(ADAY);
         uye(UCUNCU);
         servis = new InterviewSessionServiceImpl(mulakatDeposu, uyelikDeposu, mock(UserRepository.class),
-                odaErisimi, olayYayinci, Clock.fixed(SIMDI, ZoneOffset.UTC),
+                odaErisimi, new ParticipantAccess(mulakatDeposu, odaErisimi), olayYayinci, Clock.fixed(SIMDI, ZoneOffset.UTC),
                 (konu, haric) -> "teknik: " + konu, (konu, haric) -> "davranışsal: " + konu);
     }
 

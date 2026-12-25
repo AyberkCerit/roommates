@@ -171,6 +171,49 @@ class CoachIT extends AbstractIT {
         Long oturum = oturum("HashMap");
         ilerlet(oturum, once);
         TestUser soran = once == InterviewStatus.ROUND_2 ? aday : mulakatci;
+        MvcTestResult cevap = modelCalisirken(soran, oturum, () -> ilerlet(oturum, sonra));
+
+        assertThat(cevap).hasStatus(beklenen);
+        if (beklenen == 403) {
+            assertThat(cevap).bodyText().doesNotContain("expectedPoints", "kova");
+        }
+        // Model çağrısı başarılıdır; verilmeyen öneri de haktan düşer (YZ-07).
+        assertThat(tekCagri(soran)).containsEntry("outcome", "OK");
+    }
+
+    /** Model çalışırken odadan çıkarılan ya da oturumu silinen kişi önerinin hiçbir parçasını görmez. */
+    @ParameterizedTest
+    @CsvSource({"REMOVED, 403", "DELETED, 404"})
+    void suggestion_whenTheAccessEndsWhileTheModelWorks(String degisiklik, int beklenen) throws Exception {
+        Long oturum = oturum("HashMap");
+
+        MvcTestResult cevap = modelCalisirken(mulakatci, oturum, () -> {
+            if (degisiklik.equals("REMOVED")) {
+                rooms.removeMember(oda, mulakatci);
+            } else {
+                assertThat(send(DELETE, aday, "/api/interview-sessions/" + oturum, null))
+                        .hasStatus(HttpStatus.NO_CONTENT);
+            }
+        });
+
+        assertThat(cevap).hasStatus(beklenen);
+        assertThat(cevap).bodyText().doesNotContain("expectedPoints", "followUp", "sources", "kova", "hashCode");
+    }
+
+    /** Yoksa iki kişi her çağrıda rol değiştirerek modeli sınırsız kullanırdı. */
+    @Test
+    void limit_isUsedUpByRefusedSuggestions() throws Exception {
+        Long oturum = oturum("HashMap");
+        cagriEkle(mulakatci, "OK", BUGUN, SINIR - 1);
+
+        MvcTestResult reddedilen = modelCalisirken(mulakatci, oturum, () -> ilerlet(oturum, InterviewStatus.ROUND_2));
+
+        assertThat(reddedilen).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(iste(mulakatci, oturum("HashMap"), GOVDE)).hasStatus(HttpStatus.TOO_MANY_REQUESTS);
+    }
+
+    /** İstek modelde beklerken {@code arada} çalışır. */
+    private MvcTestResult modelCalisirken(TestUser soran, Long oturum, Runnable arada) throws Exception {
         CountDownLatch modelde = new CountDownLatch(1);
         CountDownLatch birak = new CountDownLatch(1);
         model.behaves(istem -> {
@@ -182,17 +225,11 @@ class CoachIT extends AbstractIT {
         var suren = CompletableFuture.supplyAsync(() -> iste(soran, oturum, GOVDE));
         bekle(modelde);
         try {
-            ilerlet(oturum, sonra);
+            arada.run();
         } finally {
             birak.countDown();
         }
-
-        MvcTestResult cevap = suren.get(30, TimeUnit.SECONDS);
-        assertThat(cevap).hasStatus(beklenen);
-        if (beklenen == 403) {
-            assertThat(cevap).bodyText().doesNotContain("expectedPoints", "kova");
-        }
-        assertThat(tekCagri(soran)).containsEntry("outcome", beklenen == 200 ? "OK" : "FAILED");
+        return suren.get(30, TimeUnit.SECONDS);
     }
 
     /** Oturumu istenen duruma kadar, her adımı o turun mülakatçısıyla ilerletir. */

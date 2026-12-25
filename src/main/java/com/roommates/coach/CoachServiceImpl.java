@@ -91,24 +91,14 @@ public class CoachServiceImpl implements CoachService {
         CagriOzeti ozet = new CagriOzeti();
         try {
             CoachSuggestionResponse oneri = oner(konu, request, ozet);
-            halaMulakatciMi(interviewId, userId, ozet);
+            // Model çalışırken tur, mülakatçı veya üyelik değişmiş olabilir; artık yetkisi olmayana beklenen cevap
+            // verilmez (D14). Model çağrısı yine başarılıdır ve haktan düşer (YZ-07); yoksa her çağrıda rol
+            // değiştiren iki kişi modeli sınırsız kullanırdı.
+            okumaIslemi.executeWithoutResult(durum -> mulakatciIcinOku(interviewId, userId));
             return oneri;
         } finally {
             // Beklenmeyen hatada da yazılır; PENDING kalan satır bir süre haktan düşerdi.
             sonucuYaz(cagriId, ozet);
-        }
-    }
-
-    /**
-     * Model çalışırken tur veya mülakatçı değişmiş olabilir; artık soran kişiye beklenen cevap verilmez (D14).
-     * Verilmeyen öneri haktan da düşmez.
-     */
-    private void halaMulakatciMi(Long mulakatId, Long userId, CagriOzeti ozet) {
-        try {
-            okumaIslemi.executeWithoutResult(durum -> mulakatciIcinOku(mulakatId, userId));
-        } catch (RuntimeException hata) {
-            ozet.sonuc = AiCallOutcome.FAILED;
-            throw hata;
         }
     }
 

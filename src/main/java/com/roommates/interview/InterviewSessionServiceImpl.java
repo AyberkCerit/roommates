@@ -46,6 +46,7 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
     private final RoomMembershipRepository uyelikDeposu;
     private final UserRepository kullaniciDeposu;
     private final RoomAccess odaErisimi;
+    private final ParticipantAccess katilimciErisimi;
     private final ApplicationEventPublisher olayYayinci;
     private final Clock saat;
     private final QuestionProvider teknikSoruSaglayici;
@@ -55,6 +56,7 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
                                        RoomMembershipRepository uyelikDeposu,
                                        UserRepository kullaniciDeposu,
                                        RoomAccess odaErisimi,
+                                       ParticipantAccess katilimciErisimi,
                                        ApplicationEventPublisher olayYayinci,
                                        Clock saat,
                                        QuestionProvider technicalQuestionProvider,
@@ -63,6 +65,7 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
         this.uyelikDeposu = uyelikDeposu;
         this.kullaniciDeposu = kullaniciDeposu;
         this.odaErisimi = odaErisimi;
+        this.katilimciErisimi = katilimciErisimi;
         this.olayYayinci = olayYayinci;
         this.saat = saat;
         this.teknikSoruSaglayici = technicalQuestionProvider;
@@ -120,7 +123,7 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public InterviewSessionResponse update(Long id, InterviewSessionUpdateRequest istek, Long userId) {
-        InterviewSession mulakat = odayiKilitleyipBul(id, userId);
+        InterviewSession mulakat = katilimciErisimi.lockAndRequire(id, userId);
         // PUT bütün alanları gönderen bir PATCH'tir; kurallar tek yerdedir.
         return degistir(mulakat, new InterviewSessionPatchRequest(null, istek.roomId(), istek.interviewerId(),
                 istek.candidateId(), istek.topic(), istek.category(), istek.questionRound1(), istek.status(),
@@ -130,14 +133,14 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public InterviewSessionResponse patch(Long id, InterviewSessionPatchRequest istek, Long userId) {
-        InterviewSession mulakat = odayiKilitleyipBul(id, userId);
+        InterviewSession mulakat = katilimciErisimi.lockAndRequire(id, userId);
         return degistir(mulakat, istek, userId);
     }
 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public void delete(Long id, Long userId) {
-        InterviewSession mulakat = odayiKilitleyipBul(id, userId);
+        InterviewSession mulakat = katilimciErisimi.lockAndRequire(id, userId);
         if (mulakat.getStatus() == InterviewStatus.COMPLETED) {
             throw new InvalidRequestException("Tamamlanmış mülakat silinemez");
         }
@@ -278,24 +281,6 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
         if (mulakatciId.equals(adayId)) {
             throw new InvalidRequestException("Mülakatçı ve aday aynı kişi olamaz");
         }
-    }
-
-    /**
-     * Değiştirilecek oturum; yalnız odanın üyesi olan iki katılımcısına açıktır. Odası yalnız oturumdan
-     * öğrenildiği için {@link RoomAccess#lockRoom}'daki istisnaya uyar: çağıran metot READ_COMMITTED ile çalışır
-     * ve bundan önce hiçbir şey okumaz.
-     */
-    private InterviewSession odayiKilitleyipBul(Long id, Long userId) {
-        Long roomId = mulakatDeposu.findRoomId(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Mülakat oturumu", id));
-        odaErisimi.lockRoom(roomId);
-        odaErisimi.requireMember(roomId, userId);
-
-        InterviewSession mulakat = mulakatiBul(id);
-        if (!mulakat.isParticipant(userId)) {
-            throw new ForbiddenOperationException("Bu işlemi yalnız oturumun mülakatçısı veya adayı yapabilir");
-        }
-        return mulakat;
     }
 
     private InterviewSession mulakatiBul(Long id) {

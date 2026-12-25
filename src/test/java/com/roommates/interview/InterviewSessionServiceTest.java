@@ -51,7 +51,7 @@ class InterviewSessionServiceTest {
         mulakatci = uye(2L);
         aday = uye(3L);
         servis = new InterviewSessionServiceImpl(mulakatDeposu, uyelikDeposu, mock(UserRepository.class),
-                odaErisimi, mock(ApplicationEventPublisher.class), Clock.fixed(SIMDI, ZoneOffset.UTC),
+                odaErisimi, new ParticipantAccess(mulakatDeposu, odaErisimi), mock(ApplicationEventPublisher.class), Clock.fixed(SIMDI, ZoneOffset.UTC),
                 (konu, haric) -> "teknik: " + konu, (konu, haric) -> "davranışsal: " + konu);
     }
 

@@ -16,8 +16,6 @@ import com.roommates.common.error.InvalidRequestException;
 import com.roommates.common.error.ResourceNotFoundException;
 import com.roommates.interview.dto.FeedbackRequest;
 import com.roommates.interview.dto.FeedbackResponse;
-import com.roommates.room.Room;
-import com.roommates.room.RoomAccess;
 import com.roommates.user.User;
 
 /** Yazan işlemler önce odayı kilitler. Geri bildirim odaya yayınlanmaz; onu yalnız iki kişi görür. */
@@ -26,24 +24,21 @@ public class FeedbackServiceImpl implements FeedbackService {
     private static final Duration DUZENLEME_SURESI = Duration.ofHours(24);
 
     private final FeedbackRepository geriBildirimDeposu;
-    private final InterviewSessionRepository mulakatDeposu;
-    private final RoomAccess odaErisimi;
+    private final ParticipantAccess katilimciErisimi;
     private final Clock saat;
 
     public FeedbackServiceImpl(FeedbackRepository geriBildirimDeposu,
-                               InterviewSessionRepository mulakatDeposu,
-                               RoomAccess odaErisimi,
+                               ParticipantAccess katilimciErisimi,
                                Clock saat) {
         this.geriBildirimDeposu = geriBildirimDeposu;
-        this.mulakatDeposu = mulakatDeposu;
-        this.odaErisimi = odaErisimi;
+        this.katilimciErisimi = katilimciErisimi;
         this.saat = saat;
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<FeedbackResponse> findAll(Long sessionId, Long userId) {
-        katilimciIcinOturum(sessionId, userId);
+        katilimciErisimi.require(sessionId, userId);
         return geriBildirimDeposu.findBySessionIdAndUserId(sessionId, userId).stream()
                 .map(FeedbackResponse::from)
                 .toList();
@@ -52,7 +47,7 @@ public class FeedbackServiceImpl implements FeedbackService {
     @Override
     @Transactional(readOnly = true)
     public FeedbackResponse findById(Long sessionId, Long feedbackId, Long userId) {
-        katilimciIcinOturum(sessionId, userId);
+        katilimciErisimi.require(sessionId, userId);
         InterviewFeedback geriBildirim = geriBildirimiBul(sessionId, feedbackId);
         if (!ayniKisi(geriBildirim.getAuthor(), userId) && !ayniKisi(geriBildirim.getReceiver(), userId)) {
             throw new ForbiddenOperationException("Geri bildirimi yalnız veren ve alan görebilir");
@@ -63,8 +58,7 @@ public class FeedbackServiceImpl implements FeedbackService {
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public FeedbackResponse create(Long sessionId, FeedbackRequest istek, Long userId) {
-        Room oda = odayiKilitle(sessionId);
-        InterviewSession mulakat = katilimciIcinOturum(sessionId, userId);
+        InterviewSession mulakat = katilimciErisimi.lockAndRequire(sessionId, userId);
         if (mulakat.getStatus() != InterviewStatus.COMPLETED) {
             throw new InvalidRequestException("Geri bildirim yalnız tamamlanmış mülakata bırakılabilir");
         }
@@ -81,15 +75,14 @@ public class FeedbackServiceImpl implements FeedbackService {
         Instant simdi = simdi();
         InterviewFeedback yeni = geriBildirimDeposu.save(new InterviewFeedback(mulakat, yazar, alici,
                 istek.technical(), istek.communication(), istek.problemSolving(), istek.comment(), simdi));
-        oda.touch(simdi);
+        mulakat.getRoom().touch(simdi);
         return FeedbackResponse.from(yeni);
     }
 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public FeedbackResponse update(Long sessionId, Long feedbackId, FeedbackRequest istek, Long userId) {
-        odayiKilitle(sessionId);
-        katilimciIcinOturum(sessionId, userId);
+        katilimciErisimi.lockAndRequire(sessionId, userId);
         InterviewFeedback geriBildirim = geriBildirimiBul(sessionId, feedbackId);
         if (!ayniKisi(geriBildirim.getAuthor(), userId)) {
             throw new ForbiddenOperationException("Geri bildirimi yalnız yazan düzenleyebilir");
@@ -101,24 +94,6 @@ public class FeedbackServiceImpl implements FeedbackService {
         }
         geriBildirim.edit(istek.technical(), istek.communication(), istek.problemSolving(), istek.comment(), simdi);
         return FeedbackResponse.from(geriBildirim);
-    }
-
-    // Oturumun odası yalnız kendisinden öğrenilir; RoomAccess#lockRoom'daki istisnanın koşulları burada da geçerlidir.
-    private Room odayiKilitle(Long sessionId) {
-        Long roomId = mulakatDeposu.findRoomId(sessionId)
-                .orElseThrow(() -> new ResourceNotFoundException("Mülakat oturumu", sessionId));
-        return odaErisimi.lockRoom(roomId);
-    }
-
-    /** Oturum yoksa 404; odanın üyesi olan iki katılımcısından biri değilse 403. */
-    private InterviewSession katilimciIcinOturum(Long sessionId, Long userId) {
-        InterviewSession mulakat = mulakatDeposu.findById(sessionId)
-                .orElseThrow(() -> new ResourceNotFoundException("Mülakat oturumu", sessionId));
-        odaErisimi.requireMember(mulakat.getRoom().getId(), userId);
-        if (!mulakat.isParticipant(userId)) {
-            throw new ForbiddenOperationException("Bu işlemi yalnız oturumun mülakatçısı veya adayı yapabilir");
-        }
-        return mulakat;
     }
 
     private InterviewFeedback geriBildirimiBul(Long sessionId, Long feedbackId) {

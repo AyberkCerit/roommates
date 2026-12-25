@@ -40,7 +40,8 @@ class FeedbackServiceTest {
         when(mulakatDeposu.findById(4L)).thenReturn(Optional.of(mulakat));
         when(geriBildirimDeposu.findById(7L)).thenReturn(Optional.of(
                 new InterviewFeedback(mulakat, yazar, null, 3, 3, 3, null, YAZILDI)));
-        FeedbackService servis = new FeedbackServiceImpl(geriBildirimDeposu, mulakatDeposu, mock(RoomAccess.class),
+        FeedbackService servis = new FeedbackServiceImpl(geriBildirimDeposu,
+                new ParticipantAccess(mulakatDeposu, mock(RoomAccess.class)),
                 Clock.fixed(YAZILDI.plus(gecen), ZoneOffset.UTC));
         FeedbackRequest istek = new FeedbackRequest(5, 4, 3, "Yeni");
 

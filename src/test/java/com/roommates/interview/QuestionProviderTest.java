@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
@@ -20,10 +21,22 @@ class QuestionProviderTest {
             assertThat(banka).hasSize(5);
             for (String haric : banka) {
                 String sade = haric.substring("Java bağlamında: ".length());
-                for (String ilkTur : List.of(haric, "Eski konu bağlamında: " + sade)) {
+                for (String ilkTur : List.of(haric, "Eski konu bağlamında: " + sade, sade,
+                        "  " + sade.toUpperCase(Locale.ROOT) + "  ",
+                        sade.toUpperCase(Locale.forLanguageTag("tr")),
+                        sade.toLowerCase(Locale.forLanguageTag("tr")).replace("?", ""),
+                        "Konu: " + sade.replace("?", " ?!"), sade.replace("?", "."))) {
                     assertThat(sorular(saglayici, ilkTur)).hasSize(4).doesNotContain(haric);
                 }
             }
+        }
+    }
+
+    /** Yeniden yazılmış bir soru tanınmaz; bu bilinen bir sınırdır. */
+    @Test
+    void aReworkedQuestion_excludesNothing() {
+        for (QuestionProvider saglayici : SAGLAYICILAR) {
+            assertThat(sorular(saglayici, "Java hakkında ne biliyorsunuz?")).hasSize(5);
         }
     }
 
