@@ -1,0 +1,393 @@
+{
+  "questions": [
+    {
+      "id": "q01",
+      "topic": "bilmedigim bir sey sorarlarsa",
+      "category": "BEHAVIORAL",
+      "level": "BEGINNER",
+      "expectedDocIds": [
+        "davranissal-star"
+      ],
+      "expectedSections": [
+        "Cevabını bilmediğin teknik soru"
+      ]
+    },
+    {
+      "id": "q02",
+      "topic": "code review elestirisi",
+      "category": "BEHAVIORAL",
+      "level": "INTERMEDIATE",
+      "focus": "pull request'e gelen yorumlar",
+      "expectedDocIds": [
+        "davranissal-star"
+      ],
+      "expectedSections": [
+        "Geri bildirim alma ve verme"
+      ]
+    },
+    {
+      "id": "q03",
+      "topic": "konteyner silinince veriler gidiyor",
+      "category": "TECHNICAL",
+      "level": "BEGINNER",
+      "expectedDocIds": [
+        "docker-dagitim"
+      ],
+      "expectedSections": [
+        "Volume ile kalıcı veri"
+      ]
+    },
+    {
+      "id": "q04",
+      "topic": "healthcheck livenes readiness",
+      "category": "TECHNICAL",
+      "level": "ADVANCED",
+      "expectedDocIds": [
+        "docker-dagitim"
+      ],
+      "expectedSections": [
+        "Sağlık denetimi (health check)"
+      ]
+    },
+    {
+      "id": "q05",
+      "topic": "sifreleri veritabaninda tutma",
+      "category": "TECHNICAL",
+      "level": "BEGINNER",
+      "expectedDocIds": [
+        "guvenlik-jwt"
+      ],
+      "expectedSections": [
+        "Parola nasıl saklanır"
+      ]
+    },
+    {
+      "id": "q06",
+      "topic": "token iptali",
+      "category": "TECHNICAL",
+      "level": "ADVANCED",
+      "focus": "çıkış yapan kullanıcı",
+      "expectedDocIds": [
+        "guvenlik-jwt"
+      ],
+      "expectedSections": [
+        "JWT'nin sınırları ve iptal sorunu"
+      ]
+    },
+    {
+      "id": "q07",
+      "topic": "finally icinde return",
+      "category": "TECHNICAL",
+      "level": "INTERMEDIATE",
+      "expectedDocIds": [
+        "hata-yonetimi"
+      ],
+      "expectedSections": [
+        "finally bloğunun çalışması ve tuzakları"
+      ]
+    },
+    {
+      "id": "q08",
+      "topic": "exception chaining",
+      "category": "TECHNICAL",
+      "level": "INTERMEDIATE",
+      "expectedDocIds": [
+        "hata-yonetimi"
+      ],
+      "expectedSections": [
+        "Nedeni koruyarak sarmalama"
+      ]
+    },
+    {
+      "id": "q09",
+      "topic": "idempotency key",
+      "category": "TECHNICAL",
+      "level": "ADVANCED",
+      "expectedDocIds": [
+        "http-rest"
+      ],
+      "expectedSections": [
+        "Aynı POST isteği iki kez gelirse"
+      ]
+    },
+    {
+      "id": "q10",
+      "topic": "sayfalama",
+      "category": "TECHNICAL",
+      "level": "INTERMEDIATE",
+      "focus": "sonsuz kaydırma",
+      "expectedDocIds": [
+        "http-rest"
+      ],
+      "expectedSections": [
+        "Sayfalama: offset ve imleç"
+      ]
+    },
+    {
+      "id": "q11",
+      "topic": "pass by value",
+      "category": "TECHNICAL",
+      "level": "INTERMEDIATE",
+      "expectedDocIds": [
+        "java-temelleri"
+      ],
+      "expectedSections": [
+        "Stack, heap ve parametre geçirme"
+      ]
+    },
+    {
+      "id": "q12",
+      "topic": "Integer karşılaştırırken == sorunu",
+      "category": "TECHNICAL",
+      "level": "BEGINNER",
+      "expectedDocIds": [
+        "java-temelleri"
+      ],
+      "expectedSections": [
+        "İlkel tipler ve sarmalayıcı tipler"
+      ]
+    },
+    {
+      "id": "q13",
+      "topic": "requires_new ne ise yarar",
+      "category": "TECHNICAL",
+      "level": "ADVANCED",
+      "expectedDocIds": [
+        "jpa-transaction"
+      ],
+      "expectedSections": [
+        "Transaction yayılımı (propagation)"
+      ]
+    },
+    {
+      "id": "q14",
+      "topic": "isolation level",
+      "category": "TECHNICAL",
+      "level": "ADVANCED",
+      "expectedDocIds": [
+        "jpa-transaction"
+      ],
+      "expectedSections": [
+        "Yalıtım seviyeleri"
+      ]
+    },
+    {
+      "id": "q15",
+      "topic": "for dongusunde listeden eleman silmek",
+      "category": "TECHNICAL",
+      "level": "BEGINNER",
+      "expectedDocIds": [
+        "koleksiyonlar"
+      ],
+      "expectedSections": [
+        "Dolaşırken koleksiyonu değiştirmek"
+      ]
+    },
+    {
+      "id": "q16",
+      "topic": "hashmap collison",
+      "category": "TECHNICAL",
+      "level": "ADVANCED",
+      "expectedDocIds": [
+        "koleksiyonlar"
+      ],
+      "expectedSections": [
+        "HashMap'te çakışma ve kötü hashCode"
+      ]
+    },
+    {
+      "id": "q17",
+      "topic": "overload override",
+      "category": "TECHNICAL",
+      "level": "BEGINNER",
+      "expectedDocIds": [
+        "nesne-yonelimli"
+      ],
+      "expectedSections": [
+        "Overriding ve overloading farkı"
+      ]
+    },
+    {
+      "id": "q18",
+      "topic": "composition over inheritance",
+      "category": "TECHNICAL",
+      "level": "INTERMEDIATE",
+      "expectedDocIds": [
+        "nesne-yonelimli"
+      ],
+      "expectedSections": [
+        "Kalıtım yerine bileşim"
+      ]
+    },
+    {
+      "id": "q19",
+      "topic": "@Primary ve @Qualifier",
+      "category": "TECHNICAL",
+      "level": "INTERMEDIATE",
+      "expectedDocIds": [
+        "spring-ioc"
+      ],
+      "expectedSections": [
+        "Aynı tipte birden çok bean: @Primary ve @Qualifier"
+      ]
+    },
+    {
+      "id": "q20",
+      "topic": "self invocation",
+      "category": "TECHNICAL",
+      "level": "ADVANCED",
+      "focus": "@Transactional neden calismiyor",
+      "expectedDocIds": [
+        "spring-ioc"
+      ],
+      "expectedSections": [
+        "Spring proxy'leri ve self-invocation"
+      ]
+    },
+    {
+      "id": "q21",
+      "topic": "composite index",
+      "category": "TECHNICAL",
+      "level": "ADVANCED",
+      "focus": "sütun sırası",
+      "expectedDocIds": [
+        "sql-iliskiler"
+      ],
+      "expectedSections": [
+        "Bileşik indekste sütun sırası"
+      ]
+    },
+    {
+      "id": "q22",
+      "topic": "normalizasyon",
+      "category": "TECHNICAL",
+      "level": "BEGINNER",
+      "expectedDocIds": [
+        "sql-iliskiler"
+      ],
+      "expectedSections": [
+        "Normalizasyon: 1NF, 2NF ve 3NF"
+      ]
+    },
+    {
+      "id": "q23",
+      "topic": "mock stub",
+      "category": "TECHNICAL",
+      "level": "BEGINNER",
+      "expectedDocIds": [
+        "test"
+      ],
+      "expectedSections": [
+        "Test dublörleri: stub, mock, fake ve spy"
+      ]
+    },
+    {
+      "id": "q24",
+      "topic": "coverage yüzde yüz olmalı mı",
+      "category": "TECHNICAL",
+      "level": "INTERMEDIATE",
+      "expectedDocIds": [
+        "test"
+      ],
+      "expectedSections": [
+        "Test kapsamı neyi gösterir"
+      ]
+    },
+    {
+      "id": "q25",
+      "topic": "kafka consumer group",
+      "category": "TECHNICAL",
+      "level": "INTERMEDIATE",
+      "expectedDocIds": [],
+      "expectedSections": []
+    },
+    {
+      "id": "q26",
+      "topic": "oauth2 pkce",
+      "category": "TECHNICAL",
+      "level": "ADVANCED",
+      "expectedDocIds": [],
+      "expectedSections": []
+    },
+    {
+      "id": "q27",
+      "topic": "graphql resolver",
+      "category": "TECHNICAL",
+      "level": "INTERMEDIATE",
+      "expectedDocIds": [],
+      "expectedSections": []
+    },
+    {
+      "id": "q28",
+      "topic": "java virtual thread",
+      "category": "TECHNICAL",
+      "level": "ADVANCED",
+      "expectedDocIds": [],
+      "expectedSections": []
+    },
+    {
+      "id": "q29",
+      "topic": "circuit breaker",
+      "category": "TECHNICAL",
+      "level": "ADVANCED",
+      "expectedDocIds": [],
+      "expectedSections": []
+    },
+    {
+      "id": "q30",
+      "topic": "sql window function",
+      "category": "TECHNICAL",
+      "level": "INTERMEDIATE",
+      "expectedDocIds": [],
+      "expectedSections": []
+    },
+    {
+      "id": "q31",
+      "topic": "git rebase",
+      "category": "TECHNICAL",
+      "level": "BEGINNER",
+      "expectedDocIds": [],
+      "expectedSections": []
+    },
+    {
+      "id": "q32",
+      "topic": "aspect pointcut advice",
+      "category": "TECHNICAL",
+      "level": "ADVANCED",
+      "expectedDocIds": [],
+      "expectedSections": []
+    },
+    {
+      "id": "q33",
+      "topic": "kek neden kabarmaz",
+      "category": "TECHNICAL",
+      "level": "BEGINNER",
+      "expectedDocIds": [],
+      "expectedSections": []
+    },
+    {
+      "id": "q34",
+      "topic": "fotosentez",
+      "category": "TECHNICAL",
+      "level": "BEGINNER",
+      "expectedDocIds": [],
+      "expectedSections": []
+    },
+    {
+      "id": "q35",
+      "topic": "gitar akoru degistirme",
+      "category": "TECHNICAL",
+      "level": "BEGINNER",
+      "expectedDocIds": [],
+      "expectedSections": []
+    },
+    {
+      "id": "q36",
+      "topic": "kira depozitosu",
+      "category": "TECHNICAL",
+      "level": "INTERMEDIATE",
+      "expectedDocIds": [],
+      "expectedSections": []
+    }
+  ]
+}

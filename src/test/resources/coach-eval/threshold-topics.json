@@ -1,0 +1,688 @@
+{
+  "topics": [
+    {
+      "id": "t01",
+      "topic": "STAR metodu",
+      "covered": true,
+      "category": "BEHAVIORAL",
+      "level": "BEGINNER",
+      "expectedDocIds": [
+        "davranissal-star"
+      ],
+      "expectedSections": [
+        "STAR yöntemi nedir"
+      ]
+    },
+    {
+      "id": "t02",
+      "topic": "tell me about yourself",
+      "covered": true,
+      "category": "BEHAVIORAL",
+      "level": "BEGINNER",
+      "expectedDocIds": [
+        "davranissal-star"
+      ],
+      "expectedSections": [
+        "Kendini tanıt sorusu"
+      ]
+    },
+    {
+      "id": "t03",
+      "topic": "mülakat sonunda ben ne sorayım",
+      "covered": true,
+      "category": "BEHAVIORAL",
+      "level": "INTERMEDIATE",
+      "expectedDocIds": [
+        "davranissal-star"
+      ],
+      "expectedSections": [
+        "Görüşmeciye sorulacak sorular"
+      ]
+    },
+    {
+      "id": "t04",
+      "topic": "vm ile konteyner farki",
+      "covered": true,
+      "category": "TECHNICAL",
+      "level": "BEGINNER",
+      "expectedDocIds": [
+        "docker-dagitim"
+      ],
+      "expectedSections": [
+        "Container ve sanal makine farkı"
+      ]
+    },
+    {
+      "id": "t05",
+      "topic": "layer cache",
+      "covered": true,
+      "category": "TECHNICAL",
+      "level": "INTERMEDIATE",
+      "expectedDocIds": [
+        "docker-dagitim"
+      ],
+      "expectedSections": [
+        "İmaj katmanları ve derleme önbelleği"
+      ]
+    },
+    {
+      "id": "t06",
+      "topic": "env dosyasindaki parolalar",
+      "covered": true,
+      "category": "TECHNICAL",
+      "level": "INTERMEDIATE",
+      "expectedDocIds": [
+        "docker-dagitim"
+      ],
+      "expectedSections": [
+        "Ortam değişkenleri ve sırlar"
+      ]
+    },
+    {
+      "id": "t07",
+      "topic": "authentication vs authorization",
+      "covered": true,
+      "category": "TECHNICAL",
+      "level": "BEGINNER",
+      "expectedDocIds": [
+        "guvenlik-jwt"
+      ],
+      "expectedSections": [
+        "Kimlik doğrulama ve yetkilendirme farkı"
+      ]
+    },
+    {
+      "id": "t08",
+      "topic": "cors hatası alıyorum",
+      "covered": true,
+      "category": "TECHNICAL",
+      "level": "INTERMEDIATE",
+      "expectedDocIds": [
+        "guvenlik-jwt"
+      ],
+      "expectedSections": [
+        "CORS ne yapar, ne yapmaz"
+      ]
+    },
+    {
+      "id": "t09",
+      "topic": "sql enjeksiyonu",
+      "covered": true,
+      "category": "TECHNICAL",
+      "level": "BEGINNER",
+      "expectedDocIds": [
+        "guvenlik-jwt"
+      ],
+      "expectedSections": [
+        "SQL injection nasıl önlenir"
+      ]
+    },
+    {
+      "id": "t10",
+      "topic": "checked unchecked",
+      "covered": true,
+      "category": "TECHNICAL",
+      "level": "BEGINNER",
+      "expectedDocIds": [
+        "hata-yonetimi"
+      ],
+      "expectedSections": [
+        "Checked ve unchecked exception farkı"
+      ]
+    },
+    {
+      "id": "t11",
+      "topic": "global exception handler",
+      "covered": true,
+      "category": "TECHNICAL",
+      "level": "INTERMEDIATE",
+      "expectedDocIds": [
+        "hata-yonetimi"
+      ],
+      "expectedSections": [
+        "@RestControllerAdvice ile merkezi hata yönetimi"
+      ]
+    },
+    {
+      "id": "t12",
+      "topic": "@Valid calismiyor",
+      "covered": true,
+      "category": "TECHNICAL",
+      "level": "INTERMEDIATE",
+      "expectedDocIds": [
+        "hata-yonetimi"
+      ],
+      "expectedSections": [
+        "Girdi doğrulama hataları nasıl ele alınır"
+      ]
+    },
+    {
+      "id": "t13",
+      "topic": "201 mi 409 mu dönmeliyim",
+      "covered": true,
+      "category": "TECHNICAL",
+      "level": "BEGINNER",
+      "expectedDocIds": [
+        "http-rest"
+      ],
+      "expectedSections": [
+        "Durum kodları nasıl seçilir"
+      ]
+    },
+    {
+      "id": "t14",
+      "topic": "endpoint isimlendirme",
+      "covered": true,
+      "category": "TECHNICAL",
+      "level": "BEGINNER",
+      "expectedDocIds": [
+        "http-rest"
+      ],
+      "expectedSections": [
+        "REST'te kaynak adlandırma"
+      ]
+    },
+    {
+      "id": "t15",
+      "topic": "etag if-match",
+      "covered": true,
+      "category": "TECHNICAL",
+      "level": "ADVANCED",
+      "expectedDocIds": [
+        "http-rest"
+      ],
+      "expectedSections": [
+        "HTTP önbelleği ve ETag"
+      ]
+    },
+    {
+      "id": "t16",
+      "topic": "jvm jdk",
+      "covered": true,
+      "category": "TECHNICAL",
+      "level": "BEGINNER",
+      "expectedDocIds": [
+        "java-temelleri"
+      ],
+      "expectedSections": [
+        "JDK, JRE ve JVM farkı"
+      ]
+    },
+    {
+      "id": "t17",
+      "topic": "string immutable",
+      "covered": true,
+      "category": "TECHNICAL",
+      "level": "BEGINNER",
+      "expectedDocIds": [
+        "java-temelleri"
+      ],
+      "expectedSections": [
+        "String neden değişmezdir"
+      ]
+    },
+    {
+      "id": "t18",
+      "topic": "cop toplayici",
+      "covered": true,
+      "category": "TECHNICAL",
+      "level": "INTERMEDIATE",
+      "expectedDocIds": [
+        "java-temelleri"
+      ],
+      "expectedSections": [
+        "Çöp toplayıcı ne zaman devreye girer"
+      ]
+    },
+    {
+      "id": "t19",
+      "topic": "n+1 problem",
+      "covered": true,
+      "category": "TECHNICAL",
+      "level": "INTERMEDIATE",
+      "expectedDocIds": [
+        "jpa-transaction"
+      ],
+      "expectedSections": [
+        "N+1 sorgu sorunu"
+      ]
+    },
+    {
+      "id": "t20",
+      "topic": "LazyInitializationException",
+      "covered": true,
+      "category": "TECHNICAL",
+      "level": "INTERMEDIATE",
+      "expectedDocIds": [
+        "jpa-transaction"
+      ],
+      "expectedSections": [
+        "Lazy loading ve LazyInitializationException"
+      ]
+    },
+    {
+      "id": "t21",
+      "topic": "optimistic lock",
+      "covered": true,
+      "category": "TECHNICAL",
+      "level": "ADVANCED",
+      "expectedDocIds": [
+        "jpa-transaction"
+      ],
+      "expectedSections": [
+        "İyimser ve kötümser kilitleme"
+      ]
+    },
+    {
+      "id": "t22",
+      "topic": "arraylist mi linkedlist mi",
+      "covered": true,
+      "category": "TECHNICAL",
+      "level": "BEGINNER",
+      "expectedDocIds": [
+        "koleksiyonlar"
+      ],
+      "expectedSections": [
+        "ArrayList ve LinkedList karşılaştırması"
+      ]
+    },
+    {
+      "id": "t23",
+      "topic": "comparator yazmak",
+      "covered": true,
+      "category": "TECHNICAL",
+      "level": "INTERMEDIATE",
+      "expectedDocIds": [
+        "koleksiyonlar"
+      ],
+      "expectedSections": [
+        "Comparable ve Comparator farkı"
+      ]
+    },
+    {
+      "id": "t24",
+      "topic": "concurrent hash map",
+      "covered": true,
+      "category": "TECHNICAL",
+      "level": "ADVANCED",
+      "expectedDocIds": [
+        "koleksiyonlar"
+      ],
+      "expectedSections": [
+        "ConcurrentHashMap ne zaman gerekir"
+      ]
+    },
+    {
+      "id": "t25",
+      "topic": "interface abstract class",
+      "covered": true,
+      "category": "TECHNICAL",
+      "level": "BEGINNER",
+      "expectedDocIds": [
+        "nesne-yonelimli"
+      ],
+      "expectedSections": [
+        "Arayüz ile soyut sınıf farkı"
+      ]
+    },
+    {
+      "id": "t26",
+      "topic": "solid prensipleri",
+      "covered": true,
+      "category": "TECHNICAL",
+      "level": "INTERMEDIATE",
+      "expectedDocIds": [
+        "nesne-yonelimli"
+      ],
+      "expectedSections": [
+        "SOLID ilkeleri"
+      ]
+    },
+    {
+      "id": "t27",
+      "topic": "polimorfizm",
+      "covered": true,
+      "category": "TECHNICAL",
+      "level": "INTERMEDIATE",
+      "expectedDocIds": [
+        "nesne-yonelimli"
+      ],
+      "expectedSections": [
+        "Polimorfizm pratikte nasıl kullanılır"
+      ]
+    },
+    {
+      "id": "t28",
+      "topic": "bean scope",
+      "covered": true,
+      "category": "TECHNICAL",
+      "level": "INTERMEDIATE",
+      "expectedDocIds": [
+        "spring-ioc"
+      ],
+      "expectedSections": [
+        "Bean kapsamları ve singleton tuzağı"
+      ]
+    },
+    {
+      "id": "t29",
+      "topic": "@PostConstruct",
+      "covered": true,
+      "category": "TECHNICAL",
+      "level": "INTERMEDIATE",
+      "expectedDocIds": [
+        "spring-ioc"
+      ],
+      "expectedSections": [
+        "Bean yaşam döngüsü"
+      ]
+    },
+    {
+      "id": "t30",
+      "topic": "application.yml profil",
+      "covered": true,
+      "category": "TECHNICAL",
+      "level": "BEGINNER",
+      "expectedDocIds": [
+        "spring-ioc"
+      ],
+      "expectedSections": [
+        "Profiller ve yapılandırma değerleri"
+      ]
+    },
+    {
+      "id": "t31",
+      "topic": "foreign key",
+      "covered": true,
+      "category": "TECHNICAL",
+      "level": "BEGINNER",
+      "expectedDocIds": [
+        "sql-iliskiler"
+      ],
+      "expectedSections": [
+        "Birincil, yabancı ve aday anahtar"
+      ]
+    },
+    {
+      "id": "t32",
+      "topic": "having ile where",
+      "covered": true,
+      "category": "TECHNICAL",
+      "level": "INTERMEDIATE",
+      "expectedDocIds": [
+        "sql-iliskiler"
+      ],
+      "expectedSections": [
+        "GROUP BY, WHERE ve HAVING"
+      ]
+    },
+    {
+      "id": "t33",
+      "topic": "null = null neden false",
+      "covered": true,
+      "category": "TECHNICAL",
+      "level": "ADVANCED",
+      "expectedDocIds": [
+        "sql-iliskiler"
+      ],
+      "expectedSections": [
+        "NULL ile karşılaştırma tuzakları"
+      ]
+    },
+    {
+      "id": "t34",
+      "topic": "mockmvc",
+      "covered": true,
+      "category": "TECHNICAL",
+      "level": "INTERMEDIATE",
+      "expectedDocIds": [
+        "test"
+      ],
+      "expectedSections": [
+        "MockMvc ile controller testi"
+      ]
+    },
+    {
+      "id": "t35",
+      "topic": "testcontainers h2",
+      "covered": true,
+      "category": "TECHNICAL",
+      "level": "ADVANCED",
+      "expectedDocIds": [
+        "test"
+      ],
+      "expectedSections": [
+        "Testcontainers ile gerçek veritabanı"
+      ]
+    },
+    {
+      "id": "t36",
+      "topic": "tdd red green refactor",
+      "covered": true,
+      "category": "TECHNICAL",
+      "level": "BEGINNER",
+      "expectedDocIds": [
+        "test"
+      ],
+      "expectedSections": [
+        "Önce test yazmak (TDD)"
+      ]
+    },
+    {
+      "id": "t37",
+      "topic": "rabbitmq exchange",
+      "covered": false,
+      "category": "TECHNICAL",
+      "level": "BEGINNER",
+      "expectedDocIds": [],
+      "expectedSections": []
+    },
+    {
+      "id": "t38",
+      "topic": "grpc protobuf",
+      "covered": false,
+      "category": "TECHNICAL",
+      "level": "INTERMEDIATE",
+      "expectedDocIds": [],
+      "expectedSections": []
+    },
+    {
+      "id": "t39",
+      "topic": "elasticsearch analyzer",
+      "covered": false,
+      "category": "TECHNICAL",
+      "level": "ADVANCED",
+      "expectedDocIds": [],
+      "expectedSections": []
+    },
+    {
+      "id": "t40",
+      "topic": "react useEffect",
+      "covered": false,
+      "category": "TECHNICAL",
+      "level": "BEGINNER",
+      "expectedDocIds": [],
+      "expectedSections": []
+    },
+    {
+      "id": "t41",
+      "topic": "cqrs event sourcing",
+      "covered": false,
+      "category": "TECHNICAL",
+      "level": "INTERMEDIATE",
+      "expectedDocIds": [],
+      "expectedSections": []
+    },
+    {
+      "id": "t42",
+      "topic": "veritabanı trigger yazmak",
+      "covered": false,
+      "category": "TECHNICAL",
+      "level": "ADVANCED",
+      "expectedDocIds": [],
+      "expectedSections": []
+    },
+    {
+      "id": "t43",
+      "topic": "materialized view",
+      "covered": false,
+      "category": "TECHNICAL",
+      "level": "BEGINNER",
+      "expectedDocIds": [],
+      "expectedSections": []
+    },
+    {
+      "id": "t44",
+      "topic": "java reflection",
+      "covered": false,
+      "category": "TECHNICAL",
+      "level": "INTERMEDIATE",
+      "expectedDocIds": [],
+      "expectedSections": []
+    },
+    {
+      "id": "t45",
+      "topic": "completablefuture",
+      "covered": false,
+      "category": "TECHNICAL",
+      "level": "ADVANCED",
+      "expectedDocIds": [],
+      "expectedSections": []
+    },
+    {
+      "id": "t46",
+      "topic": "semaphore mutex",
+      "covered": false,
+      "category": "TECHNICAL",
+      "level": "BEGINNER",
+      "expectedDocIds": [],
+      "expectedSections": []
+    },
+    {
+      "id": "t47",
+      "topic": "factory method pattern",
+      "covered": false,
+      "category": "TECHNICAL",
+      "level": "INTERMEDIATE",
+      "expectedDocIds": [],
+      "expectedSections": []
+    },
+    {
+      "id": "t48",
+      "topic": "nginx reverse proxy",
+      "covered": false,
+      "category": "TECHNICAL",
+      "level": "ADVANCED",
+      "expectedDocIds": [],
+      "expectedSections": []
+    },
+    {
+      "id": "t49",
+      "topic": "tcp three way handshake",
+      "covered": false,
+      "category": "TECHNICAL",
+      "level": "BEGINNER",
+      "expectedDocIds": [],
+      "expectedSections": []
+    },
+    {
+      "id": "t50",
+      "topic": "android activity lifecycle",
+      "covered": false,
+      "category": "TECHNICAL",
+      "level": "INTERMEDIATE",
+      "expectedDocIds": [],
+      "expectedSections": []
+    },
+    {
+      "id": "t51",
+      "topic": "terraform state",
+      "covered": false,
+      "category": "TECHNICAL",
+      "level": "ADVANCED",
+      "expectedDocIds": [],
+      "expectedSections": []
+    },
+    {
+      "id": "t52",
+      "topic": "swagger openapi",
+      "covered": false,
+      "category": "TECHNICAL",
+      "level": "BEGINNER",
+      "expectedDocIds": [],
+      "expectedSections": []
+    },
+    {
+      "id": "t53",
+      "topic": "makarna sosu tarifi",
+      "covered": false,
+      "category": "TECHNICAL",
+      "level": "INTERMEDIATE",
+      "expectedDocIds": [],
+      "expectedSections": []
+    },
+    {
+      "id": "t54",
+      "topic": "diş beyazlatma",
+      "covered": false,
+      "category": "TECHNICAL",
+      "level": "ADVANCED",
+      "expectedDocIds": [],
+      "expectedSections": []
+    },
+    {
+      "id": "t55",
+      "topic": "ofsayt kuralı",
+      "covered": false,
+      "category": "TECHNICAL",
+      "level": "BEGINNER",
+      "expectedDocIds": [],
+      "expectedSections": []
+    },
+    {
+      "id": "t56",
+      "topic": "filtre kahve demleme",
+      "covered": false,
+      "category": "TECHNICAL",
+      "level": "INTERMEDIATE",
+      "expectedDocIds": [],
+      "expectedSections": []
+    },
+    {
+      "id": "t57",
+      "topic": "mars görevleri",
+      "covered": false,
+      "category": "TECHNICAL",
+      "level": "ADVANCED",
+      "expectedDocIds": [],
+      "expectedSections": []
+    },
+    {
+      "id": "t58",
+      "topic": "domates yetiştirme",
+      "covered": false,
+      "category": "TECHNICAL",
+      "level": "BEGINNER",
+      "expectedDocIds": [],
+      "expectedSections": []
+    },
+    {
+      "id": "t59",
+      "topic": "pasaport yenileme",
+      "covered": false,
+      "category": "TECHNICAL",
+      "level": "INTERMEDIATE",
+      "expectedDocIds": [],
+      "expectedSections": []
+    },
+    {
+      "id": "t60",
+      "topic": "maraton antrenman planı",
+      "covered": false,
+      "category": "TECHNICAL",
+      "level": "ADVANCED",
+      "expectedDocIds": [],
+      "expectedSections": []
+    }
+  ]
+}
