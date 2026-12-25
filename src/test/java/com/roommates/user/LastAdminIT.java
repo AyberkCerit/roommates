@@ -25,6 +25,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 import com.roommates.support.AbstractIT;
+import com.roommates.support.RowLock;
 import com.roommates.support.TestUsers;
 import com.roommates.support.TestUsers.TestUser;
 
@@ -100,6 +101,29 @@ class LastAdminIT extends AbstractIT {
             assertThat(etkinYoneticiler()).hasSize(1);
             digerleriniAc();
         }
+    }
+
+    /**
+     * Devre dışı bir yöneticinin silinmesi kullanıcı kilidini beklerken o etkinleştirilir ve kalan tek etkin
+     * yönetici odur.
+     */
+    @Test
+    void adminEnabledWhileBeingDeleted_isNotDeletedAsTheLastOne(ApplicationContext baglam) throws Exception {
+        // Hedef önce açılır: kilitler artan numarayla alındığı için isteyenin satırı hedef beklenirken boştadır.
+        TestUser hedef = users.admin();
+        TestUser isteyen = users.admin();
+        yalnizBunlarKalsin(isteyen);
+        veritabani.update("UPDATE users SET enabled = 0 WHERE id = ?", hedef.id());
+
+        MvcTestResult sonuc = RowLock.whileRequestWaits(baglam.getBean(DataSource.class), "users", hedef.id(),
+                () -> send(DELETE, isteyen, "/api/users/" + hedef.id(), null),
+                "UPDATE users SET enabled = 1 WHERE id = " + hedef.id(),
+                "UPDATE users SET enabled = 0 WHERE id = " + isteyen.id())
+                .get(30, TimeUnit.SECONDS);
+
+        veritabani.update("UPDATE users SET enabled = 1 WHERE id = ?", isteyen.id());
+        assertThat(sonuc).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(etkinYoneticiler()).contains(hedef.id());
     }
 
     private MvcTestResult kendiniCikar(String yol, TestUser kisi) {

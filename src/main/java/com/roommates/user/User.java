@@ -22,6 +22,9 @@ import org.hibernate.annotations.DynamicUpdate;
 @DynamicUpdate
 @Table(name = "users")
 public class User {
+    /** Hesabı silinmiş kişinin yerine gösterilen ad (HSP-10). */
+    public static final String DELETED_DISPLAY_NAME = "Silinmiş kullanıcı";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")

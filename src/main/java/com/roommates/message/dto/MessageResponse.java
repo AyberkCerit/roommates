@@ -13,12 +13,11 @@ public record MessageResponse(
         Instant sentAt,
         Instant editedAt
 ) {
-    private static final String SILINMIS_YAZAR = "Silinmiş kullanıcı";
 
     public static MessageResponse from(Message mesaj) {
         User yazar = mesaj.getAuthor();
         Long yazarId = null;
-        String yazarAdi = SILINMIS_YAZAR;
+        String yazarAdi = User.DELETED_DISPLAY_NAME;
         if (yazar != null) {
             yazarId = yazar.getId();
             yazarAdi = yazar.getDisplayName();

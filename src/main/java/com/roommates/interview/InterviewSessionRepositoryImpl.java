@@ -1,5 +1,6 @@
 package com.roommates.interview;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -139,5 +140,33 @@ public class InterviewSessionRepositoryImpl implements InterviewSessionRepositor
                         Long.class)
                 .setParameter("userId", userId)
                 .getResultList();
+    }
+
+    @Override
+    public List<Long> findIdsWithoutRoomByParticipant(Long userId) {
+        return entityManager
+                .createQuery("SELECT i.id FROM InterviewSession i "
+                        + "WHERE i.room IS NULL AND (i.interviewer.id = :userId OR i.candidate.id = :userId)",
+                        Long.class)
+                .setParameter("userId", userId)
+                .getResultList();
+    }
+
+    @Override
+    public int deleteWithoutPeople(Collection<Long> ids) {
+        return entityManager
+                .createQuery("DELETE FROM InterviewSession i "
+                        + "WHERE i.id IN :ids AND i.interviewer IS NULL AND i.candidate IS NULL")
+                .setParameter("ids", ids)
+                .executeUpdate();
+    }
+
+    @Override
+    public int deleteWithoutPeopleByRoomId(Long roomId) {
+        return entityManager
+                .createQuery("DELETE FROM InterviewSession i "
+                        + "WHERE i.room.id = :roomId AND i.interviewer IS NULL AND i.candidate IS NULL")
+                .setParameter("roomId", roomId)
+                .executeUpdate();
     }
 }

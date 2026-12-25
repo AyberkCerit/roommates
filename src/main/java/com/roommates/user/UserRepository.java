@@ -34,5 +34,8 @@ public interface UserRepository {
     /** {@code role} rolündeki etkin kullanıcıların numaraları, artan sırada. */
     List<Long> findEnabledIdsByRole(String role);
 
+    /** {@code role} rolündeki bütün kullanıcıların numaraları, artan sırada. */
+    List<Long> findIdsByRole(String role);
+
     void flush();
 }

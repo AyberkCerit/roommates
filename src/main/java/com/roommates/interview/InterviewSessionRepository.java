@@ -1,5 +1,6 @@
 package com.roommates.interview;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -46,4 +47,13 @@ public interface InterviewSessionRepository {
 
     /** Kullanıcının mülakatçı veya aday olduğu oturumların odaları. */
     List<Long> findRoomIdsByParticipant(Long userId);
+
+    /** Kullanıcının mülakatçı veya aday olduğu, odası silinmiş oturumlar. */
+    List<Long> findIdsWithoutRoomByParticipant(Long userId);
+
+    /** Verilen oturumlardan iki kişisi de olmayanları siler; geri bildirimleri veritabanında birlikte gider. */
+    int deleteWithoutPeople(Collection<Long> ids);
+
+    /** Odanın iki kişisi de olmayan oturumlarını siler; geri bildirimleri veritabanında birlikte gider. */
+    int deleteWithoutPeopleByRoomId(Long roomId);
 }

@@ -16,20 +16,24 @@ public class LastAdminGuard {
     }
 
     /**
-     * {@code userId} etkin bir yöneticiyse etkin yöneticilerin satırlarını artan numarayla kilitler ve başka
-     * yoksa 400 üretir; değilse hiçbir şey kilitlemez. Aynı anda birbirini çıkaran iki istek böylece sıraya
-     * girer. Kullanıcıyı yöneticilikten çıkaracak işlem bunu {@code READ_COMMITTED} transaction'ında, o
-     * kullanıcıyı yüklemeden önce çağırır: kilitten sonraki sayım güncel olmalıdır.
+     * {@code userId} yöneticiyse, devre dışı olsa da, bütün yöneticilerin satırlarını artan numarayla kilitler ve
+     * ondan başka etkin yönetici yokken o etkinse 400 üretir; yönetici değilse hiçbir şey kilitlemez. Devre dışı
+     * yönetici de kilitlenir ki denetimle silme arasında etkinleştirilemesin. Kullanıcıyı yöneticilikten
+     * çıkaracak işlem bunu {@code READ_COMMITTED} transaction'ında, o kullanıcıyı yüklemeden önce çağırır:
+     * kilitten sonraki sayım güncel olmalıdır.
+     *
+     * @return kullanıcı yönetici olduğu için kilitlendiyse {@code true}
      */
-    public void requireAnotherAdmin(Long userId) {
-        List<Long> yoneticiler = kullaniciDeposu.findEnabledIdsByRole(Role.ADMIN);
+    public boolean requireAnotherAdmin(Long userId) {
+        List<Long> yoneticiler = kullaniciDeposu.findIdsByRole(Role.ADMIN);
         if (!yoneticiler.contains(userId)) {
-            return;
+            return false;
         }
         yoneticiler.forEach(kullaniciDeposu::findByIdForUpdate);
         if (kullaniciDeposu.findEnabledIdsByRole(Role.ADMIN).equals(List.of(userId))) {
             throw new InvalidRequestException("Etkin son yönetici silinemez, devre dışı bırakılamaz ve "
                     + "yönetici rolünü bırakamaz");
         }
+        return true;
     }
 }

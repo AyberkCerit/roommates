@@ -19,4 +19,7 @@ public interface VideoQueueItemRepository {
     int deleteByRoomId(Long roomId);
 
     int shiftPositions(Long roomId, int fromInclusive, int toInclusive, int delta);
+
+    /** Kullanıcının eklediği videonun bulunduğu odalar. */
+    List<Long> findRoomIdsByAddedById(Long userId);
 }

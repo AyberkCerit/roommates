@@ -6,8 +6,8 @@ import com.roommates.room.RoomContentRemover;
 import com.roommates.room.RoomRepository;
 
 /**
- * Silinen odanın mülakat oturumları. Tamamlananlar geri bildirimleriyle geçmişte kalır (ODA-11), diğerleri
- * silinir; geri bildirim yalnız tamamlanmış oturumda olduğu için silinenlerin geri bildirimi yoktur.
+ * Silinen odanın mülakat oturumları. Kişisi kalan tamamlanmış oturumlar geri bildirimleriyle geçmişte kalır
+ * (ODA-11), diğerleri silinir; geri bildirimleri veritabanında birlikte gider.
  */
 @Component
 public class InterviewRoomContentRemover implements RoomContentRemover {
@@ -27,6 +27,8 @@ public class InterviewRoomContentRemover implements RoomContentRemover {
     @Override
     public void removeByRoomId(Long roomId) {
         String odaAdi = odaDeposu.findById(roomId).orElseThrow().getName();
+        // İki kişisinin de hesabı silinmiş oturuma geçmişten kimse ulaşamaz.
+        mulakatDeposu.deleteWithoutPeopleByRoomId(roomId);
         mulakatDeposu.detachCompletedByRoomId(roomId, odaAdi);
         mulakatDeposu.deleteByRoomId(roomId);
     }

@@ -80,4 +80,12 @@ public class VideoQueueItemRepositoryImpl implements VideoQueueItemRepository {
                 .setParameter("toInclusive", toInclusive)
                 .executeUpdate();
     }
+
+    @Override
+    public List<Long> findRoomIdsByAddedById(Long userId) {
+        return entityManager
+                .createQuery("SELECT DISTINCT e.room.id FROM VideoQueueItem e WHERE e.addedBy.id = :userId", Long.class)
+                .setParameter("userId", userId)
+                .getResultList();
+    }
 }

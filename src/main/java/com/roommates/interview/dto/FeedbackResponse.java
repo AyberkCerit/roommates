@@ -19,7 +19,6 @@ public record FeedbackResponse(
         Instant createdAt,
         Instant editedAt
 ) {
-    private static final String SILINMIS_KISI = "Silinmiş kullanıcı";
 
     public static FeedbackResponse from(InterviewFeedback geriBildirim) {
         User yazar = geriBildirim.getAuthor();
@@ -35,7 +34,7 @@ public record FeedbackResponse(
     }
 
     private static String ad(User kisi) {
-        return kisi == null ? SILINMIS_KISI : kisi.getDisplayName();
+        return kisi == null ? User.DELETED_DISPLAY_NAME : kisi.getDisplayName();
     }
 
     /** Puan ve yorum günlüğe yazılmaz; Spring cevap nesnelerini ayrıntılı düzeyde yazar. */

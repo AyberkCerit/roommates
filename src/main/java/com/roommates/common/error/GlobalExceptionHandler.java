@@ -14,7 +14,9 @@ import org.hibernate.exception.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.NestedExceptionUtils;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -176,9 +178,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return false;
     }
 
-    // Deadlock veya kilit bekleme süresi: transaction geri alınmıştır, istek yeniden denenebilir.
-    @ExceptionHandler(PessimisticLockingFailureException.class)
-    public ResponseEntity<ErrorResponse> kilitHatasiniYakala(PessimisticLockingFailureException hata,
+    // Deadlock, kilit bekleme süresi veya okunduktan sonra silinen satırı yazma (ör. hesap silinirken parola
+    // değiştirme): transaction geri alınmıştır, istek yeniden denenebilir.
+    @ExceptionHandler({PessimisticLockingFailureException.class, OptimisticLockingFailureException.class})
+    public ResponseEntity<ErrorResponse> kilitHatasiniYakala(ConcurrencyFailureException hata,
                                                              HttpServletRequest istek) {
         logYazici.warn("Kilit çakışması: " + istek.getMethod() + " " + istek.getRequestURI()
                 + " " + DatabaseErrorSummary.of(hata));

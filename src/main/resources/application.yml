@@ -3,6 +3,11 @@
 spring:
   application:
     name: roommates
+  task:
+    scheduling:
+      pool:
+        # Tek iş parçacığında oda temizliği sürerken çalışma sayaçları dururdu. Aynı görev yine üst üste binmez.
+        size: 2
   web:
     # Doğrulama mesajları istemcinin Accept-Language'ine ve makinenin diline bağlı olmasın (SRS §4.4).
     locale: tr_TR

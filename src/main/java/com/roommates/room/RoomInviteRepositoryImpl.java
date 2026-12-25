@@ -91,4 +91,12 @@ public class RoomInviteRepositoryImpl implements RoomInviteRepository {
                 .setParameter("roomId", roomId)
                 .executeUpdate();
     }
+
+    @Override
+    public List<Long> findRoomIdsByCreatorId(Long userId) {
+        return entityManager
+                .createQuery("SELECT DISTINCT e.room.id FROM RoomInvite e WHERE e.createdBy.id = :userId", Long.class)
+                .setParameter("userId", userId)
+                .getResultList();
+    }
 }

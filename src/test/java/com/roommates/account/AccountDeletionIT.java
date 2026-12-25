@@ -7,6 +7,7 @@ import static org.springframework.http.HttpMethod.DELETE;
 import static org.springframework.http.HttpMethod.GET;
 import static org.springframework.http.HttpMethod.PATCH;
 import static org.springframework.http.HttpMethod.POST;
+import static org.springframework.http.HttpMethod.PUT;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -390,6 +391,111 @@ class AccountDeletionIT extends AbstractIT {
             assertThat(say("SELECT COUNT(*) FROM users WHERE id IN (?, ?)", biri.id(), digeri.id())).isZero();
             assertThat(say("SELECT COUNT(*) FROM rooms WHERE id IN (?, ?)", birininOdasi, digerininOdasi)).isZero();
         }
+    }
+
+    /** Kendi satırını değiştiren istek, hesap silinirken sunucu hatası almaz. */
+    @Test
+    void parallelPasswordChange_neverFailsWithAServerError() throws Exception {
+        TestUser yonetici = users.admin();
+        String yeniParola = "{\"currentPassword\": \"" + PAROLA + "\", \"newPassword\": \"Yeni.2026!\"}";
+        for (int tur = 0; tur < 12; tur++) {
+            TestUser kisi = users.create();
+            boolean kendisi = tur % 2 == 0;
+
+            List<Integer> durumlar = birlikte(
+                    () -> kendisi ? hesabiSil(kisi) : yoneticiSiler(yonetici, kisi),
+                    () -> send(PUT, kisi, "/api/me/password", yeniParola));
+
+            // Parola önce değişirse kendi silme isteği eski parolayla 400 alır.
+            assertThat(durumlar.get(0)).isIn(204, 400, 409);
+            assertThat(durumlar.get(1)).isIn(204, 401, 404, 409);
+        }
+    }
+
+    /** Odasız ve iki kişisi de olmayan mülakata kimse ulaşamaz; geri bildirimiyle silinir. */
+    @Test
+    void interviewWithoutRoomAndPeople_isDeleted_butOneRemainingPersonKeepsIt() {
+        assertThat(send(DELETE, kalan, "/api/rooms/" + mulakatOdasi, null)).hasStatus(HttpStatus.NO_CONTENT);
+
+        sil();
+
+        assertThat(say("SELECT COUNT(*) FROM interview_sessions WHERE id = ?", bitenMulakat)).isOne();
+        assertThat(say("SELECT COUNT(*) FROM interview_feedbacks WHERE session_id = ?", bitenMulakat)).isEqualTo(2);
+
+        assertThat(hesabiSil(kalan)).hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(say("SELECT COUNT(*) FROM interview_sessions WHERE id = ?", bitenMulakat)).isZero();
+        assertThat(say("SELECT COUNT(*) FROM interview_feedbacks WHERE session_id = ?", bitenMulakat)).isZero();
+    }
+
+    @Test
+    void roomDeletion_dropsCompletedInterviewsWhoseBothPeopleAreGone() {
+        TestUser yonetici = users.admin();
+        Long oda = mulakatOdasi(kalan, users.create());
+        TestUser mulakatci = users.create();
+        TestUser aday = users.create();
+        veritabani.update("UPDATE rooms SET max_members = 5 WHERE id = ?", oda);
+        rooms.addMember(oda, mulakatci, RoomRole.MEMBER);
+        rooms.addMember(oda, aday, RoomRole.MEMBER);
+        Long biten = mulakat(oda, mulakatci, mulakatci, aday);
+        tamamla(biten, mulakatci, aday);
+        geriBildirim(biten, aday, "Kimsesiz");
+        for (TestUser kisi : List.of(mulakatci, aday)) {
+            assertThat(yoneticiSiler(yonetici, kisi)).hasStatus(HttpStatus.NO_CONTENT);
+        }
+        // Odası duran oturum, kişileri gitse de kalır.
+        assertThat(say("SELECT COUNT(*) FROM interview_sessions WHERE id = ?", biten)).isOne();
+
+        assertThat(send(DELETE, kalan, "/api/rooms/" + oda, null)).hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(say("SELECT COUNT(*) FROM interview_sessions WHERE id = ?", biten)).isZero();
+        assertThat(say("SELECT COUNT(*) FROM interview_feedbacks WHERE session_id = ?", biten)).isZero();
+    }
+
+    @Test
+    void parallelDeletionOfBothPeople_leavesNoOrphanInterview() throws Exception {
+        TestUser yonetici = users.admin();
+        for (int tur = 0; tur < 8; tur++) {
+            TestUser biri = users.create();
+            TestUser digeri = users.create();
+            Long oda = mulakatOdasi(kalan, biri);
+            veritabani.update("UPDATE rooms SET max_members = 5 WHERE id = ?", oda);
+            rooms.addMember(oda, digeri, RoomRole.MEMBER);
+            Long biten = mulakat(oda, biri, biri, digeri);
+            tamamla(biten, biri, digeri);
+            assertThat(send(DELETE, kalan, "/api/rooms/" + oda, null)).hasStatus(HttpStatus.NO_CONTENT);
+
+            assertThat(birlikte(() -> yoneticiSiler(yonetici, biri), () -> yoneticiSiler(yonetici, digeri)))
+                    .containsExactly(204, 204);
+
+            assertThat(say("SELECT COUNT(*) FROM interview_sessions WHERE id = ?", biten)).isZero();
+        }
+    }
+
+    /** Ayrıldığı odada yalnız mesajı, videosu ve davet kodu kalan kişi: o odanın silinmesiyle yarışır. */
+    @Test
+    void parallelDeletionOfARoomHoldingOnlyTheirTraces_succeeds() throws Exception {
+        TestUser yonetici = users.admin();
+        for (int tur = 0; tur < 24; tur++) {
+            TestUser kisi = users.create();
+            Long oda = rooms.create(kalan, RoomType.WATCH, RoomVisibility.PRIVATE, 5);
+            rooms.addMember(oda, kisi, RoomRole.MODERATOR);
+            izBirak(kisi, oda);
+            assertThat(send(DELETE, kisi, "/api/rooms/" + oda + "/members/" + kisi.id(), null))
+                    .hasStatus(HttpStatus.NO_CONTENT);
+
+            assertThat(birlikte(() -> yoneticiSiler(yonetici, kisi),
+                    () -> send(DELETE, kalan, "/api/rooms/" + oda, null)))
+                    .containsExactly(204, 204);
+        }
+    }
+
+    /** Mesaj, video ve davet kodu: silme üçüne de dokunur. */
+    private void izBirak(TestUser kisi, Long oda) {
+        yaz(kisi, oda, "İz");
+        assertThat(send(POST, kisi, "/api/rooms/" + oda + "/videos",
+                "{\"youtubeVideoId\": \"dQw4w9WgXcQ\", \"title\": \"İz\"}")).hasStatus(HttpStatus.CREATED);
+        assertThat(send(POST, kisi, "/api/rooms/" + oda + "/invites", "{}")).hasStatus(HttpStatus.CREATED);
     }
 
     private void hicbirSeyDegismedi() {

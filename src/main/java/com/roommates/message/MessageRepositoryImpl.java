@@ -59,4 +59,12 @@ public class MessageRepositoryImpl implements MessageRepository {
                 .setParameter("roomId", roomId)
                 .executeUpdate();
     }
+
+    @Override
+    public List<Long> findRoomIdsByAuthorId(Long userId) {
+        return entityManager
+                .createQuery("SELECT DISTINCT e.room.id FROM Message e WHERE e.author.id = :userId", Long.class)
+                .setParameter("userId", userId)
+                .getResultList();
+    }
 }

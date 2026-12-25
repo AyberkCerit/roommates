@@ -36,7 +36,6 @@ import com.roommates.user.User;
  */
 @Service
 public class HistoryServiceImpl implements HistoryService {
-    private static final String SILINMIS_KISI = "Silinmiş kullanıcı";
 
     private final InterviewSessionRepository mulakatDeposu;
     private final FeedbackRepository geriBildirimDeposu;
@@ -102,7 +101,7 @@ public class HistoryServiceImpl implements HistoryService {
         }
         return new InterviewHistoryItem(mulakat.getId(), mulakat.getTopic(), mulakat.getCategory(),
                 mulakat.getScheduledAt(), mulakat.getRoomName(), rol,
-                diger == null ? SILINMIS_KISI : diger.getDisplayName(),
+                diger == null ? User.DELETED_DISPLAY_NAME : diger.getDisplayName(),
                 mulakat.getQuestionRound1(), mulakat.getQuestionRound2(), verilen, alinan);
     }
 

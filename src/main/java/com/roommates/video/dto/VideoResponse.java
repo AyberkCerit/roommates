@@ -2,6 +2,7 @@ package com.roommates.video.dto;
 
 import java.time.Instant;
 
+import com.roommates.user.User;
 import com.roommates.video.VideoQueueItem;
 
 public record VideoResponse(
@@ -13,7 +14,6 @@ public record VideoResponse(
         Instant addedAt,
         String addedByUsername
 ) {
-    private static final String SILINMIS_KISI = "Silinmiş kullanıcı";
 
     public static VideoResponse from(VideoQueueItem video) {
         return new VideoResponse(
@@ -23,6 +23,6 @@ public record VideoResponse(
                 video.getTitle(),
                 video.getPosition(),
                 video.getAddedAt(),
-                video.getAddedBy() == null ? SILINMIS_KISI : video.getAddedBy().getUsername());
+                video.getAddedBy() == null ? User.DELETED_DISPLAY_NAME : video.getAddedBy().getUsername());
     }
 }

@@ -21,7 +21,6 @@ public record InterviewSessionResponse(
         InterviewStatus status,
         Instant scheduledAt
 ) {
-    private static final String SILINMIS_KISI = "Silinmiş kullanıcı";
 
     public static InterviewSessionResponse from(InterviewSession mulakat) {
         User mulakatci = mulakat.getInterviewer();
@@ -46,6 +45,6 @@ public record InterviewSessionResponse(
     }
 
     private static String kullaniciAdi(User kisi) {
-        return kisi == null ? SILINMIS_KISI : kisi.getUsername();
+        return kisi == null ? User.DELETED_DISPLAY_NAME : kisi.getUsername();
     }
 }

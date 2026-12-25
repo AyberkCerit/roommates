@@ -25,4 +25,7 @@ public interface RoomInviteRepository {
     int revokeByCreatorId(Long userId);
 
     int deleteByRoomId(Long roomId);
+
+    /** Kullanıcının davet kodu ürettiği odalar. */
+    List<Long> findRoomIdsByCreatorId(Long userId);
 }

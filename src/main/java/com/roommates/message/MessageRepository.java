@@ -18,4 +18,7 @@ public interface MessageRepository {
     void delete(Message message);
 
     int deleteByRoomId(Long roomId);
+
+    /** Kullanıcının mesajı bulunan odalar. */
+    List<Long> findRoomIdsByAuthorId(Long userId);
 }

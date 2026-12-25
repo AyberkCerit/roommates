@@ -17,15 +17,18 @@ import com.roommates.common.event.MemberRemoved;
 import com.roommates.common.event.RoomEvent;
 import com.roommates.common.event.RoomEventType;
 import com.roommates.interview.InterviewSessionRepository;
+import com.roommates.message.MessageRepository;
 import com.roommates.room.RoomDeletionService;
 import com.roommates.room.RoomInviteRepository;
 import com.roommates.room.RoomMembershipRepository;
 import com.roommates.room.RoomRepository;
 import com.roommates.study.StudyParticipantRepository;
 import com.roommates.user.LastAdminGuard;
+import com.roommates.user.Role;
 import com.roommates.user.User;
 import com.roommates.user.UserEraser;
 import com.roommates.user.UserRepository;
+import com.roommates.video.VideoQueueItemRepository;
 
 /**
  * HSP-10, tek transaction'da. Sahip olunan odalar burada silinir, davet kodları iptal edilir; kalan satırlara
@@ -40,6 +43,8 @@ public class AccountEraser implements UserEraser {
     private final RoomInviteRepository davetDeposu;
     private final StudyParticipantRepository katilimDeposu;
     private final InterviewSessionRepository mulakatDeposu;
+    private final MessageRepository mesajDeposu;
+    private final VideoQueueItemRepository videoDeposu;
     private final RoomDeletionService odaSilici;
     private final LastAdminGuard yoneticiKorumasi;
     private final ApplicationEventPublisher olayYayinci;
@@ -51,6 +56,8 @@ public class AccountEraser implements UserEraser {
                          RoomInviteRepository davetDeposu,
                          StudyParticipantRepository katilimDeposu,
                          InterviewSessionRepository mulakatDeposu,
+                         MessageRepository mesajDeposu,
+                         VideoQueueItemRepository videoDeposu,
                          RoomDeletionService odaSilici,
                          LastAdminGuard yoneticiKorumasi,
                          ApplicationEventPublisher olayYayinci,
@@ -61,6 +68,8 @@ public class AccountEraser implements UserEraser {
         this.davetDeposu = davetDeposu;
         this.katilimDeposu = katilimDeposu;
         this.mulakatDeposu = mulakatDeposu;
+        this.mesajDeposu = mesajDeposu;
+        this.videoDeposu = videoDeposu;
         this.odaSilici = odaSilici;
         this.yoneticiKorumasi = yoneticiKorumasi;
         this.olayYayinci = olayYayinci;
@@ -75,9 +84,13 @@ public class AccountEraser implements UserEraser {
         // oda atlanır.
         SortedSet<Long> kilitlenenler = ilgiliOdalar(userId);
         kilitlenenler.forEach(odaDeposu::findByIdForUpdate);
-        yoneticiKorumasi.requireAnotherAdmin(userId);
+        boolean yoneticiKilitlendi = yoneticiKorumasi.requireAnotherAdmin(userId);
         User kullanici = kullaniciDeposu.findByIdForUpdate(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Kullanıcı", userId));
+        // Denetimden sonra yönetici yapılmışsa diğer yöneticiler artık sıraya uygun kilitlenemez.
+        if (!yoneticiKilitlendi && kullanici.getRoles().stream().anyMatch(rol -> Role.ADMIN.equals(rol.getName()))) {
+            throw new ConflictException("Kullanıcının rolleri bu sırada değişti, yeniden deneyin");
+        }
 
         // Kilitlerden sonraki liste kesindir: yeni oda veya katılım kullanıcı kilidini bekler. Arada eklenen odanın
         // kilidi artık sıraya uygun alınamaz; kilitsiz silmek yerine istek yinelenir.
@@ -94,19 +107,29 @@ public class AccountEraser implements UserEraser {
             olayYayinci.publishEvent(new RoomEvent(RoomEventType.MEMBER_REMOVED, roomId, Instant.now(saat),
                     new MemberRemoved(userId, MemberRemoved.Reason.ACCOUNT_DELETED)));
         }
+        // Odasız oturumda kalan son kişi buysa oturuma artık kimse ulaşamaz (SRS §5.3). Kişinin sütunu veritabanında
+        // boşaldıktan sonra silinir; sahip olunan odalar yukarıda silindiği için onların oturumları da listededir.
+        List<Long> odasizMulakatlar = mulakatDeposu.findIdsWithoutRoomByParticipant(userId);
         kullaniciDeposu.delete(kullanici);
+        kullaniciDeposu.flush();
+        if (!odasizMulakatlar.isEmpty()) {
+            mulakatDeposu.deleteWithoutPeople(odasizMulakatlar);
+        }
     }
 
     /**
-     * Sahip olunan, üye olunan, çalışma katılımı veya mülakatı bulunan odalar. Son ikisi ayrılmış veya
-     * engellenmiş kişi içindir: üyeliği gitmiş, satırları odada kalmıştır; oda silinirken veya geri bildirim
-     * yazılırken o satırlara dokunulur.
+     * Silmenin satırına dokunduğu odalar: sahip olunan, üye olunan ve kişinin çalışma katılımı, mülakatı, mesajı,
+     * videosu veya davet kodu bulunanlar. Ayrılmış veya engellenmiş kişinin üyeliği gitmiş ama bu satırları odada
+     * kalmıştır; oda kilitlenmezse o odadaki bir silme veya yazmayla deadlock olur.
      */
     private SortedSet<Long> ilgiliOdalar(Long userId) {
         SortedSet<Long> odalar = new TreeSet<>(odaDeposu.findIdsByOwnerId(userId));
         odalar.addAll(uyelikDeposu.findRoomIdsByUserId(userId));
         odalar.addAll(katilimDeposu.findRoomIdsByUserId(userId));
         odalar.addAll(mulakatDeposu.findRoomIdsByParticipant(userId));
+        odalar.addAll(mesajDeposu.findRoomIdsByAuthorId(userId));
+        odalar.addAll(videoDeposu.findRoomIdsByAddedById(userId));
+        odalar.addAll(davetDeposu.findRoomIdsByCreatorId(userId));
         return odalar;
     }
 }
