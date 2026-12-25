@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "40948fa0-82fd-5cbc-8a7e-1741bdf1bbfe",
     "name": "RoomMates",
-    "description": "RoomMates final koleksiyonu (JWT). Klasörler sırayla çalışır: 00 Giriş token'ları doldurur, 13 Temizlik koşunun açtıklarını siler. Temiz veya dolu veritabanında tekrar tekrar çalışır (SRD-05, PLT-09). Uygulama `dev` profilinde açık olmalıdır. Koç klasörü yerel Ollama ister; yoksa atlanır.\n\nKomut: npx newman@6.2.3 run postman/RoomMates.postman_collection.json -e postman/RoomMates-local.postman_environment.json",
+    "description": "RoomMates final koleksiyonu (JWT, PLT-09).\n\n1. İki dosyayı da içe aktarın: RoomMates.postman_collection.json ve RoomMates-local.postman_environment.json.\n2. Ortam olarak \"RoomMates Local\" seçin.\n3. Uygulamayı `dev` profiliyle başlatın.\n4. Koleksiyonu baştan sona çalıştırın; klasörler birbirine bağlıdır. 00 Giriş token'ları doldurur, 13 Temizlik koşunun açtıklarını siler. Aynı veritabanında tekrar tekrar çalışır (SRD-05).\n\nOllama (`qwen3.5:4b` ve `bge-m3` modelleriyle) isteğe bağlıdır; yoksa koç istekleri atlanır. Bir koşu `ayse` kullanıcısının 20 günlük öneri hakkından 1 tanesini harcar.\n\nKomut: npx newman@6.2.3 run postman/RoomMates.postman_collection.json -e postman/RoomMates-local.postman_environment.json",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -153,7 +153,19 @@
       "value": ""
     },
     {
-      "key": "coachAvailable",
+      "key": "coachState",
+      "value": ""
+    },
+    {
+      "key": "sortStudyId",
+      "value": ""
+    },
+    {
+      "key": "sortInterviewId",
+      "value": ""
+    },
+    {
+      "key": "earlyAt",
       "value": ""
     }
   ],
@@ -213,7 +225,7 @@
                   "pm.collectionVariables.set('newPass', 'Pm.' + rastgele() + '1');",
                   "pm.collectionVariables.set('newPassNext', 'Pm.' + rastgele() + '2');",
                   "pm.collectionVariables.set('adminMadePass', 'Pm.' + rastgele() + '3');",
-                  "['tokenAyse', 'tokenMehmet', 'tokenAdmin', 'tokenNew', 'inviteCode', 'revokedCode', 'coachAvailable'].forEach(a => pm.collectionVariables.unset(a));"
+                  "['tokenAyse', 'tokenMehmet', 'tokenAdmin', 'tokenNew', 'inviteCode', 'revokedCode', 'coachState'].forEach(a => pm.collectionVariables.unset(a));"
                 ]
               }
             },
@@ -754,14 +766,6 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('400 döner', () => pm.response.to.have.status(400));",
-                  "pm.test('Ortak hata gövdesi (§4.4)', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.status).to.eql(400);",
-                  "    pm.expect(g.error).to.be.a('string');",
-                  "    pm.expect(g.message).to.be.a('string').and.not.empty;",
-                  "    pm.expect(g.path).to.be.a('string');",
-                  "    pm.expect(g.timestamp).to.be.a('string');",
-                  "});",
                   "pm.test('Mesaj nedeni söyler', () => {",
                   "    const g = pm.response.json();",
                   "    pm.expect(g.message).to.include('Mevcut parola');",
@@ -813,15 +817,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('401 döner', () => pm.response.to.have.status(401));",
-                  "pm.test('Ortak hata gövdesi (§4.4)', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.status).to.eql(401);",
-                  "    pm.expect(g.error).to.be.a('string');",
-                  "    pm.expect(g.message).to.be.a('string').and.not.empty;",
-                  "    pm.expect(g.path).to.be.a('string');",
-                  "    pm.expect(g.timestamp).to.be.a('string');",
-                  "});"
+                  "pm.test('401 döner', () => pm.response.to.have.status(401));"
                 ]
               }
             }
@@ -941,7 +937,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/users?enabled=false&size=100",
+              "raw": "{{baseUrl}}/api/users?enabled=false&size=100&sort=createdAt,asc",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -957,10 +953,14 @@
                 {
                   "key": "size",
                   "value": "100"
+                },
+                {
+                  "key": "sort",
+                  "value": "createdAt,asc"
                 }
               ]
             },
-            "description": "Aktifliğe göre filtre. HSP-02, HSP-09.",
+            "description": "Aktifliğe göre filtre; en eskiden sıralandığı için örnek pasif hesap ilk sayfadadır. HSP-02, HSP-09.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1264,15 +1264,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('401 döner', () => pm.response.to.have.status(401));",
-                  "pm.test('Ortak hata gövdesi (§4.4)', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.status).to.eql(401);",
-                  "    pm.expect(g.error).to.be.a('string');",
-                  "    pm.expect(g.message).to.be.a('string').and.not.empty;",
-                  "    pm.expect(g.path).to.be.a('string');",
-                  "    pm.expect(g.timestamp).to.be.a('string');",
-                  "});"
+                  "pm.test('401 döner', () => pm.response.to.have.status(401));"
                 ]
               }
             }
@@ -1355,15 +1347,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('404 döner', () => pm.response.to.have.status(404));",
-                  "pm.test('Ortak hata gövdesi (§4.4)', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.status).to.eql(404);",
-                  "    pm.expect(g.error).to.be.a('string');",
-                  "    pm.expect(g.message).to.be.a('string').and.not.empty;",
-                  "    pm.expect(g.path).to.be.a('string');",
-                  "    pm.expect(g.timestamp).to.be.a('string');",
-                  "});"
+                  "pm.test('404 döner', () => pm.response.to.have.status(404));"
                 ]
               }
             }
@@ -1726,6 +1710,7 @@
                   "    pm.expect(g.content).to.be.an('array');",
                   "    pm.expect(g).to.include.keys('page', 'size', 'totalElements', 'totalPages');",
                   "    pm.expect(g.content.map(o => o.id)).to.not.include(Number(pm.collectionVariables.get('interviewRoomId')));",
+                  "    pm.expect(g.content.map(o => o.id)).to.include(Number(pm.collectionVariables.get('watchRoomId')));",
                   "});"
                 ]
               }
@@ -1936,14 +1921,6 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('404 döner', () => pm.response.to.have.status(404));",
-                  "pm.test('Ortak hata gövdesi (§4.4)', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.status).to.eql(404);",
-                  "    pm.expect(g.error).to.be.a('string');",
-                  "    pm.expect(g.message).to.be.a('string').and.not.empty;",
-                  "    pm.expect(g.path).to.be.a('string');",
-                  "    pm.expect(g.timestamp).to.be.a('string');",
-                  "});",
                   "pm.test('Mesaj nedeni söyler', () => {",
                   "    const g = pm.response.json();",
                   "    pm.expect(g.message).to.include('Oda bulunamadı');",
@@ -2513,14 +2490,6 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('403 döner', () => pm.response.to.have.status(403));",
-                  "pm.test('Ortak hata gövdesi (§4.4)', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.status).to.eql(403);",
-                  "    pm.expect(g.error).to.be.a('string');",
-                  "    pm.expect(g.message).to.be.a('string').and.not.empty;",
-                  "    pm.expect(g.path).to.be.a('string');",
-                  "    pm.expect(g.timestamp).to.be.a('string');",
-                  "});",
                   "pm.test('Mesaj nedeni söyler', () => {",
                   "    const g = pm.response.json();",
                   "    pm.expect(g.message).to.include('engel');",
@@ -2812,14 +2781,6 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('400 döner', () => pm.response.to.have.status(400));",
-                  "pm.test('Ortak hata gövdesi (§4.4)', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.status).to.eql(400);",
-                  "    pm.expect(g.error).to.be.a('string');",
-                  "    pm.expect(g.message).to.be.a('string').and.not.empty;",
-                  "    pm.expect(g.path).to.be.a('string');",
-                  "    pm.expect(g.timestamp).to.be.a('string');",
-                  "});",
                   "pm.test('Mesaj nedeni söyler', () => {",
                   "    const g = pm.response.json();",
                   "    pm.expect(g.message).to.include('ayrılamaz');",
@@ -3099,14 +3060,6 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('400 döner', () => pm.response.to.have.status(400));",
-                  "pm.test('Ortak hata gövdesi (§4.4)', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.status).to.eql(400);",
-                  "    pm.expect(g.error).to.be.a('string');",
-                  "    pm.expect(g.message).to.be.a('string').and.not.empty;",
-                  "    pm.expect(g.path).to.be.a('string');",
-                  "    pm.expect(g.timestamp).to.be.a('string');",
-                  "});",
                   "pm.test('Mesaj nedeni söyler', () => {",
                   "    const g = pm.response.json();",
                   "    pm.expect(g.message).to.include('Davet kodu geçersiz');",
@@ -3153,14 +3106,6 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('403 döner', () => pm.response.to.have.status(403));",
-                  "pm.test('Ortak hata gövdesi (§4.4)', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.status).to.eql(403);",
-                  "    pm.expect(g.error).to.be.a('string');",
-                  "    pm.expect(g.message).to.be.a('string').and.not.empty;",
-                  "    pm.expect(g.path).to.be.a('string');",
-                  "    pm.expect(g.timestamp).to.be.a('string');",
-                  "});",
                   "pm.test('Mesaj nedeni söyler', () => {",
                   "    const g = pm.response.json();",
                   "    pm.expect(g.message).to.include('davet kodu');",
@@ -3774,14 +3719,6 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('400 döner', () => pm.response.to.have.status(400));",
-                  "pm.test('Ortak hata gövdesi (§4.4)', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.status).to.eql(400);",
-                  "    pm.expect(g.error).to.be.a('string');",
-                  "    pm.expect(g.message).to.be.a('string').and.not.empty;",
-                  "    pm.expect(g.path).to.be.a('string');",
-                  "    pm.expect(g.timestamp).to.be.a('string');",
-                  "});",
                   "pm.test('Mesaj nedeni söyler', () => {",
                   "    const g = pm.response.json();",
                   "    pm.expect(g.message).to.include('izleme odasına');",
@@ -4141,14 +4078,6 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('400 döner', () => pm.response.to.have.status(400));",
-                  "pm.test('Ortak hata gövdesi (§4.4)', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.status).to.eql(400);",
-                  "    pm.expect(g.error).to.be.a('string');",
-                  "    pm.expect(g.message).to.be.a('string').and.not.empty;",
-                  "    pm.expect(g.path).to.be.a('string');",
-                  "    pm.expect(g.timestamp).to.be.a('string');",
-                  "});",
                   "pm.test('Mesaj nedeni söyler', () => {",
                   "    const g = pm.response.json();",
                   "    pm.expect(g.message).to.include('Geçersiz durum geçişi');",
@@ -4275,14 +4204,6 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('400 döner', () => pm.response.to.have.status(400));",
-                  "pm.test('Ortak hata gövdesi (§4.4)', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.status).to.eql(400);",
-                  "    pm.expect(g.error).to.be.a('string');",
-                  "    pm.expect(g.message).to.be.a('string').and.not.empty;",
-                  "    pm.expect(g.path).to.be.a('string');",
-                  "    pm.expect(g.timestamp).to.be.a('string');",
-                  "});",
                   "pm.test('Mesaj nedeni söyler', () => {",
                   "    const g = pm.response.json();",
                   "    pm.expect(g.message).to.include('çalışma odasında');",
@@ -4691,14 +4612,6 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('400 döner', () => pm.response.to.have.status(400));",
-                  "pm.test('Ortak hata gövdesi (§4.4)', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.status).to.eql(400);",
-                  "    pm.expect(g.error).to.be.a('string');",
-                  "    pm.expect(g.message).to.be.a('string').and.not.empty;",
-                  "    pm.expect(g.path).to.be.a('string');",
-                  "    pm.expect(g.timestamp).to.be.a('string');",
-                  "});",
                   "pm.test('Mesaj nedeni söyler', () => {",
                   "    const g = pm.response.json();",
                   "    pm.expect(g.message).to.include('aynı kişi');",
@@ -4758,14 +4671,6 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('403 döner', () => pm.response.to.have.status(403));",
-                  "pm.test('Ortak hata gövdesi (§4.4)', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.status).to.eql(403);",
-                  "    pm.expect(g.error).to.be.a('string');",
-                  "    pm.expect(g.message).to.be.a('string').and.not.empty;",
-                  "    pm.expect(g.path).to.be.a('string');",
-                  "    pm.expect(g.timestamp).to.be.a('string');",
-                  "});",
                   "pm.test('Mesaj nedeni söyler', () => {",
                   "    const g = pm.response.json();",
                   "    pm.expect(g.message).to.include('mülakatçısı');",
@@ -4779,7 +4684,7 @@
     },
     {
       "name": "09 Mülakat koçu",
-      "description": "Yerel modelle (Ollama) çalışır. Uygulama modele ulaşamıyorsa klasörün kalanı atlanır ve çıktıda 'KOÇ KLASÖRÜ ATLANDI' satırı görünür. Bir koşu günlük haktan (kullanıcı başına 20) yalnız 1 öneri harcar: yalnız başarılı öneri sayılır. YZ-01…YZ-08.",
+      "description": "Yerel modelle (Ollama) çalışır. Model veya indeks hazır değilse (503) koç istekleri, günlük sınır dolduysa (429) yalnız gerçek öneri atlanır; atlananlar çıktıda 'ATLANDI' olarak görünür. Bir koşu günlük haktan (kullanıcı başına 20) 1 öneri harcar: yalnız başarılı öneri sayılır. YZ-01…YZ-08.",
       "item": [
         {
           "name": "Notlarda olmayan konu için oturum",
@@ -4837,7 +4742,7 @@
           ]
         },
         {
-          "name": "Notlarda olmayan konu (model erişim denetimi)",
+          "name": "Notlarda olmayan konu (koç hazır mı)",
           "request": {
             "method": "POST",
             "header": [
@@ -4858,7 +4763,7 @@
                 "coach-suggestions"
               ]
             },
-            "description": "Konu notlarda yoksa öneri üretilmez (400) ve günlük haktan düşmez. Model kapalıysa 503 döner, uygulamanın kalanı çalışmaya devam eder ve sonraki koç istekleri atlanır. §3.9, YZ-02, YZ-08, GVN-04.",
+            "description": "Konu notlarda yoksa öneri üretilmez (400) ve günlük haktan düşmez. Cevap koçun durumunu da söyler: 400 hazır, 503 model veya indeks hazır değil, 429 günlük sınır dolmuş; duruma uymayan koç istekleri atlanır. §3.9, YZ-02, YZ-07, YZ-08, GVN-04.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"level\": \"INTERMEDIATE\",\n  \"focus\": \"bean yaşam döngüsü\"\n}",
@@ -4876,7 +4781,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.collectionVariables.set('coachAvailable', 'no');"
+                  "pm.collectionVariables.set('coachState', 'unavailable');"
                 ]
               }
             },
@@ -4885,19 +4790,22 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "// Modele ulaşılıp ulaşılamadığını uygulamanın kendisi söyler: notlarda olmayan bir konu için sohbet modeli",
-                  "// çağrılmaz, yalnız arama modeli kullanılır. Ulaşılıyorsa 400, ulaşılamıyorsa 503 döner; ikisi de haktan düşmez.",
+                  "// Koçun durumunu uygulamanın kendisi söyler: notlarda olmayan bir konu için sohbet modeli çağrılmaz.",
+                  "// 400: hazır. 503: model veya indeks hazır değil. 429: günlük sınır dolmuş. Hiçbiri haktan düşmez.",
+                  "const atla = istek => pm.test.skip('ATLANDI: ' + istek);",
                   "if (pm.response.code === 503) {",
-                  "    const satir = 'KOÇ KLASÖRÜ ATLANDI: uygulama dil modeline (Ollama) ulaşamıyor (503)';",
-                  "    console.log(satir);",
-                  "    pm.test.skip(satir);",
-                  "} else if (pm.response.code === 429 && pm.variables.get('coachLimitReached')) {",
-                  "    pm.collectionVariables.set('coachAvailable', 'yes');",
-                  "    pm.test('429: günlük hak dolu (coachLimitReached verildi)', () => pm.response.to.have.status(429));",
+                  "    pm.collectionVariables.set('coachState', 'unavailable');",
+                  "    pm.test.skip('KOÇ KLASÖRÜ ATLANDI: model veya indeks hazır değil (503)');",
+                  "    ['Mülakatçı öneri ister', 'Aday öneri isteyemez', 'Seviyesiz istek', 'Günlük sınır dolunca 429'].forEach(atla);",
+                  "} else if (pm.response.code === 429) {",
+                  "    pm.collectionVariables.set('coachState', 'limit');",
+                  "    pm.test('429: günlük sınır dolmuş; 429 senaryosu çalışacak', () => pm.response.to.have.status(429));",
+                  "    atla('Mülakatçı öneri ister (günlük sınır dolmuş, 429)');",
                   "} else {",
-                  "    pm.collectionVariables.set('coachAvailable', 'yes');",
-                  "    pm.test('400 döner: model erişilebilir, konu notlarda yok', () => pm.response.to.have.status(400));",
+                  "    pm.collectionVariables.set('coachState', 'ready');",
+                  "    pm.test('400 döner: koç hazır, konu notlarda yok', () => pm.response.to.have.status(400));",
                   "    pm.test('Mesaj nedeni söyler', () => pm.expect(pm.response.json().message).to.include('bilgi notlarında yok'));",
+                  "    atla('Günlük sınır dolunca 429 (sınır dolmadı)');",
                   "}"
                 ]
               }
@@ -4944,12 +4852,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.collectionVariables.get('coachAvailable') !== 'yes') {",
-                  "    console.log('Atlandı (koç modeli yok): ' + pm.info.requestName);",
-                  "    pm.execution.skipRequest();",
-                  "}",
-                  "else if (pm.variables.get('coachLimitReached')) {",
-                  "    console.log('Atlandı (coachLimitReached verildi, günlük hak dolu sayılıyor): ' + pm.info.requestName);",
+                  "if (pm.collectionVariables.get('coachState') !== 'ready') {",
                   "    pm.execution.skipRequest();",
                   "}"
                 ]
@@ -5026,8 +4929,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.collectionVariables.get('coachAvailable') !== 'yes') {",
-                  "    console.log('Atlandı (koç modeli yok): ' + pm.info.requestName);",
+                  "if (pm.collectionVariables.get('coachState') === 'unavailable') {",
                   "    pm.execution.skipRequest();",
                   "}"
                 ]
@@ -5039,14 +4941,6 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('403 döner', () => pm.response.to.have.status(403));",
-                  "pm.test('Ortak hata gövdesi (§4.4)', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.status).to.eql(403);",
-                  "    pm.expect(g.error).to.be.a('string');",
-                  "    pm.expect(g.message).to.be.a('string').and.not.empty;",
-                  "    pm.expect(g.path).to.be.a('string');",
-                  "    pm.expect(g.timestamp).to.be.a('string');",
-                  "});",
                   "pm.test('Mesaj nedeni söyler', () => {",
                   "    const g = pm.response.json();",
                   "    pm.expect(g.message).to.include('mülakatçısı');",
@@ -5096,8 +4990,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.collectionVariables.get('coachAvailable') !== 'yes') {",
-                  "    console.log('Atlandı (koç modeli yok): ' + pm.info.requestName);",
+                  "if (pm.collectionVariables.get('coachState') === 'unavailable') {",
                   "    pm.execution.skipRequest();",
                   "}"
                 ]
@@ -5109,14 +5002,6 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('400 döner', () => pm.response.to.have.status(400));",
-                  "pm.test('Ortak hata gövdesi (§4.4)', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.status).to.eql(400);",
-                  "    pm.expect(g.error).to.be.a('string');",
-                  "    pm.expect(g.message).to.be.a('string').and.not.empty;",
-                  "    pm.expect(g.path).to.be.a('string');",
-                  "    pm.expect(g.timestamp).to.be.a('string');",
-                  "});",
                   "pm.test('fieldErrors alanları gösterir', () => {",
                   "    const g = pm.response.json();",
                   "    pm.expect(g.fieldErrors.map(f => f.field)).to.include.members([\"level\"]);",
@@ -5148,7 +5033,7 @@
                 "coach-suggestions"
               ]
             },
-            "description": "Varsayılan olarak atlanır: 429 için 20 gerçek öneri gerekir. Ayşe'nin hakkı dolduktan sonra coachLimitReached=1 ile çalıştırın. YZ-07.",
+            "description": "Günlük sınır dolduysa çalışır, dolmadıysa atlanır (20 gerçek öneri dakikalar sürer). YZ-07.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"level\": \"INTERMEDIATE\",\n  \"focus\": \"bean yaşam döngüsü\"\n}",
@@ -5166,12 +5051,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.collectionVariables.get('coachAvailable') !== 'yes') {",
-                  "    console.log('Atlandı (koç modeli yok): ' + pm.info.requestName);",
-                  "    pm.execution.skipRequest();",
-                  "}",
-                  "else if (!pm.variables.get('coachLimitReached')) {",
-                  "    console.log('429 senaryosu ATLANDI: 20 gerçek öneri dakikalar sürer. Günlük hak dolduktan sonra --env-var coachLimitReached=1 ile çalıştırın.');",
+                  "if (pm.collectionVariables.get('coachState') !== 'limit') {",
                   "    pm.execution.skipRequest();",
                   "}"
                 ]
@@ -5182,15 +5062,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('429 döner', () => pm.response.to.have.status(429));",
-                  "pm.test('Ortak hata gövdesi (§4.4)', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.status).to.eql(429);",
-                  "    pm.expect(g.error).to.be.a('string');",
-                  "    pm.expect(g.message).to.be.a('string').and.not.empty;",
-                  "    pm.expect(g.path).to.be.a('string');",
-                  "    pm.expect(g.timestamp).to.be.a('string');",
-                  "});"
+                  "pm.test('429 döner', () => pm.response.to.have.status(429));"
                 ]
               }
             }
@@ -5307,8 +5179,9 @@
                   "    const g = pm.response.json();",
                   "    pm.expect(g.content).to.be.an('array');",
                   "    pm.expect(g).to.include.keys('page', 'size', 'totalElements', 'totalPages');",
+                  "    const ek = pm.collectionVariables.get('run');",
                   "    pm.expect(g.page).to.eql(1);",
-                  "    pm.expect(g.content).to.have.lengthOf(1);",
+                  "    pm.expect(g.content.map(o => o.name)).to.eql(['PM Mülakat ' + ek]);",
                   "});"
                 ]
               }
@@ -5355,8 +5228,7 @@
                   "    pm.expect(g.content).to.be.an('array');",
                   "    pm.expect(g).to.include.keys('page', 'size', 'totalElements', 'totalPages');",
                   "    const ek = pm.collectionVariables.get('run');",
-                  "    pm.expect(g.content.map(o => o.id)).to.have.lengthOf(3);",
-                  "    pm.expect(g.content[2].name).to.eql('PM Çalışma ' + ek);",
+                  "    pm.expect(g.content.map(o => o.name)).to.eql(['PM Mülakat ' + ek, 'PM İzleme ' + ek, 'PM Çalışma ' + ek]);",
                   "});"
                 ]
               }
@@ -5471,6 +5343,51 @@
           ]
         },
         {
+          "name": "Sıralama için ikinci oturum",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/study-sessions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "study-sessions"
+              ]
+            },
+            "description": "Sıralamayı gösterebilmek için ikinci kayıt. CAL-01.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Z çalışması {{run}}\",\n  \"roomId\": {{studyRoomId}},\n  \"rounds\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 döner', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('sortStudyId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Çalışma oturumları başlığa göre",
           "request": {
             "method": "GET",
@@ -5509,8 +5426,63 @@
                   "    const g = pm.response.json();",
                   "    pm.expect(g.content).to.be.an('array');",
                   "    pm.expect(g).to.include.keys('page', 'size', 'totalElements', 'totalPages');",
-                  "    pm.expect(g.content.map(o => o.id)).to.eql([Number(pm.collectionVariables.get('studyId'))]);",
+                  "    // Varsayılan sıra id,desc olsaydı yeni kayıt önce gelirdi.",
+                  "    pm.expect(g.content.map(o => o.id)).to.eql([Number(pm.collectionVariables.get('studyId')), Number(pm.collectionVariables.get('sortStudyId'))]);",
                   "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sıralama için daha erken oturum",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/interview-sessions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "interview-sessions"
+              ]
+            },
+            "description": "Sıralamayı gösterebilmek için daha erken zamanlı kayıt. MUL-01.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomId\": {{interviewRoomId}},\n  \"interviewerId\": {{ayseId}},\n  \"candidateId\": {{mehmetId}},\n  \"topic\": \"Spring bean yaşam döngüsü\",\n  \"category\": \"TECHNICAL\",\n  \"scheduledAt\": \"{{earlyAt}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('earlyAt', new Date(Date.now() + 3600 * 1000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 döner', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('sortInterviewId', pm.response.json().id);"
                 ]
               }
             }
@@ -5559,7 +5531,8 @@
                   "    const g = pm.response.json();",
                   "    pm.expect(g.content).to.be.an('array');",
                   "    pm.expect(g).to.include.keys('page', 'size', 'totalElements', 'totalPages');",
-                  "    pm.expect(g.content).to.have.lengthOf(1);",
+                  "    // En yakın zamanlı oturum en son açılandır; varsayılan sıra (en geç önce) onu başa koymaz.",
+                  "    pm.expect(g.content.map(m => m.id)).to.eql([Number(pm.collectionVariables.get('sortInterviewId'))]);",
                   "    pm.expect(g.size).to.eql(1);",
                   "});"
                 ]
@@ -5612,14 +5585,6 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('400 döner', () => pm.response.to.have.status(400));",
-                  "pm.test('Ortak hata gövdesi (§4.4)', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.status).to.eql(400);",
-                  "    pm.expect(g.error).to.be.a('string');",
-                  "    pm.expect(g.message).to.be.a('string').and.not.empty;",
-                  "    pm.expect(g.path).to.be.a('string');",
-                  "    pm.expect(g.timestamp).to.be.a('string');",
-                  "});",
                   "pm.test('fieldErrors alanları gösterir', () => {",
                   "    const g = pm.response.json();",
                   "    pm.expect(g.fieldErrors.map(f => f.field)).to.include.members([\"name\", \"maxMembers\", \"type\"]);",
@@ -5660,14 +5625,6 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('400 döner', () => pm.response.to.have.status(400));",
-                  "pm.test('Ortak hata gövdesi (§4.4)', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.status).to.eql(400);",
-                  "    pm.expect(g.error).to.be.a('string');",
-                  "    pm.expect(g.message).to.be.a('string').and.not.empty;",
-                  "    pm.expect(g.path).to.be.a('string');",
-                  "    pm.expect(g.timestamp).to.be.a('string');",
-                  "});",
                   "pm.test('Mesaj nedeni söyler', () => {",
                   "    const g = pm.response.json();",
                   "    pm.expect(g.message).to.include('izin verilenler');",
@@ -5717,14 +5674,6 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('400 döner', () => pm.response.to.have.status(400));",
-                  "pm.test('Ortak hata gövdesi (§4.4)', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.status).to.eql(400);",
-                  "    pm.expect(g.error).to.be.a('string');",
-                  "    pm.expect(g.message).to.be.a('string').and.not.empty;",
-                  "    pm.expect(g.path).to.be.a('string');",
-                  "    pm.expect(g.timestamp).to.be.a('string');",
-                  "});",
                   "pm.test('fieldErrors alanları gösterir', () => {",
                   "    const g = pm.response.json();",
                   "    pm.expect(g.fieldErrors.map(f => f.field)).to.include.members([\"name\"]);",
@@ -5761,15 +5710,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('401 döner', () => pm.response.to.have.status(401));",
-                  "pm.test('Ortak hata gövdesi (§4.4)', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.status).to.eql(401);",
-                  "    pm.expect(g.error).to.be.a('string');",
-                  "    pm.expect(g.message).to.be.a('string').and.not.empty;",
-                  "    pm.expect(g.path).to.be.a('string');",
-                  "    pm.expect(g.timestamp).to.be.a('string');",
-                  "});"
+                  "pm.test('401 döner', () => pm.response.to.have.status(401));"
                 ]
               }
             }
@@ -5809,15 +5750,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('401 döner', () => pm.response.to.have.status(401));",
-                  "pm.test('Ortak hata gövdesi (§4.4)', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.status).to.eql(401);",
-                  "    pm.expect(g.error).to.be.a('string');",
-                  "    pm.expect(g.message).to.be.a('string').and.not.empty;",
-                  "    pm.expect(g.path).to.be.a('string');",
-                  "    pm.expect(g.timestamp).to.be.a('string');",
-                  "});"
+                  "pm.test('401 döner', () => pm.response.to.have.status(401));"
                 ]
               }
             }
@@ -5865,15 +5798,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('401 döner', () => pm.response.to.have.status(401));",
-                  "pm.test('Ortak hata gövdesi (§4.4)', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.status).to.eql(401);",
-                  "    pm.expect(g.error).to.be.a('string');",
-                  "    pm.expect(g.message).to.be.a('string').and.not.empty;",
-                  "    pm.expect(g.path).to.be.a('string');",
-                  "    pm.expect(g.timestamp).to.be.a('string');",
-                  "});"
+                  "pm.test('401 döner', () => pm.response.to.have.status(401));"
                 ]
               }
             }
@@ -5921,15 +5846,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('401 döner', () => pm.response.to.have.status(401));",
-                  "pm.test('Ortak hata gövdesi (§4.4)', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.status).to.eql(401);",
-                  "    pm.expect(g.error).to.be.a('string');",
-                  "    pm.expect(g.message).to.be.a('string').and.not.empty;",
-                  "    pm.expect(g.path).to.be.a('string');",
-                  "    pm.expect(g.timestamp).to.be.a('string');",
-                  "});"
+                  "pm.test('401 döner', () => pm.response.to.have.status(401));"
                 ]
               }
             }
@@ -5971,13 +5888,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('403 döner', () => pm.response.to.have.status(403));",
-                  "pm.test('Ortak hata gövdesi (§4.4)', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.status).to.eql(403);",
-                  "    pm.expect(g.error).to.be.a('string');",
-                  "    pm.expect(g.message).to.be.a('string').and.not.empty;",
-                  "    pm.expect(g.path).to.be.a('string');",
-                  "    pm.expect(g.timestamp).to.be.a('string');",
+                  "pm.test('Mesaj nedeni söyler', () => {",
+                  "    pm.expect(pm.response.json().message).to.include('Özel odayı yalnız üyeleri');",
                   "});"
                 ]
               }
@@ -6021,13 +5933,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('403 döner', () => pm.response.to.have.status(403));",
-                  "pm.test('Ortak hata gövdesi (§4.4)', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.status).to.eql(403);",
-                  "    pm.expect(g.error).to.be.a('string');",
-                  "    pm.expect(g.message).to.be.a('string').and.not.empty;",
-                  "    pm.expect(g.path).to.be.a('string');",
-                  "    pm.expect(g.timestamp).to.be.a('string');",
+                  "pm.test('Mesaj nedeni söyler', () => {",
+                  "    pm.expect(pm.response.json().message).to.include('yalnız oda üyeleri');",
                   "});"
                 ]
               }
@@ -6084,14 +5991,6 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('403 döner', () => pm.response.to.have.status(403));",
-                  "pm.test('Ortak hata gövdesi (§4.4)', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.status).to.eql(403);",
-                  "    pm.expect(g.error).to.be.a('string');",
-                  "    pm.expect(g.message).to.be.a('string').and.not.empty;",
-                  "    pm.expect(g.path).to.be.a('string');",
-                  "    pm.expect(g.timestamp).to.be.a('string');",
-                  "});",
                   "pm.test('Mesaj nedeni söyler', () => {",
                   "    const g = pm.response.json();",
                   "    pm.expect(g.message).to.include('sahibi');",
@@ -6152,15 +6051,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('403 döner', () => pm.response.to.have.status(403));",
-                  "pm.test('Ortak hata gövdesi (§4.4)', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.status).to.eql(403);",
-                  "    pm.expect(g.error).to.be.a('string');",
-                  "    pm.expect(g.message).to.be.a('string').and.not.empty;",
-                  "    pm.expect(g.path).to.be.a('string');",
-                  "    pm.expect(g.timestamp).to.be.a('string');",
-                  "});"
+                  "pm.test('403 döner', () => pm.response.to.have.status(403));"
                 ]
               }
             }
@@ -6190,15 +6081,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('403 döner', () => pm.response.to.have.status(403));",
-                  "pm.test('Ortak hata gövdesi (§4.4)', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.status).to.eql(403);",
-                  "    pm.expect(g.error).to.be.a('string');",
-                  "    pm.expect(g.message).to.be.a('string').and.not.empty;",
-                  "    pm.expect(g.path).to.be.a('string');",
-                  "    pm.expect(g.timestamp).to.be.a('string');",
-                  "});"
+                  "pm.test('403 döner', () => pm.response.to.have.status(403));"
                 ]
               }
             }
@@ -6230,14 +6113,6 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('404 döner', () => pm.response.to.have.status(404));",
-                  "pm.test('Ortak hata gövdesi (§4.4)', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.status).to.eql(404);",
-                  "    pm.expect(g.error).to.be.a('string');",
-                  "    pm.expect(g.message).to.be.a('string').and.not.empty;",
-                  "    pm.expect(g.path).to.be.a('string');",
-                  "    pm.expect(g.timestamp).to.be.a('string');",
-                  "});",
                   "pm.test('Mesaj nedeni söyler', () => {",
                   "    const g = pm.response.json();",
                   "    pm.expect(g.message).to.include('Oda bulunamadı');",
@@ -6271,15 +6146,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('404 döner', () => pm.response.to.have.status(404));",
-                  "pm.test('Ortak hata gövdesi (§4.4)', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.status).to.eql(404);",
-                  "    pm.expect(g.error).to.be.a('string');",
-                  "    pm.expect(g.message).to.be.a('string').and.not.empty;",
-                  "    pm.expect(g.path).to.be.a('string');",
-                  "    pm.expect(g.timestamp).to.be.a('string');",
-                  "});"
+                  "pm.test('404 döner', () => pm.response.to.have.status(404));"
                 ]
               }
             }
@@ -6309,15 +6176,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('405 döner', () => pm.response.to.have.status(405));",
-                  "pm.test('Ortak hata gövdesi (§4.4)', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.status).to.eql(405);",
-                  "    pm.expect(g.error).to.be.a('string');",
-                  "    pm.expect(g.message).to.be.a('string').and.not.empty;",
-                  "    pm.expect(g.path).to.be.a('string');",
-                  "    pm.expect(g.timestamp).to.be.a('string');",
-                  "});"
+                  "pm.test('405 döner', () => pm.response.to.have.status(405));"
                 ]
               }
             }
@@ -6366,13 +6225,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('409 döner', () => pm.response.to.have.status(409));",
-                  "pm.test('Ortak hata gövdesi (§4.4)', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.status).to.eql(409);",
-                  "    pm.expect(g.error).to.be.a('string');",
-                  "    pm.expect(g.message).to.be.a('string').and.not.empty;",
-                  "    pm.expect(g.path).to.be.a('string');",
-                  "    pm.expect(g.timestamp).to.be.a('string');",
+                  "pm.test('Mesaj nedeni söyler', () => {",
+                  "    pm.expect(pm.response.json().message).to.include('Kullanıcı adı zaten kullanılıyor');",
                   "});"
                 ]
               }
@@ -6422,13 +6276,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('409 döner', () => pm.response.to.have.status(409));",
-                  "pm.test('Ortak hata gövdesi (§4.4)', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.status).to.eql(409);",
-                  "    pm.expect(g.error).to.be.a('string');",
-                  "    pm.expect(g.message).to.be.a('string').and.not.empty;",
-                  "    pm.expect(g.path).to.be.a('string');",
-                  "    pm.expect(g.timestamp).to.be.a('string');",
+                  "pm.test('Mesaj nedeni söyler', () => {",
+                  "    pm.expect(pm.response.json().message).to.include('E-posta zaten kullanılıyor');",
                   "});"
                 ]
               }
@@ -6486,14 +6335,6 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('409 döner', () => pm.response.to.have.status(409));",
-                  "pm.test('Ortak hata gövdesi (§4.4)', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.status).to.eql(409);",
-                  "    pm.expect(g.error).to.be.a('string');",
-                  "    pm.expect(g.message).to.be.a('string').and.not.empty;",
-                  "    pm.expect(g.path).to.be.a('string');",
-                  "    pm.expect(g.timestamp).to.be.a('string');",
-                  "});",
                   "pm.test('Mesaj nedeni söyler', () => {",
                   "    const g = pm.response.json();",
                   "    pm.expect(g.message).to.include('Oda dolu');",
@@ -6602,14 +6443,6 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('409 döner', () => pm.response.to.have.status(409));",
-                  "pm.test('Ortak hata gövdesi (§4.4)', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.status).to.eql(409);",
-                  "    pm.expect(g.error).to.be.a('string');",
-                  "    pm.expect(g.message).to.be.a('string').and.not.empty;",
-                  "    pm.expect(g.path).to.be.a('string');",
-                  "    pm.expect(g.timestamp).to.be.a('string');",
-                  "});",
                   "pm.test('Mesaj nedeni söyler', () => {",
                   "    const g = pm.response.json();",
                   "    pm.expect(g.message).to.include('silinemez');",
@@ -6652,15 +6485,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('415 döner', () => pm.response.to.have.status(415));",
-                  "pm.test('Ortak hata gövdesi (§4.4)', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.status).to.eql(415);",
-                  "    pm.expect(g.error).to.be.a('string');",
-                  "    pm.expect(g.message).to.be.a('string').and.not.empty;",
-                  "    pm.expect(g.path).to.be.a('string');",
-                  "    pm.expect(g.timestamp).to.be.a('string');",
-                  "});"
+                  "pm.test('415 döner', () => pm.response.to.have.status(415));"
                 ]
               }
             }
@@ -6860,15 +6685,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('403 döner', () => pm.response.to.have.status(403));",
-                  "pm.test('Ortak hata gövdesi (§4.4)', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.status).to.eql(403);",
-                  "    pm.expect(g.error).to.be.a('string');",
-                  "    pm.expect(g.message).to.be.a('string').and.not.empty;",
-                  "    pm.expect(g.path).to.be.a('string');",
-                  "    pm.expect(g.timestamp).to.be.a('string');",
-                  "});"
+                  "pm.test('403 döner', () => pm.response.to.have.status(403));"
                 ]
               }
             }
@@ -6901,15 +6718,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('401 döner', () => pm.response.to.have.status(401));",
-                  "pm.test('Ortak hata gövdesi (§4.4)', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.status).to.eql(401);",
-                  "    pm.expect(g.error).to.be.a('string');",
-                  "    pm.expect(g.message).to.be.a('string').and.not.empty;",
-                  "    pm.expect(g.path).to.be.a('string');",
-                  "    pm.expect(g.timestamp).to.be.a('string');",
-                  "});"
+                  "pm.test('401 döner', () => pm.response.to.have.status(401));"
                 ]
               }
             }
@@ -7206,15 +7015,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('401 döner', () => pm.response.to.have.status(401));",
-                  "pm.test('Ortak hata gövdesi (§4.4)', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.status).to.eql(401);",
-                  "    pm.expect(g.error).to.be.a('string');",
-                  "    pm.expect(g.message).to.be.a('string').and.not.empty;",
-                  "    pm.expect(g.path).to.be.a('string');",
-                  "    pm.expect(g.timestamp).to.be.a('string');",
-                  "});"
+                  "pm.test('401 döner', () => pm.response.to.have.status(401));"
                 ]
               }
             }
@@ -7263,6 +7064,27 @@
           ]
         }
       ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Her hata cevabı aynı gövdeyi taşır (SRS §4.4); tek tek isteklerde yinelenmez.",
+          "if (pm.response.code >= 400) {",
+          "    pm.test('Ortak hata gövdesi (§4.4)', () => {",
+          "        const g = pm.response.json();",
+          "        pm.expect(g.status).to.eql(pm.response.code);",
+          "        pm.expect(g.error).to.be.a('string').and.not.empty;",
+          "        pm.expect(g.message).to.be.a('string').and.not.empty;",
+          "        pm.expect(g.path).to.be.a('string').and.not.empty;",
+          "        pm.expect(g.timestamp).to.be.a('string').and.not.empty;",
+          "    });",
+          "}"
+        ]
+      }
     }
   ]
 }
