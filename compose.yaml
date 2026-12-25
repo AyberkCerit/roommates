@@ -73,3 +73,5 @@ volumes:
   db-data:
   app-data:
   ollama-data:
+    # Ad sabit: "dev" de aynı modelleri kullanır, yeniden indirilmez.
+    name: roommates-ollama-data
