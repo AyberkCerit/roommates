@@ -332,6 +332,16 @@ class RoomOwnershipIT extends AbstractIT {
         }
     }
 
+    /** Odaya bağlanan yeni bir tablo listeye eklenmeden (ve silme adımı düşünülmeden) geçemez. */
+    @Test
+    void everyTableThatReferencesRooms_isListed() {
+        List<String> baglananlar = veritabani.queryForList("SELECT DISTINCT table_name "
+                + "FROM information_schema.key_column_usage WHERE table_schema = DATABASE() "
+                + "AND referenced_table_schema = DATABASE() AND referenced_table_name = 'rooms'", String.class);
+
+        assertThat(baglananlar).containsExactlyInAnyOrderElementsOf(ODAYA_BAGLI_TABLOLAR);
+    }
+
     /** Adımlar sırayla çalışır; aynı sırayı alan iki adımın hangisinin önce geleceği belirsiz kalırdı. */
     @Test
     void roomContentRemovers_haveDistinctOrders_andMessagesComeLast() {

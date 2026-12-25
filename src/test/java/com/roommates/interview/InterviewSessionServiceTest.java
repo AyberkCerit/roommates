@@ -51,7 +51,8 @@ class InterviewSessionServiceTest {
         mulakatci = uye(2L);
         aday = uye(3L);
         servis = new InterviewSessionServiceImpl(mulakatDeposu, uyelikDeposu, mock(UserRepository.class),
-                odaErisimi, mock(ApplicationEventPublisher.class), Clock.fixed(SIMDI, ZoneOffset.UTC), konu -> "teknik: " + konu, konu -> "davranışsal: " + konu);
+                odaErisimi, mock(ApplicationEventPublisher.class), Clock.fixed(SIMDI, ZoneOffset.UTC),
+                konu -> "teknik: " + konu, konu -> "davranışsal: " + konu);
     }
 
     @ParameterizedTest

@@ -7,19 +7,24 @@ import static org.springframework.http.HttpMethod.POST;
 import static org.springframework.http.HttpMethod.PUT;
 
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -28,18 +33,22 @@ import org.springframework.transaction.support.TransactionTemplate;
 import com.roommates.common.event.MemberRemoved.Reason;
 import com.roommates.common.event.SessionChanged.Kind;
 import com.roommates.message.dto.MessageResponse;
+import com.roommates.room.RoomRepository;
 import com.roommates.room.RoomRole;
 import com.roommates.room.RoomType;
 import com.roommates.room.RoomVisibility;
 import com.roommates.support.AbstractIT;
+import com.roommates.support.RoomLock;
 import com.roommates.support.TestUsers.TestUser;
 
 /** Değiştiren her uç, commit'ten sonra doğru türde ve gövdede tek olay bırakır; değişmeyen hiçbir şey bırakmaz. */
 @Import(RoomEventIT.Dinleyici.class)
+@MockitoSpyBean(types = RoomRepository.class)
 class RoomEventIT extends AbstractIT {
     private static final String VIDEO = "dQw4w9WgXcQ";
 
     private Kayit kayit;
+    private RoomRepository odaDeposu;
     private TransactionTemplate islem;
     private TestUser sahip;
     private TestUser uye;
@@ -47,6 +56,7 @@ class RoomEventIT extends AbstractIT {
     @BeforeEach
     void hazirla(ApplicationContext baglam) {
         kayit = baglam.getBean(Kayit.class);
+        odaDeposu = baglam.getBean(RoomRepository.class);
         islem = new TransactionTemplate(baglam.getBean(PlatformTransactionManager.class));
         sahip = users.create();
         uye = users.create();
@@ -112,6 +122,75 @@ class RoomEventIT extends AbstractIT {
                                 new MemberRemoved(uye.id(), Reason.ACCOUNT_DELETED)),
                         Tuple.tuple(RoomEventType.MEMBER_REMOVED, ikinci,
                                 new MemberRemoved(uye.id(), Reason.ACCOUNT_DELETED)));
+    }
+
+    /** Hesap silinirken ayrılma ve rol değişikliği: hangisi önce gelirse gelsin 500 olmaz, üyelik bir kez biter. */
+    @ParameterizedTest
+    @ValueSource(strings = {"LEAVE", "ROLE"})
+    void membershipChange_waitingBehindAccountDeletion(String islemTuru) throws Exception {
+        Long oda = oda(RoomType.WATCH);
+        TestUser yonetici = users.admin();
+        int once = kayit.olaylar.size();
+
+        CompletableFuture<MvcTestResult> bekleyen = RoomLock.whileRequestWaits(odaDeposu, islem, oda,
+                () -> uyelikDegistir(islemTuru, oda),
+                () -> assertThat(send(DELETE, yonetici, "/api/users/" + uye.id(), null))
+                        .hasStatus(HttpStatus.NO_CONTENT));
+
+        assertThat(bekleyen.get(30, TimeUnit.SECONDS))
+                .hasStatus(islemTuru.equals("LEAVE") ? HttpStatus.FORBIDDEN : HttpStatus.NOT_FOUND);
+        assertThat(kayit.olaylar.subList(once, kayit.olaylar.size()))
+                .extracting(RoomEvent::payload)
+                .containsExactly(new MemberRemoved(uye.id(), Reason.ACCOUNT_DELETED));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"LEAVE", "ROLE"})
+    void accountDeletion_waitingBehindMembershipChange(String islemTuru) throws Exception {
+        Long oda = oda(RoomType.WATCH);
+        TestUser yonetici = users.admin();
+        int once = kayit.olaylar.size();
+
+        CompletableFuture<MvcTestResult> bekleyen = RoomLock.whileRequestWaits(odaDeposu, islem, oda,
+                () -> send(DELETE, yonetici, "/api/users/" + uye.id(), null),
+                () -> assertThat(uyelikDegistir(islemTuru, oda).getResponse().getStatus()).isBetween(200, 204));
+
+        assertThat(bekleyen.get(30, TimeUnit.SECONDS)).hasStatus(HttpStatus.NO_CONTENT);
+        Object[] beklenen = islemTuru.equals("LEAVE")
+                ? new Object[] {new MemberRemoved(uye.id(), Reason.LEFT)}
+                : new Object[] {new MembersChanged(uye.id()), new MemberRemoved(uye.id(), Reason.ACCOUNT_DELETED)};
+        assertThat(kayit.olaylar.subList(once, kayit.olaylar.size()))
+                .extracting(RoomEvent::payload)
+                .containsExactly(beklenen);
+    }
+
+    /** Kilitlenecek odalar okunduktan sonra katılınan oda kilitsiz silinmez; yinelenen istek onu da kilitler. */
+    @Test
+    void roomJoinedWhileAccountDeletionWaited_makesItRetry() throws Exception {
+        Long ilk = oda(RoomType.WATCH);
+        Long sonradan = rooms.create(sahip, RoomType.WATCH, RoomVisibility.PUBLIC, 5);
+        TestUser yonetici = users.admin();
+        String hesap = "/api/users/" + uye.id();
+        int once = kayit.olaylar.size();
+
+        CompletableFuture<MvcTestResult> bekleyen = RoomLock.whileRequestWaits(odaDeposu, islem, ilk,
+                () -> send(DELETE, yonetici, hesap, null),
+                () -> rooms.addMember(sonradan, uye, RoomRole.MEMBER));
+
+        assertThat(bekleyen.get(30, TimeUnit.SECONDS)).hasStatus(HttpStatus.CONFLICT);
+        assertThat(kayit.olaylar).hasSize(once);
+        assertThat(send(DELETE, yonetici, hesap, null)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(kayit.olaylar.subList(once, kayit.olaylar.size()))
+                .extracting(RoomEvent::roomId)
+                .containsExactly(ilk, sonradan);
+    }
+
+    private MvcTestResult uyelikDegistir(String islemTuru, Long oda) {
+        String yol = "/api/rooms/" + oda + "/members/" + uye.id();
+        if (islemTuru.equals("LEAVE")) {
+            return send(DELETE, uye, yol, null);
+        }
+        return send(PATCH, sahip, yol, "{\"role\": \"MODERATOR\"}");
     }
 
     @Test

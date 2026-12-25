@@ -18,6 +18,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
@@ -32,6 +33,7 @@ import com.roommates.common.web.PageQuery;
 import com.roommates.common.web.PageResponse;
 import com.roommates.common.web.SortParser;
 import com.roommates.room.RoomMembershipRepository;
+import com.roommates.room.RoomRepository;
 import com.roommates.user.dto.UserCreateRequest;
 import com.roommates.user.dto.UserPatchRequest;
 import com.roommates.user.dto.UserResponse;
@@ -49,6 +51,7 @@ public class UserServiceImpl implements UserService {
     private final PasswordEncoder parolaSifreleyici;
     private final Clock saat;
     private final UserUniqueness benzersizlik;
+    private final RoomRepository odaDeposu;
     private final RoomMembershipRepository uyelikDeposu;
     private final ApplicationEventPublisher olayYayinci;
 
@@ -57,6 +60,7 @@ public class UserServiceImpl implements UserService {
                            PasswordEncoder parolaSifreleyici,
                            Clock saat,
                            UserUniqueness benzersizlik,
+                           RoomRepository odaDeposu,
                            RoomMembershipRepository uyelikDeposu,
                            ApplicationEventPublisher olayYayinci) {
         this.kullaniciDeposu = kullaniciDeposu;
@@ -64,6 +68,7 @@ public class UserServiceImpl implements UserService {
         this.parolaSifreleyici = parolaSifreleyici;
         this.saat = saat;
         this.benzersizlik = benzersizlik;
+        this.odaDeposu = odaDeposu;
         this.uyelikDeposu = uyelikDeposu;
         this.olayYayinci = olayYayinci;
     }
@@ -172,13 +177,24 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @PreAuthorize("hasRole('ADMIN')")
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void delete(Long id) {
-        // Üyelikler veritabanında basamaklı silinir; olayları için önce okunur. Kullanıcı satırının kilidi ilk
-        // sorgudur: eşzamanlı bir katılım ya burada görünür ya da silmeyi bekleyip başarısız olur. Oda kilitlenmez.
+        // Üyelikler veritabanında basamaklı silinir, yani bu işlem odaların satırlarını değiştirir: önce odalar artan
+        // numarayla, sonra kullanıcı kilitlenir. Liste hangi odaların kilitleneceğini bilmek için kilitsiz okunur;
+        // READ_COMMITTED sayesinde bu okuma sonrakilerin görüntüsünü dondurmaz. Arada silinen oda atlanır.
+        List<Long> kilitlenenler = uyelikDeposu.findRoomIdsByUserId(id);
+        for (Long roomId : kilitlenenler) {
+            odaDeposu.findByIdForUpdate(roomId);
+        }
         User kullanici = kullaniciDeposu.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Kullanıcı", id));
+
+        // Kilitlerden sonraki liste kesindir: yeni bir katılım kullanıcı kilidini bekler. Arada katılınan odanın
+        // kilidi artık sıraya uygun alınamaz; kilitsiz silmek yerine istek yinelenir.
         List<Long> odalari = uyelikDeposu.findRoomIdsByUserId(id);
+        if (!kilitlenenler.containsAll(odalari)) {
+            throw new ConflictException("Kullanıcı bu sırada bir odaya katıldı, yeniden deneyin");
+        }
 
         try {
             kullaniciDeposu.delete(kullanici);
