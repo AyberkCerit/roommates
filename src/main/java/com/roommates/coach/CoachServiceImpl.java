@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import com.roommates.coach.CoachPrompt.Statement;
 import com.roommates.coach.dto.CoachRequest;
 import com.roommates.coach.dto.CoachSuggestionResponse;
 import com.roommates.coach.dto.CoachSuggestionResponse.Source;
@@ -151,9 +152,9 @@ public class CoachServiceImpl implements CoachService {
         CoachPrompt istem = new CoachPrompt(konu.metin(), konu.kategori(), istek.level(), odak, bolumler);
         for (int deneme = 1; deneme <= EN_COK_DENEME && !sure.isSpent(); deneme++) {
             CoachModelResult cevap = modeleSor(istem, sure, ozet);
-            if (cevap.isUsable(bolumler.size())) {
+            if (cevap.isUsable(istem.statements().size())) {
                 ozet.sonuc = AiCallOutcome.OK;
-                return cevabaCevir(cevap, bolumler);
+                return cevabaCevir(cevap, istem.statements());
             }
         }
         throw new CoachUnavailableException();
@@ -171,21 +172,24 @@ public class CoachServiceImpl implements CoachService {
             Integer istemTokeni = cevap == null ? null : cevap.promptTokens();
             Integer cevapTokeni = cevap == null ? null : cevap.completionTokens();
             ozet.ekle(sureMs, istemTokeni, cevapTokeni);
-            boolean kullanilir = cevap != null && cevap.isUsable(istem.sections().size());
+            boolean kullanilir = cevap != null && cevap.isUsable(istem.statements().size());
             logYazici.info("Dil modeli çağrısı: sonuç={}, süre={} ms, istem={} token, cevap={} token",
                     kullanilir ? AiCallOutcome.OK : AiCallOutcome.FAILED, sureMs, istemTokeni, cevapTokeni);
         }
     }
 
-    /** Kaynağın adını model yazmaz; numarasını verdiği bölümün başlığı gösterilir (D13). */
-    private static CoachSuggestionResponse cevabaCevir(CoachModelResult cevap, List<KnowledgeSection> bolumler) {
-        List<Source> kaynaklar = cevap.sourceNumbers().stream()
-                .map(no -> bolumler.get(no - 1))
+    /**
+     * Maddeleri ve kaynakları model yazmaz: seçtiği numaralardaki not ifadeleri aynen gösterilir, kaynaklar da onların
+     * bölümleridir (D13).
+     */
+    private static CoachSuggestionResponse cevabaCevir(CoachModelResult cevap, List<Statement> ifadeler) {
+        List<Statement> secilenler = cevap.pointNumbers().stream().map(no -> ifadeler.get(no - 1)).toList();
+        List<Source> kaynaklar = secilenler.stream().map(Statement::section)
                 .map(bolum -> new Source(bolum.docId(), bolum.docTitle(), bolum.section()))
                 .distinct()
                 .toList();
-        return new CoachSuggestionResponse(cevap.question(), cevap.expectedPoints(), cevap.followUp(), kaynaklar,
-                UYARI);
+        return new CoachSuggestionResponse(cevap.question(), secilenler.stream().map(Statement::text).toList(),
+                cevap.followUp(), kaynaklar, UYARI);
     }
 
     /** Mülakattan modele gereken kadarı; varlık transaction dışına çıkmaz. */

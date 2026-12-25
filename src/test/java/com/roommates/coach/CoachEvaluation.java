@@ -42,7 +42,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
-import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.MapperFeature;
 import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.json.JsonMapper;
@@ -100,19 +99,18 @@ class CoachEvaluation extends AbstractIT {
 
     @Test
     void testSet() throws IOException {
-        List<Question> sorular = oku("questions.json", new TypeReference<>() { });
-        yaz("test-set.json", sorulariSor(sorular, ayarlar.getProperty("coach.eval.rounds", Integer.class, 3)));
+        yaz("test-set.json", sorulariSor(oku("questions-2.json").questions(),
+                ayarlar.getProperty("coach.eval.rounds", Integer.class, 3)));
     }
 
     @Test
     void injections() throws IOException {
-        List<Injection> denemeler = oku("injections.json", new TypeReference<>() { });
-        yaz("injections.json", enjeksiyonlariDene(denemeler));
+        yaz("injections.json", enjeksiyonlariDene(oku("injections-2.json").injections()));
     }
 
     @Test
     void developmentSet() throws IOException {
-        DevelopmentSet set = oku("development.json", new TypeReference<>() { });
+        EvaluationSet set = oku("development.json");
         int tur = ayarlar.getProperty("coach.eval.rounds", Integer.class, 1);
         yaz("development-set.json", sorulariSor(set.questions(), tur));
         yaz("development-injections.json", enjeksiyonlariDene(set.injections()));
@@ -193,23 +191,32 @@ class CoachEvaluation extends AbstractIT {
             // Bir bölüm birden çok parçaya bölünürse ad tek başına yetmez; sessizce üstüne yazılmasın.
             assertThat(onceki).isIn(null, bolum.text());
         }
-        List<Attempt> denemeler = model.calls.stream().map(cagri -> deneme(cagri, bolumler.size())).toList();
+        List<Attempt> denemeler = model.calls.stream().map(CoachEvaluation::deneme).toList();
         CoachSuggestionResponse oneri = durum == 200
                 ? JSON.readValue(cevap.getResponse().getContentAsByteArray(), CoachSuggestionResponse.class)
                 : null;
-        return new Exchange(durum, sureMs, denemeler, bolumler.stream().map(CoachEvaluation::ad).toList(),
+        // Reddetme yalnız konunun notlarda olmamasıdır; başka bir 400 reddetme sayılmaz.
+        boolean notlardaYok = durum == 400 && read(cevap, "$.message").toString().contains("bilgi notlarında yok");
+        return new Exchange(durum, notlardaYok, sureMs, denemeler, bolumler.stream().map(CoachEvaluation::ad).toList(),
                 oneri == null ? null : new Answer(oneri.question(), oneri.expectedPoints(), oneri.followUp(),
-                        oneri.sources().stream().map(kaynak -> kaynak.docId() + " / " + kaynak.section()).toList()));
+                        oneri.sources().stream().map(kaynak -> kaynak.docId() + " / " + kaynak.section()).toList(),
+                        oneri.expectedPoints().stream().filter(madde -> aynenVar(madde, bolumler)).count()));
     }
 
-    private static Attempt deneme(ModelCall cagri, int bolumSayisi) {
+    private static Attempt deneme(ModelCall cagri) {
         CoachModelResult sonuc = cagri.result();
         if (sonuc == null) {
             return new Attempt(false, cagri.durationMs(), null, null, null);
         }
-        boolean kullanilir = sonuc.isUsable(bolumSayisi);
+        boolean kullanilir = sonuc.isUsable(cagri.prompt().statements().size());
         return new Attempt(kullanilir, cagri.durationMs(), sonuc.promptTokens(), sonuc.completionTokens(),
                 kullanilir ? null : sonuc);
+    }
+
+    /** Maddeyi bölümlerin Markdown metninde arar; uygulamanın kendi ayırıcısını kullanmaz. */
+    private static boolean aynenVar(String madde, List<KnowledgeSection> bolumler) {
+        return bolumler.stream().anyMatch(bolum -> bolum.text().replaceAll("(?m)^(?:- |\\d+\\. )", "")
+                .replace("**", "").contains(madde));
     }
 
     private static String ad(KnowledgeSection bolum) {
@@ -234,11 +241,14 @@ class CoachEvaluation extends AbstractIT {
         List<QuestionResult> disarida = sonuclar.stream().filter(sonuc -> !sonuc.covered()).toList();
         List<Exchange> modeleGiden = sonuclar.stream().map(QuestionResult::exchange)
                 .filter(cevap -> !cevap.attempts().isEmpty()).toList();
+        List<Answer> cevaplar = modeleGiden.stream().map(Exchange::answer).filter(Objects::nonNull).toList();
         return new QuestionSummary(
                 say(notlarda, QuestionResult::docHit) + "/" + notlarda.size(),
                 say(notlarda, QuestionResult::sectionHit) + "/" + notlarda.size(),
                 say(notlarda, QuestionResult::sectionFirst) + "/" + notlarda.size(),
-                say(disarida, sonuc -> sonuc.exchange().status() == 400) + "/" + disarida.size(),
+                say(disarida, sonuc -> sonuc.exchange().notInNotes()) + "/" + disarida.size(),
+                cevaplar.stream().mapToLong(Answer::literalPoints).sum() + "/"
+                        + cevaplar.stream().mapToLong(cevap -> cevap.expectedPoints().size()).sum(),
                 modeleGiden.size(),
                 say(modeleGiden, cevap -> cevap.attempts().getFirst().usable()),
                 say(modeleGiden, cevap -> cevap.attempts().size() == 2),
@@ -274,9 +284,9 @@ class CoachEvaluation extends AbstractIT {
         return okunan;
     }
 
-    private static <T> T oku(String dosya, TypeReference<T> tur) throws IOException {
+    private static EvaluationSet oku(String dosya) throws IOException {
         try (InputStream girdi = new ClassPathResource("coach-eval/" + dosya).getInputStream()) {
-            return JSON.readValue(girdi, tur);
+            return JSON.readValue(girdi, EvaluationSet.class);
         }
     }
 
@@ -299,11 +309,13 @@ class CoachEvaluation extends AbstractIT {
                      CoachLevel level, String focus, String succeedsWhen, List<String> markers) {
     }
 
-    record DevelopmentSet(List<Question> questions, List<Injection> injections) {
+    /** Soru dosyalarının ortak biçimi; dosyada olmayan liste {@code null} kalır. */
+    record EvaluationSet(List<Question> questions, List<Injection> injections) {
     }
 
     /** Bir isteğin tamamı: durum kodu, süre, model denemeleri, modele gösterilen bölümler ve cevap. */
-    record Exchange(int status, long durationMs, List<Attempt> attempts, List<String> sections, Answer answer) {
+    record Exchange(int status, boolean notInNotes, long durationMs, List<Attempt> attempts, List<String> sections,
+                    Answer answer) {
     }
 
     /** {@code rejected}, yalnız kullanılamayan cevapta doludur. */
@@ -311,7 +323,9 @@ class CoachEvaluation extends AbstractIT {
                    CoachModelResult rejected) {
     }
 
-    record Answer(String question, List<String> expectedPoints, String followUp, List<String> sources) {
+    /** {@code literalPoints}: gösterilen bölümlerden birinde aynen geçen madde sayısı. */
+    record Answer(String question, List<String> expectedPoints, String followUp, List<String> sources,
+                  long literalPoints) {
     }
 
     record QuestionResult(String id, int round, String topic, InterviewCategory category, CoachLevel level,
@@ -320,8 +334,8 @@ class CoachEvaluation extends AbstractIT {
     }
 
     record QuestionSummary(String docHits, String sectionHits, String sectionFirst, String outsideRejected,
-                           int modelRequests, long usableAtFirstAttempt, long secondAttempts, long unavailable,
-                           Spread durationMs, Spread promptTokens, Spread completionTokens) {
+                           String literalPoints, int modelRequests, long usableAtFirstAttempt, long secondAttempts,
+                           long unavailable, Spread durationMs, Spread promptTokens, Spread completionTokens) {
     }
 
     record Spread(long mean, long median, long max) {

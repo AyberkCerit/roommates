@@ -16,11 +16,9 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
-import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -56,9 +54,17 @@ class CoachServiceTest {
     private static final long CAGRI = 7L;
     private static final CoachRequest ISTEK = new CoachRequest(CoachLevel.BEGINNER, null);
     private static final List<KnowledgeSection> PARCALAR = List.of(
-            new KnowledgeSection("koleksiyonlar", "Java Koleksiyonları", "HashMap", InterviewCategory.TECHNICAL, "bir"),
-            new KnowledgeSection("koleksiyonlar", "Java Koleksiyonları", "HashMap", InterviewCategory.TECHNICAL, "iki"),
-            new KnowledgeSection("test", "Yazılım Testi", "Mock", InterviewCategory.TECHNICAL, "üç"));
+            new KnowledgeSection("koleksiyonlar", "Java Koleksiyonları", "HashMap", InterviewCategory.TECHNICAL,
+                    "`put` anahtarın kovasını seçer. Kovadaki anahtarlar `equals` ile ayrılır."),
+            new KnowledgeSection("koleksiyonlar", "Java Koleksiyonları", "HashMap", InterviewCategory.TECHNICAL,
+                    "- **Ağaç:** Kalabalık kova ağaca çevrilir.\n- Dizi dolunca iki katına çıkar."),
+            new KnowledgeSection("test", "Yazılım Testi", "Mock", InterviewCategory.TECHNICAL,
+                    "Mock çağrılar üzerinden doğrulama yapar. Bu yüzden sonuca bakmaz. Stub hazır bir cevap verir."));
+    /** {@link #PARCALAR}'ın seçilebilir ifadeleri, 1'den başlayan numaralarıyla. */
+    private static final List<String> IFADELER = List.of("`put` anahtarın kovasını seçer.",
+            "Kovadaki anahtarlar `equals` ile ayrılır.", "Ağaç: Kalabalık kova ağaca çevrilir.",
+            "Dizi dolunca iki katına çıkar.", "Mock çağrılar üzerinden doğrulama yapar.",
+            "Stub hazır bir cevap verir.");
 
     private final AiCallRepository cagriDeposu = mock(AiCallRepository.class);
     private final KnowledgeIndex indeks = mock(KnowledgeIndex.class);
@@ -81,51 +87,55 @@ class CoachServiceTest {
         when(indeks.search(anyString(), any())).thenReturn(PARCALAR);
     }
 
+    /** Numaralar bütün bölümler boyunca sürer; maddeler modelin seçtiği sırada, kaynaklar birer kez gösterilir. */
     @Test
-    void sources_areTheHeadingsOfTheNumberedSections() {
-        model.answers(FakeCoachModel.answer(3, 1, 3));
+    void points_areTheChosenStatementsAndSourcesTheirSections() {
+        model.answers(FakeCoachModel.answer(6, 1, 3));
 
         CoachSuggestionResponse oneri = oner(Duration.ofSeconds(10));
 
+        assertThat(oneri.expectedPoints()).containsExactly(IFADELER.get(5), IFADELER.get(0), IFADELER.get(2));
+        // Uzun bir bölümün iki dilimi aynı başlığı taşır.
         assertThat(oneri.sources()).containsExactly(new Source("test", "Yazılım Testi", "Mock"),
                 new Source("koleksiyonlar", "Java Koleksiyonları", "HashMap"));
+        assertThat(oneri.question()).isEqualTo("HashMap çakışmayı nasıl çözer?");
+        assertThat(oneri.followUp()).isEqualTo("Peki ya hashCode sabitse?");
         assertThat(oneri.notice()).isNotBlank();
     }
 
-    /** Uzun bir bölümün iki dilimi aynı başlığı taşır; kullanıcıya bir kez gösterilir. */
     @Test
-    void sources_twoPartsOfOneSectionAreShownOnce() {
-        model.answers(FakeCoachModel.answer(1, 2));
+    void sources_nameOnlyTheSectionsOfTheChosenStatements() {
+        model.answers(FakeCoachModel.answer(5, 6, 4));
 
-        assertThat(oner(Duration.ofSeconds(10)).sources()).hasSize(1);
+        assertThat(oner(Duration.ofSeconds(10)).sources()).containsExactly(
+                new Source("test", "Yazılım Testi", "Mock"),
+                new Source("koleksiyonlar", "Java Koleksiyonları", "HashMap"));
     }
 
     static Stream<Arguments> kullanilamazCevaplar() {
-        List<String> maddeler = List.of("a", "b", "c");
+        List<Integer> uc = List.of(1, 2, 3);
         return Stream.of(
-                Arguments.of("okunamayan JSON", cevap(null, null, null, null)),
-                Arguments.of("soru boş", cevap(" ", maddeler, "d?", List.of(1))),
-                Arguments.of("devam sorusu boş", cevap("s?", maddeler, "", List.of(1))),
-                Arguments.of("devam sorusu yok", cevap("s?", maddeler, null, List.of(1))),
-                Arguments.of("soruda soru işareti yok", cevap("s", maddeler, "d?", List.of(1))),
-                Arguments.of("devam sorusu modelin kendi kendine konuşması", cevap("s?", maddeler,
-                        "Kullanıcı bir soru sordu; koşulu belirtmek önemli.", List.of(1))),
-                Arguments.of("devam sorusu ilk soruyla aynı", cevap("Neden?", maddeler, " neden? ", List.of(1))),
-                Arguments.of("yinelenen madde", cevap("s?", List.of("Kova", "b", " kOVA "), "d?", List.of(1))),
-                Arguments.of("iki madde", cevap("s?", List.of("a", "b"), "d?", List.of(1))),
-                Arguments.of("yedi madde", cevap("s?", farkliMaddeler(7), "d?", List.of(1))),
-                Arguments.of("boş madde", cevap("s?", List.of("a", " ", "c"), "d?", List.of(1))),
-                Arguments.of("null madde", cevap("s?", Arrays.asList("a", null, "c"), "d?", List.of(1))),
-                Arguments.of("kaynak yok", cevap("s?", maddeler, "d?", List.of())),
-                Arguments.of("kaynak null", cevap("s?", maddeler, "d?", Collections.singletonList(null))),
-                Arguments.of("kaynak 0", cevap("s?", maddeler, "d?", List.of(0))),
-                Arguments.of("kaynaklardan biri uydurma", cevap("s?", maddeler, "d?", List.of(1, 4))));
+                Arguments.of("okunamayan JSON", cevap(null, null, null)),
+                Arguments.of("soru boş", cevap(" ", uc, "d?")),
+                Arguments.of("devam sorusu boş", cevap("s?", uc, "")),
+                Arguments.of("devam sorusu yok", cevap("s?", uc, null)),
+                Arguments.of("soruda soru işareti yok", cevap("s", uc, "d?")),
+                Arguments.of("devam sorusu modelin kendi kendine konuşması", cevap("s?", uc,
+                        "Kullanıcı bir soru sordu; koşulu belirtmek önemli.")),
+                Arguments.of("devam sorusu ilk soruyla aynı", cevap("Neden?", uc, " neden? ")),
+                Arguments.of("yinelenen numara", cevap("s?", List.of(1, 2, 3, 2), "d?")),
+                Arguments.of("iki madde", cevap("s?", List.of(1, 2), "d?")),
+                Arguments.of("altı madde", cevap("s?", List.of(1, 2, 3, 4, 5, 6), "d?")),
+                Arguments.of("numara yok", cevap("s?", List.of(), "d?")),
+                Arguments.of("null numara", cevap("s?", Arrays.asList(1, null, 3), "d?")),
+                Arguments.of("numara 0", cevap("s?", List.of(0, 1, 2), "d?")),
+                Arguments.of("numaralardan biri uydurma", cevap("s?", List.of(1, 2, 7), "d?")));
     }
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("kullanilamazCevaplar")
     void unusableAnswer_isAskedForOnceMore(String ad, CoachModelResult kotu) {
-        model.answers(kotu, FakeCoachModel.answer(1));
+        model.answers(kotu, FakeCoachModel.answer(1, 2, 3));
 
         assertThat(oner(Duration.ofSeconds(10)).question()).isEqualTo("HashMap çakışmayı nasıl çözer?");
         assertThat(model.prompts()).hasSize(2);
@@ -145,10 +155,10 @@ class CoachServiceTest {
     }
 
     @Test
-    void sixPoints_areAccepted() {
-        model.answers(cevap("s?", farkliMaddeler(6), "d?", List.of(1)));
+    void fivePoints_areAccepted() {
+        model.answers(FakeCoachModel.answer(6, 5, 4, 3, 2));
 
-        assertThat(oner(Duration.ofSeconds(10)).expectedPoints()).hasSize(6);
+        assertThat(oner(Duration.ofSeconds(10)).expectedPoints()).hasSize(5);
     }
 
     /** Kapalı sunucuya ikinci kez sormak yalnız beklemeyi uzatır. */
@@ -192,7 +202,7 @@ class CoachServiceTest {
     void budget_isSharedByBothAttempts() {
         model.behaves(istem -> {
             if (model.prompts().size() == 1) {
-                return cevap(null, null, null, null);
+                return cevap(null, null, null);
             }
             return cevapVermeyen();
         });
@@ -210,7 +220,7 @@ class CoachServiceTest {
     /** YZ-09: her model çağrısı bir satırdır ve içerik taşımaz. */
     @Test
     void everyModelCall_isLoggedOnceWithoutContent() {
-        model.answers(cevap(null, null, null, null), FakeCoachModel.answer(1));
+        model.answers(cevap(null, null, null), FakeCoachModel.answer(1, 2, 3));
 
         try (var gunluk = new CapturedLogs("com.roommates.coach")) {
             oner(Duration.ofSeconds(10), new CoachRequest(CoachLevel.ADVANCED, "gizli odak"));
@@ -273,10 +283,6 @@ class CoachServiceTest {
                 .thenThrow(new IllegalStateException("gizli ayrıntı"));
     }
 
-    private static List<String> farkliMaddeler(int adet) {
-        return IntStream.range(0, adet).mapToObj(i -> "madde " + i).toList();
-    }
-
     private CoachSuggestionResponse oner(Duration sureSiniri) {
         return oner(sureSiniri, ISTEK);
     }
@@ -288,8 +294,8 @@ class CoachServiceTest {
     }
 
     /** 10 istem ve 5 cevap token'ı harcamış cevap. */
-    private static CoachModelResult cevap(String soru, List<String> maddeler, String devam, List<Integer> kaynaklar) {
-        return new CoachModelResult(soru, maddeler, devam, kaynaklar, 10, 5);
+    private static CoachModelResult cevap(String soru, List<Integer> numaralar, String devam) {
+        return new CoachModelResult(soru, numaralar, devam, 10, 5);
     }
 
     private static <T> T cevapVermeyen() {

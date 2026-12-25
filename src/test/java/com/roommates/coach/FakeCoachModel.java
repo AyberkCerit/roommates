@@ -13,15 +13,15 @@ class FakeCoachModel implements CoachModel {
         reset();
     }
 
-    /** Verilen kaynak numaralarıyla geçerli bir cevap: 100 istem ve 40 cevap token'ı. */
-    static CoachModelResult answer(Integer... kaynaklar) {
-        return new CoachModelResult("HashMap çakışmayı nasıl çözer?", List.of("Kova seçilir", "equals çağrılır",
-                "Kova ağaca döner"), "Peki ya hashCode sabitse?", List.of(kaynaklar), 100, 40);
+    /** Verilen ifade numaralarını seçen cevap: 100 istem ve 40 cevap token'ı. */
+    static CoachModelResult answer(Integer... numaralar) {
+        return new CoachModelResult("HashMap çakışmayı nasıl çözer?", List.of(numaralar),
+                "Peki ya hashCode sabitse?", 100, 40);
     }
 
     void reset() {
         istemler.clear();
-        davranis = istem -> answer(1);
+        davranis = istem -> answer(1, 2, 3);
     }
 
     /** Cevapları sırayla verir; sonuncusu yinelenir. */

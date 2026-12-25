@@ -9,7 +9,7 @@ origin: Test verisi
 # Java Koleksiyonları
 
 ## HashMap nasıl çalışır
-HashMap, anahtarın hashCode değeriyle bir kova seçer ve aynı kovadaki girdileri equals ile ayırır.
+HashMap, anahtarın hashCode değeriyle bir kova seçer ve aynı kovadaki girdileri equals ile ayırır. Dizi dolunca kova sayısı iki katına çıkar. `sayilar.get("ad")` anahtar yoksa null döndürür.
 
 ## ArrayList ve LinkedList
 ArrayList elemanları dizide tutar ve indeksle hızlı erişir. LinkedList düğümleri birbirine bağlar.

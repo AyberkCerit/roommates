@@ -98,7 +98,11 @@ class CoachIT extends AbstractIT {
 
         assertThat(cevap).hasStatus(HttpStatus.OK);
         assertThat((String) read(cevap, "$.question")).isEqualTo("HashMap çakışmayı nasıl çözer?");
-        assertThat((List<?>) read(cevap, "$.expectedPoints")).hasSize(3);
+        // Maddeler notun kendi cümleleridir; tırnaklar da olduğu gibi kalır.
+        assertThat((List<String>) read(cevap, "$.expectedPoints")).containsExactly(
+                "HashMap, anahtarın hashCode değeriyle bir kova seçer ve aynı kovadaki girdileri equals ile ayırır.",
+                "Dizi dolunca kova sayısı iki katına çıkar.",
+                "`sayilar.get(\"ad\")` anahtar yoksa null döndürür.");
         assertThat((String) read(cevap, "$.followUp")).isEqualTo("Peki ya hashCode sabitse?");
         assertThat((List<Map<String, String>>) read(cevap, "$.sources")).containsExactly(Map.of(
                 "docId", "koleksiyonlar", "title", "Java Koleksiyonları", "section", "HashMap nasıl çalışır"));
@@ -206,8 +210,8 @@ class CoachIT extends AbstractIT {
     }
 
     @Test
-    void suggestion_inventedSource() {
-        model.answers(FakeCoachModel.answer(9));
+    void suggestion_inventedStatement() {
+        model.answers(FakeCoachModel.answer(1, 2, 99));
 
         // Beklenen uyarı konsola düşmez.
         try (var _ = new CapturedLogs("com.roommates")) {
@@ -278,7 +282,7 @@ class CoachIT extends AbstractIT {
         model.behaves(istem -> {
             modelde.countDown();
             bekle(birak);
-            return FakeCoachModel.answer(1);
+            return FakeCoachModel.answer(1, 2, 3);
         });
 
         var suren = CompletableFuture.supplyAsync(() -> iste(mulakatci, oturum, GOVDE));
@@ -399,7 +403,7 @@ class CoachIT extends AbstractIT {
     void suggestion_whoseRowDisappearedMeanwhile_isStillAnswered() {
         model.behaves(istem -> {
             assertThat(veritabani.update("DELETE FROM ai_calls WHERE user_id = ?", mulakatci.id())).isEqualTo(1);
-            return FakeCoachModel.answer(1);
+            return FakeCoachModel.answer(1, 2, 3);
         });
 
         assertThat(iste(mulakatci, oturum("HashMap"), GOVDE)).hasStatus(HttpStatus.OK);

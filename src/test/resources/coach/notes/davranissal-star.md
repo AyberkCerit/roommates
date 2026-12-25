@@ -9,4 +9,4 @@ origin: Test verisi
 # STAR Yöntemi
 
 ## Ekip içi anlaşmazlık
-Aday, ekip içindeki bir anlaşmazlığı durum, görev, eylem ve sonuç sırasıyla anlatır.
+Aday, ekip içindeki bir anlaşmazlığı durum, görev, eylem ve sonuç sırasıyla anlatır. Karşı tarafın görüşü adil biçimde aktarılır. Kararın gerekçesi ve sonucu söylenir.
