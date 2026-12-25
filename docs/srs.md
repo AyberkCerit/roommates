@@ -388,7 +388,7 @@ Konu bilgi notlarında yoksa dil modeli çağrılmaz ve 400 döner. Beklenen cev
 | Mülakat oturumu: güncelleme, silme | 403 | oturumun iki katılımcısı | | |
 | Mülakat oturumu: mülakatçıyı ve adayı değiştirme | 403 | yalnız o anki mülakatçı, mülakat başlamadan | | |
 | Geri bildirim yazma, okuma, düzenleme | 403 | MUL-07, MUL-08 ve iş kurallarına göre | | |
-| Davet kodu üretme, listeleme, iptal; üye çıkarma | 403 | 403 | ✓ | ✓ |
+| Davet kodu üretme, listeleme, iptal; üye çıkarma; engelleri listeleme, engel kaldırma | 403 | 403 | ✓ | ✓ |
 | Moderatör atama, oda ayarları | 403 | 403 | 403 | ✓ |
 | Odayı silme | 403 | 403 | 403 | ✓ |
 
@@ -403,7 +403,7 @@ Mülakat odasında yalnız iki üye olduğundan mülakat satırları oda rolüne
 | PLT-01 | Sistem sağlık durumunu ve uygulama bilgisini (ad, açıklama, sürüm) Actuator ile sunmalıdır. | [V] |
 | PLT-02 | API, OpenAPI ile belgelenmeli ve Swagger UI'dan denenebilmelidir; tüm uç noktalar, istek ve cevap modelleri ve hata cevapları görünmelidir. | [V] |
 | PLT-03 | Veriler MySQL'de kalıcı olmalı, uygulama yeniden başlatıldığında korunmalıdır. | [V] |
-| PLT-04 | Bağlantı bilgileri ve sırlar kaynak koddan değil ortam değişkenlerinden okunmalıdır. Tek istisna, yalnız yerel geliştirme için olan örnek kullanıcı parolalarıdır: `application.properties`'te varsayılan olarak durur ve ortam değişkeniyle ezilebilir. Canlı profilde bu varsayılanlar kullanılmaz. | [V] |
+| PLT-04 | Bağlantı bilgileri ve sırlar kaynak koddan değil ortam değişkenlerinden okunmalıdır. Tek istisna, yalnız yerel geliştirme için olan örnek kullanıcı parolalarıdır: geliştirme profilinde (`application-dev.yml`) varsayılan olarak durur ve ortam değişkeniyle ezilebilir. Canlı profilde bu varsayılanlar kullanılmaz. | [V] |
 | PLT-05 | Geliştirme ve canlı ortam için ayrı yapılandırma profilleri olmalıdır. | [F] |
 | PLT-06 | Uygulama ve veritabanı Docker Compose ile tek komutla ayağa kalkabilmelidir. | [F] |
 | PLT-07 | Uygulama yapılandırılmış log yazmalı; parola, token ve kişisel veri log'a yazılmamalıdır. | [F] |
@@ -458,7 +458,7 @@ Her hata, durum kodundan bağımsız olarak aynı gövdeyle döner:
 | 403 | Kimlik doğru ama yetki yok |
 | 404 | Kayıt veya yol yok |
 | 405 / 406 / 415 | Desteklenmeyen metot, kabul türü, gövde türü |
-| 409 | Benzersizlik çakışması, dolu oda, ikinci geri bildirim, silinemeyen kayıt |
+| 409 | Benzersizlik çakışması, dolu oda, ikinci geri bildirim, silinemeyen kayıt, kaydın aynı anda başka bir istekle değiştirilmesi |
 | 429 | Yapay zekâ istek sınırı aşıldı [F] |
 | 500 | Beklenmeyen hata (ayrıntı yalnız log'da) |
 | 503 | Dil modeli sağlayıcısına ulaşılamadı [F] |
@@ -480,6 +480,7 @@ Her hata, durum kodundan bağımsız olarak aynı gövdeyle döner:
 | Kullanıcılar (yönetim) | `/api/users`, `/api/users/{id}` | [V] |
 | Odalar | `/api/rooms`, `/api/rooms/{id}` | [V] |
 | Üyeler | `/api/rooms/{roomId}/members`, `/api/rooms/{roomId}/members/{userId}` | [F] |
+| Engeller | `/api/rooms/{roomId}/bans`, `/api/rooms/{roomId}/bans/{userId}` (engel, üye çıkarılınca oluşur) | [F] |
 | Davetler | `/api/rooms/{roomId}/invites`, `/api/rooms/{roomId}/invites/{inviteId}` (katılma `POST /api/rooms/{roomId}/members` ile, gövdede `inviteCode`) | [F] |
 | Mesajlar | `/api/rooms/{roomId}/messages`, `/api/rooms/{roomId}/messages/{messageId}` | [F] |
 | Video kuyruğu | `/api/rooms/{roomId}/videos`, `/api/rooms/{roomId}/videos/{videoId}` | [V] |
