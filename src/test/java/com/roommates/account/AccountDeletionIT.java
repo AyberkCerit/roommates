@@ -463,12 +463,25 @@ class AccountDeletionIT extends AbstractIT {
             rooms.addMember(oda, digeri, RoomRole.MEMBER);
             Long biten = mulakat(oda, biri, biri, digeri);
             tamamla(biten, biri, digeri);
+            geriBildirim(biten, biri, "Birinden");
+            geriBildirim(biten, digeri, "Diğerinden");
             assertThat(send(DELETE, kalan, "/api/rooms/" + oda, null)).hasStatus(HttpStatus.NO_CONTENT);
 
-            assertThat(birlikte(() -> yoneticiSiler(yonetici, biri), () -> yoneticiSiler(yonetici, digeri)))
-                    .containsExactly(204, 204);
+            List<Integer> durumlar = birlikte(() -> yoneticiSiler(yonetici, biri),
+                    () -> yoneticiSiler(yonetici, digeri));
 
+            // Oda artık yoktur, iki silmeyi sıraya sokan kilit de: geri bildirimlerin yabancı anahtar
+            // basamakları ara sıra deadlock olur. Biri 409 alır ve yinelenir.
+            assertThat(durumlar).containsAnyOf(204).allMatch(durum -> durum == 204 || durum == 409);
+            List<TestUser> kisiler = List.of(biri, digeri);
+            for (int i = 0; i < 2; i++) {
+                if (durumlar.get(i) == 409) {
+                    assertThat(yoneticiSiler(yonetici, kisiler.get(i))).hasStatus(HttpStatus.NO_CONTENT);
+                }
+            }
+            assertThat(say("SELECT COUNT(*) FROM users WHERE id IN (?, ?)", biri.id(), digeri.id())).isZero();
             assertThat(say("SELECT COUNT(*) FROM interview_sessions WHERE id = ?", biten)).isZero();
+            assertThat(say("SELECT COUNT(*) FROM interview_feedbacks WHERE session_id = ?", biten)).isZero();
         }
     }
 

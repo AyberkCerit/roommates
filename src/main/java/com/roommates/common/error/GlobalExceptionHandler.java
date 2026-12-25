@@ -28,9 +28,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationServiceException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.util.ClassUtils;
 import org.springframework.validation.FieldError;
 import org.springframework.web.HttpMediaTypeNotAcceptableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
@@ -184,9 +186,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ResponseEntity<ErrorResponse> kilitHatasiniYakala(ConcurrencyFailureException hata,
                                                              HttpServletRequest istek) {
         logYazici.warn("Kilit çakışması: " + istek.getMethod() + " " + istek.getRequestURI()
-                + " " + DatabaseErrorSummary.of(hata));
+                + " " + DatabaseErrorSummary.of(hata) + varlikAdi(hata));
         return cevapOlustur(HttpStatus.CONFLICT,
                 "Kayıt şu anda başka bir işlemle değişiyor, yeniden deneyin", istek);
+    }
+
+    // Bayat yazmada gerçek bir programlama hatası bulunabilsin diye varlığın adı yazılır; numarası yazılmaz.
+    private String varlikAdi(ConcurrencyFailureException hata) {
+        if (hata instanceof ObjectOptimisticLockingFailureException bayat && bayat.getPersistentClassName() != null) {
+            return " varlık=" + ClassUtils.getShortName(bayat.getPersistentClassName());
+        }
+        return "";
     }
 
     // AuthenticationServiceException kimliğin değil sunucunun hatasıdır (ör. girişte veritabanı kapalı).

@@ -1,6 +1,7 @@
 package com.roommates.support;
 
 import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -17,6 +18,9 @@ public final class RowLock {
     /**
      * {@code tablo} satırını kilitler, isteği başka iş parçacığında başlatır ve istek bir kilitte beklemeye
      * başlayınca {@code arada} komutlarını aynı transaction'da çalıştırıp commit eder.
+     * <p>
+     * Bekleyen sorgu süreç listesinde aranır: ek yetkisi olmayan kullanıcı orada kendi bağlantılarını görür,
+     * yalnız bu testin şemasındakiler sayılır.
      */
     public static <T> CompletableFuture<T> whileRequestWaits(DataSource veriKaynagi, String tablo, Long id,
                                                              Supplier<T> istek, String... arada)
@@ -26,7 +30,7 @@ public final class RowLock {
             try {
                 komut.executeQuery("SELECT id FROM " + tablo + " WHERE id = " + id + " FOR UPDATE").close();
                 CompletableFuture<T> bekleyen = CompletableFuture.supplyAsync(istek);
-                bekleyeniBekle(veriKaynagi);
+                bekleyeniBekle(veriKaynagi, tablo, bekleyen);
                 for (String sorgu : arada) {
                     komut.executeUpdate(sorgu);
                 }
@@ -39,18 +43,21 @@ public final class RowLock {
         }
     }
 
-    private static void bekleyeniBekle(DataSource veriKaynagi) throws SQLException, InterruptedException {
-        try (Connection baglanti = veriKaynagi.getConnection(); Statement komut = baglanti.createStatement()) {
-            for (int deneme = 0; deneme < 200; deneme++) {
-                // innodb_trx görüntüsü 100 ms'de bir yenilenir.
-                Thread.sleep(120);
-                try (ResultSet sonuc = komut.executeQuery(
-                        "SELECT COUNT(*) FROM information_schema.innodb_trx WHERE trx_state = 'LOCK WAIT'")) {
+    private static void bekleyeniBekle(DataSource veriKaynagi, String tablo, CompletableFuture<?> istek)
+            throws SQLException, InterruptedException {
+        try (Connection baglanti = veriKaynagi.getConnection(); PreparedStatement sorgu = baglanti.prepareStatement(
+                // TIME tam saniyedir; bir saniyedir bitmeyen sorgu kilitte bekliyor demektir.
+                "SELECT COUNT(*) FROM information_schema.processlist WHERE db = DATABASE() "
+                        + "AND id <> CONNECTION_ID() AND command <> 'Sleep' AND time >= 1 AND info LIKE ?")) {
+            sorgu.setString(1, "%" + tablo + "%");
+            for (int deneme = 0; deneme < 200 && !istek.isDone(); deneme++) {
+                try (ResultSet sonuc = sorgu.executeQuery()) {
                     sonuc.next();
                     if (sonuc.getInt(1) > 0) {
                         return;
                     }
                 }
+                Thread.sleep(100);
             }
         }
         throw new IllegalStateException("İstek kilit beklemeye başlamadı");

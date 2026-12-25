@@ -40,6 +40,9 @@ class StaleUpdateIT extends AbstractIT {
                     .satisfies(olay -> {
                         assertThat(olay.getLevel().toString()).isEqualTo("WARN");
                         assertThat(olay.getThrowableProxy()).isNull();
+                        // Hangi varlık olduğu yazılır, hangi kayıt olduğu yazılmaz.
+                        assertThat(olay.getFormattedMessage()).contains("varlık=User")
+                                .doesNotContain("#" + kisi.id(), "id=" + kisi.id(), kisi.username());
                     });
         }
     }
