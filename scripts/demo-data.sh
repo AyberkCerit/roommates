@@ -3,7 +3,8 @@
 # Kullanım: scripts/demo-data.sh   (uygulama dev profiliyle açık olmalı)
 # Tekrar çalıştırılabilir. Sondaki listenin istekleri aynı cevabı versin diye bir prova sonrasında
 # üyelikleri, rolleri, oda ayarlarını ve video sırasını geri alır; durumu ilerlemiş oturumun yerine
-# yenisini açar. Hiç dokunulmamış veride hiçbir şey açmaz ve değiştirmez.
+# yenisini açar. Aynı gün içinde, dokunulmamış veride hiçbir şey açmaz ve değiştirmez; sonraki günlerde
+# geçmişte kalan planlı mülakatın tarihini ileri alır ve süresi dolan davet kodunun yerine yenisini üretir.
 # Ortam değişkenleri:
 #   BASE_URL              varsayılan http://localhost:8080
 #   DEMO_ALLOW_REMOTE=1   localhost dışındaki bir adrese de yazmaya izin verir. Bu betik parolası
@@ -161,12 +162,24 @@ davetle_katil() { # davetle_katil SAHIP ODA AD  (özel oda)
     katil "$3" "$2" "$KOD_DAVET"
   fi
 }
-rol_olsun() { # rol_olsun SAHIP ODA AD ROL
-  local ad="ID_$3"
-  uye_rolu "$1" "$2" "$3"
-  if [[ "$ROL" != "$4" ]]; then
-    gerekli "$1" PATCH "/api/rooms/$2/members/${!ad}" "$(jq -cn --arg r "$4" '{role:$r}')"
-  fi
+# roller SAHIP ODA [AD|AD:MODERATOR]...  odada olması gerekenler; sahip yazılmaz.
+# Listede olanın rolü verilene, olmayan başka üyeninki MEMBER'a döner; listede olmayan örnek hesap odadan ayrılır.
+roller() {
+  local sahip="$1" oda_id="$2" id rol ad istenen; shift 2
+  gerekli "$sahip" GET "/api/rooms/$oda_id/members?size=100"
+  while IFS=$'\t' read -r id rol ad; do
+    case " $* " in
+      *" $ad:MODERATOR "*) istenen=MODERATOR ;;
+      *" $ad "*) istenen=MEMBER ;;
+      *) case "$ad" in
+           ayse|mehmet|defne|kaan|burcu) gerekli "$ad" DELETE "/api/rooms/$oda_id/members/$id"; continue ;;
+           *) istenen=MEMBER ;;
+         esac ;;
+    esac
+    if [[ "$rol" != "$istenen" ]]; then
+      gerekli "$sahip" PATCH "/api/rooms/$oda_id/members/$id" "$(jq -cn --arg r "$istenen" '{role:$r}')"
+    fi
+  done < <(jq -r '.content[] | select(.role != "OWNER") | [.userId, .role, .username] | @tsv' <<<"$CEVAP")
 }
 cikar_ve_engelle() { # cikar_ve_engelle SAHIP ODA AD
   local ad="ID_$3"
@@ -246,13 +259,11 @@ oda mehmet "Demo: Ders Videoları" "Hafta hafta ders kayıtları" WATCH PUBLIC 2
 oda defne "Demo: Film Kulübü" "Yalnız üyelerin gördüğü izleme odası" WATCH PRIVATE 6; FILM=$ODA_ID
 oda ayse "Demo: Java Mülakat Provası" "İki kişilik teknik mülakat" INTERVIEW PUBLIC 2; JAVA=$ODA_ID
 oda kaan "Demo: Davranışsal Mülakat" "İK sorularına hazırlık" INTERVIEW PUBLIC 2; IK=$ODA_ID
-oda kaan "Demo: Sabah Okuma Saati" "Güne okuyarak başlayanlar" STUDY PUBLIC 25
-oda burcu "Demo: Konferans Kayıtları" "Seçme yazılım konuşmaları" WATCH PUBLIC 30
+oda kaan "Demo: Sabah Okuma Saati" "Güne okuyarak başlayanlar" STUDY PUBLIC 25; SABAH=$ODA_ID
+oda burcu "Demo: Konferans Kayıtları" "Seçme yazılım konuşmaları" WATCH PUBLIC 30; KONFERANS=$ODA_ID
 
 uye_olsun ayse "$BACKEND" mehmet
 uye_olsun ayse "$BACKEND" defne
-rol_olsun ayse "$BACKEND" mehmet MODERATOR
-rol_olsun ayse "$BACKEND" defne MEMBER
 cikar_ve_engelle ayse "$BACKEND" burcu
 davetle_katil ayse "$KAMP" defne
 # kaan listede koda bakıp katılacak; ayse de "özel odayı göremez" örneği olacak.
@@ -261,12 +272,20 @@ engeli_kaldir ayse "$KAMP" kaan
 uye_olmasin defne "$FILM" ayse
 uye_olsun mehmet "$DERS" ayse
 uye_olsun mehmet "$DERS" defne
-rol_olsun mehmet "$DERS" ayse MODERATOR
 yalniz_bunlar ayse "$JAVA" ayse mehmet
 uye_olsun ayse "$JAVA" mehmet
 engeli_kaldir ayse "$JAVA" burcu
 yalniz_bunlar kaan "$IK" kaan burcu
 uye_olsun kaan "$IK" burcu
+# Provada verilen roller ve listede olmayan örnek hesapların üyelikleri geri alınır.
+roller ayse "$BACKEND" mehmet:MODERATOR defne
+roller ayse "$KAMP" defne
+roller mehmet "$DERS" ayse:MODERATOR defne
+roller defne "$FILM"
+roller ayse "$JAVA" mehmet
+roller kaan "$IK" burcu
+roller kaan "$SABAH"
+roller burcu "$KONFERANS"
 
 echo "Video kuyrukları"
 video mehmet "$DERS" "demoDers001" "Hafta 1 - Spring Boot'a giriş" 1 mehmet
