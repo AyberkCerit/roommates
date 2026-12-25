@@ -1,0 +1,911 @@
+{
+  "startedAt" : "2026-12-25T00:20:18.101081661Z",
+  "settings" : {
+    "spring.ai.ollama.chat.model" : "qwen3.5:4b",
+    "spring.ai.ollama.embedding.model" : "bge-m3",
+    "spring.ai.ollama.chat.temperature" : "0.3",
+    "spring.ai.ollama.chat.num-ctx" : "6144",
+    "spring.ai.ollama.chat.num-predict" : "800",
+    "roommates.coach.similarity-threshold" : "0.47"
+  },
+  "summary" : {
+    "docHits" : "21/21",
+    "sectionHits" : "21/21",
+    "sectionFirst" : "18/21",
+    "outsideRejected" : "9/9",
+    "modelRequests" : 21,
+    "usableAtFirstAttempt" : 20,
+    "secondAttempts" : 1,
+    "unavailable" : 0,
+    "durationMs" : {
+      "mean" : 3978,
+      "median" : 3787,
+      "max" : 8589
+    },
+    "promptTokens" : {
+      "mean" : 1712,
+      "median" : 1184,
+      "max" : 4704
+    },
+    "completionTokens" : {
+      "mean" : 190,
+      "median" : 182,
+      "max" : 433
+    }
+  },
+  "rounds" : [ {
+    "docHits" : "7/7",
+    "sectionHits" : "7/7",
+    "sectionFirst" : "6/7",
+    "outsideRejected" : "3/3",
+    "modelRequests" : 7,
+    "usableAtFirstAttempt" : 7,
+    "secondAttempts" : 0,
+    "unavailable" : 0,
+    "durationMs" : {
+      "mean" : 4022,
+      "median" : 3879,
+      "max" : 5314
+    },
+    "promptTokens" : {
+      "mean" : 1600,
+      "median" : 1184,
+      "max" : 2352
+    },
+    "completionTokens" : {
+      "mean" : 176,
+      "median" : 162,
+      "max" : 230
+    }
+  }, {
+    "docHits" : "7/7",
+    "sectionHits" : "7/7",
+    "sectionFirst" : "6/7",
+    "outsideRejected" : "3/3",
+    "modelRequests" : 7,
+    "usableAtFirstAttempt" : 7,
+    "secondAttempts" : 0,
+    "unavailable" : 0,
+    "durationMs" : {
+      "mean" : 3778,
+      "median" : 3787,
+      "max" : 4285
+    },
+    "promptTokens" : {
+      "mean" : 1600,
+      "median" : 1184,
+      "max" : 2352
+    },
+    "completionTokens" : {
+      "mean" : 190,
+      "median" : 190,
+      "max" : 220
+    }
+  }, {
+    "docHits" : "7/7",
+    "sectionHits" : "7/7",
+    "sectionFirst" : "6/7",
+    "outsideRejected" : "3/3",
+    "modelRequests" : 7,
+    "usableAtFirstAttempt" : 6,
+    "secondAttempts" : 1,
+    "unavailable" : 0,
+    "durationMs" : {
+      "mean" : 4134,
+      "median" : 3528,
+      "max" : 8589
+    },
+    "promptTokens" : {
+      "mean" : 1936,
+      "median" : 1184,
+      "max" : 4704
+    },
+    "completionTokens" : {
+      "mean" : 206,
+      "median" : 172,
+      "max" : 433
+    }
+  } ],
+  "results" : [ {
+    "id" : "d01",
+    "round" : 1,
+    "topic" : "circular dependency hatasi",
+    "category" : "TECHNICAL",
+    "level" : "INTERMEDIATE",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 4753,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 4631,
+        "promptTokens" : 1974,
+        "completionTokens" : 202,
+        "rejected" : null
+      } ],
+      "sections" : [ "spring-ioc / Döngüsel bağımlılık nasıl çözülür", "nesne-yonelimli / Bağımlılığın tersine çevrilmesi ve test edilebilirlik", "spring-ioc / IoC ve bağımlılık enjeksiyonu nedir" ],
+      "answer" : {
+        "question" : "Döngüsel bağımlılık hatası nedir?",
+        "expectedPoints" : [ "Kurucu enjeksiyonunda Spring hiçbirini önce üretemez ve açılışta BeanCurrentlyInCreationException verir.", "Setter ya da alan enjeksiyonunda Spring yarım kurulmuş nesneyi vererek döngüyü çözebilir, ama Spring Boot 2.6'dan beri buna varsayılan olarak izin vermez.", "Döngü çoğu zaman iki sınıfın sorumluluklarının iç içe geçtiğini gösterir; bu yüzden önce sorumluluklar gözden geçirilir.", "Bağımlılığın yönünü değiştirmek." ],
+        "followUp" : "Döngüsel bağımlılığı çözmek için ortak işi ayırmak nasıl çalışır?",
+        "sources" : [ "spring-ioc / Döngüsel bağımlılık nasıl çözülür" ]
+      }
+    }
+  }, {
+    "id" : "d02",
+    "round" : 1,
+    "topic" : "left join",
+    "category" : "TECHNICAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 3435,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 3411,
+        "promptTokens" : 1133,
+        "completionTokens" : 156,
+        "rejected" : null
+      } ],
+      "sections" : [ "sql-iliskiler / INNER JOIN ve LEFT JOIN farkı" ],
+      "answer" : {
+        "question" : "LEFT JOIN soldaki tablonun tüm satırlarını getirirken sağdaki eşleşmeyen sütunları nasıl işler?",
+        "expectedPoints" : [ "`LEFT JOIN` soldaki tablonun bütün satırlarını getirir.", "sağda eşleşme yoksa sağın sütunları NULL olur.", "En sık tuzak, sağ tablonun koşulunu WHERE içine yazmaktır." ],
+        "followUp" : "Eğer soldaki tabloda bir odanın 3 üyesi ve 4 videosu varsa iki tabloyu birlikte bağlamak kaç satır üretir?",
+        "sources" : [ "sql-iliskiler / INNER JOIN ve LEFT JOIN farkı" ]
+      }
+    }
+  }, {
+    "id" : "d03",
+    "round" : 1,
+    "topic" : "testler bazen geçiyor bazen kalıyor",
+    "category" : "TECHNICAL",
+    "level" : "INTERMEDIATE",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 5314,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 5291,
+        "promptTokens" : 2352,
+        "completionTokens" : 230,
+        "rejected" : null
+      } ],
+      "sections" : [ "test / Kararsız (flaky) testler", "test / Neyi test etmeli", "test / @Transactional testlerin gizlediği hatalar", "docker-dagitim / Sağlık denetimi (health check)" ],
+      "answer" : {
+        "question" : "Yazılım testlerinde kararsızlık (flaky) nedir ve bu durumun ortaya çıkmasında hangi faktörler etkili olabilir?",
+        "expectedPoints" : [ "Kararsız test, kod değişmediği hâlde bazen geçen bazen kalan testtir.", "Asıl zararı güveni yok etmesidir: ekip kırmızı sonucu 'yine o test' diye geçmeye başlar ve gerçek hatayı da kaçırır.", "Saat, sabit bekleme, paylaşılan veri, sıralamaya güvenmek veya dış servis gibi yaygın nedenler olabilir.", "Testi otomatik olarak üç kez denemek belirtiyi gizler.", "Kararsızlık bazen testte değil kodda, gerçek bir yarış durumundadır." ],
+        "followUp" : "Kararsız bir testin neden geçici olarak ayrılmaya bırakıldığını ve bu sürecin nasıl yönetildiğini anlatır mısın?",
+        "sources" : [ "test / Kararsız (flaky) testler" ]
+      }
+    }
+  }, {
+    "id" : "d04",
+    "round" : 1,
+    "topic" : "put patch",
+    "category" : "TECHNICAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 2933,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 2910,
+        "promptTokens" : 1096,
+        "completionTokens" : 125,
+        "rejected" : null
+      } ],
+      "sections" : [ "http-rest / PUT, PATCH ve POST farkı" ],
+      "answer" : {
+        "question" : "PUT ve PATCH isteklerinin temel farkı nedir?",
+        "expectedPoints" : [ "PUT, verilen adresteki kaynağın durumunu gönderilen temsille oluşturur ya da tamamen değiştirir.", "PATCH kısmi değişiklik içindir.", "Bütün alanları gönderen bir form için PUT, tek alanı değiştiren bir düğme için PATCH uygundur." ],
+        "followUp" : "PUT ile gönderilen eksik alanlar nasıl işlenir?",
+        "sources" : [ "http-rest / PUT, PATCH ve POST farkı" ]
+      }
+    }
+  }, {
+    "id" : "d05",
+    "round" : 1,
+    "topic" : "docker imaji cok buyuk",
+    "category" : "TECHNICAL",
+    "level" : "ADVANCED",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : false,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 3879,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 3854,
+        "promptTokens" : 2335,
+        "completionTokens" : 154,
+        "rejected" : null
+      } ],
+      "sections" : [ "docker-dagitim / İmaj ve container farkı", "docker-dagitim / İmaj katmanları ve derleme önbelleği", "docker-dagitim / Volume ile kalıcı veri", "docker-dagitim / Çok aşamalı derleme (multi-stage build)" ],
+      "answer" : {
+        "question" : "Docker imajlarının katman yapısı ve derleme sırasında kullanılan önbellekleme mekanizması nasıl işler?",
+        "expectedPoints" : [ "Docker imajı üst üste binen katmanlardan oluşur.", "Docker derleme sırasında değişmeyen adımları önbellekten alır.", "Bir adımın girdisi değişirse o adım ve aynı aşamada ondan sonra gelen bütün adımlar yeniden çalışır." ],
+        "followUp" : "Bu mekanizmayı etkinleştirmek için Dockerfile'da komutların sıralaması nasıl olmalıdır?",
+        "sources" : [ "docker-dagitim / İmaj katmanları ve derleme önbelleği" ]
+      }
+    }
+  }, {
+    "id" : "d06",
+    "round" : 1,
+    "topic" : "loga ne yazılmamalı",
+    "category" : "TECHNICAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 3570,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 3548,
+        "promptTokens" : 1126,
+        "completionTokens" : 162,
+        "rejected" : null
+      } ],
+      "sections" : [ "hata-yonetimi / Hata kaydında neler yer almaz" ],
+      "answer" : {
+        "question" : "Hata yönetimi sırasında kaydedilmemesi gereken türler nelerdir?",
+        "expectedPoints" : [ "Parolalar, hatalı girilmiş olsa bile.", "Erişim token'ları, oturum kimlikleri, API anahtarları ve veritabanı bağlantı bilgileri.", "Kart numarası, sağlık bilgisi ve kimlik numarası gibi kişisel veriler.", "Parola ya da token içerebilen istek gövdesinin ve Authorization başlığının tamamı." ],
+        "followUp" : "Bu türler neden hata kaydına yazılmamalıdır?",
+        "sources" : [ "hata-yonetimi / Hata kaydında neler yer almaz" ]
+      }
+    }
+  }, {
+    "id" : "d07",
+    "round" : 1,
+    "topic" : "ekipte fikir ayrılığı",
+    "category" : "BEHAVIORAL",
+    "level" : "INTERMEDIATE",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 4269,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 4243,
+        "promptTokens" : 1184,
+        "completionTokens" : 201,
+        "rejected" : null
+      } ],
+      "sections" : [ "davranissal-star / Takımda anlaşmazlık yaşadığın bir durum" ],
+      "answer" : {
+        "question" : "Bir takım arkadaşınla anlaşamadığın bir zamanı anlatır mısın?",
+        "expectedPoints" : [ "Görüşmeci dinlemeyi, kanıta dayanmayı ve karara uymayı arar.", "İyi bir yanıtta karşı tarafın görüşü adil biçimde anlatılır.", "'O bu işi bilmiyordu' demek, anlatan kişi hakkında olumsuz izlenim bırakır.", "Kararın senin istediğin gibi çıkmadığı bir örnek de güçlüdür: itirazını söyledin, karar verildi, sen de destekledin.", "Hiç anlaşmazlık yaşamadım yanıtı çoğu zaman inandırıcı bulunmaz." ],
+        "followUp" : "Bu durumda nasıl kanıt buldun veya nedenini açıkladın?",
+        "sources" : [ "davranissal-star / Takımda anlaşmazlık yaşadığın bir durum" ]
+      }
+    }
+  }, {
+    "id" : "d08",
+    "round" : 1,
+    "topic" : "flutter widget",
+    "category" : "TECHNICAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : false,
+    "docHit" : false,
+    "sectionHit" : false,
+    "sectionFirst" : false,
+    "exchange" : {
+      "status" : 400,
+      "durationMs" : 29,
+      "attempts" : [ ],
+      "sections" : [ ],
+      "answer" : null
+    }
+  }, {
+    "id" : "d09",
+    "round" : 1,
+    "topic" : "mongodb sharding",
+    "category" : "TECHNICAL",
+    "level" : "ADVANCED",
+    "focus" : null,
+    "covered" : false,
+    "docHit" : false,
+    "sectionHit" : false,
+    "sectionFirst" : false,
+    "exchange" : {
+      "status" : 400,
+      "durationMs" : 23,
+      "attempts" : [ ],
+      "sections" : [ ],
+      "answer" : null
+    }
+  }, {
+    "id" : "d10",
+    "round" : 1,
+    "topic" : "satranç açılışları",
+    "category" : "BEHAVIORAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : false,
+    "docHit" : false,
+    "sectionHit" : false,
+    "sectionFirst" : false,
+    "exchange" : {
+      "status" : 400,
+      "durationMs" : 26,
+      "attempts" : [ ],
+      "sections" : [ ],
+      "answer" : null
+    }
+  }, {
+    "id" : "d01",
+    "round" : 2,
+    "topic" : "circular dependency hatasi",
+    "category" : "TECHNICAL",
+    "level" : "INTERMEDIATE",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 3787,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 3764,
+        "promptTokens" : 1974,
+        "completionTokens" : 191,
+        "rejected" : null
+      } ],
+      "sections" : [ "spring-ioc / Döngüsel bağımlılık nasıl çözülür", "nesne-yonelimli / Bağımlılığın tersine çevrilmesi ve test edilebilirlik", "spring-ioc / IoC ve bağımlılık enjeksiyonu nedir" ],
+      "answer" : {
+        "question" : "Döngüsel bağımlılık hatası nedir ve Spring'in bunu açılış aşamasında nasıl ele alır?",
+        "expectedPoints" : [ "Kurucu enjeksiyonunda Spring hiçbirini önce üretemez ve açılışta BeanCurrentlyInCreationException verir.", "Setter ya da alan enjeksiyonunda Spring yarım kurulmuş nesneyi vererek döngüyü çözebilir, ama Spring Boot 2.6'dan beri buna varsayılan olarak izin vermez.", "Döngü çoğu zaman iki sınıfın sorumluluklarının iç içe geçtiğini gösterir; bu yüzden önce sorumluluklar gözden geçirilir." ],
+        "followUp" : "Döngüsel bağımlılığı çözmenin en temiz yolu nedir?",
+        "sources" : [ "spring-ioc / Döngüsel bağımlılık nasıl çözülür" ]
+      }
+    }
+  }, {
+    "id" : "d02",
+    "round" : 2,
+    "topic" : "left join",
+    "category" : "TECHNICAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 4285,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 4263,
+        "promptTokens" : 1133,
+        "completionTokens" : 220,
+        "rejected" : null
+      } ],
+      "sections" : [ "sql-iliskiler / INNER JOIN ve LEFT JOIN farkı" ],
+      "answer" : {
+        "question" : "LEFT JOIN soldaki tablonun tüm satırlarını nasıl getirir ve sağdaki tabloda eşleşme yoksa sütunlar nasıl görünür?",
+        "expectedPoints" : [ "`INNER JOIN` yalnız iki tabloda da eşleşen satırları getirir.", "`LEFT JOIN` soldaki tablonun bütün satırlarını getirir; sağda eşleşme yoksa sağın sütunları `NULL` olur.", "Bu sorgu hiç oturumu olmayan odaları da listeler. `INNER JOIN` yazılsaydı o odalar sonuçta görünmezdi.", "En sık tuzak, sağ tablonun koşulunu `WHERE` içine yazmaktır." ],
+        "followUp" : "Bir odanın birden fazla üyesi veya videosu varsa iki tabloyu birleştirirken satır çoğalması nasıl oluşur ve bunu önlemek için ne yapılmalıdır?",
+        "sources" : [ "sql-iliskiler / INNER JOIN ve LEFT JOIN farkı" ]
+      }
+    }
+  }, {
+    "id" : "d03",
+    "round" : 2,
+    "topic" : "testler bazen geçiyor bazen kalıyor",
+    "category" : "TECHNICAL",
+    "level" : "INTERMEDIATE",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 4089,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 4064,
+        "promptTokens" : 2352,
+        "completionTokens" : 208,
+        "rejected" : null
+      } ],
+      "sections" : [ "test / Kararsız (flaky) testler", "test / Neyi test etmeli", "test / @Transactional testlerin gizlediği hatalar", "docker-dagitim / Sağlık denetimi (health check)" ],
+      "answer" : {
+        "question" : "Kararsız (flaky) testlerin yaygın nedenlerinden birini seçip anlatır mısın?",
+        "expectedPoints" : [ "Saat: Instant.now() kullanan kod gece yarısında ya da yavaş makinede farklı davranır.", "Sabit bekleme: Thread.sleep(500) hızlı makinede boşa bekletir, yavaşta yetmeyebilir.", "Paylaşılan veri: Testler aynı kullanıcı adını eklerse sıra değişince çakışır.", "Sıralamaya güvenmek: ORDER BY olmayan sorgunun ya da HashSet'in sırası garanti değildir.", "Dış servis: Gerçek bir API'ye giden test ağ sorununda kalır." ],
+        "followUp" : "Kararsızlığı önlemek için bu nedenlerden birine yönelik çözüm nasıl uygulanır?",
+        "sources" : [ "test / Kararsız (flaky) testler" ]
+      }
+    }
+  }, {
+    "id" : "d04",
+    "round" : 2,
+    "topic" : "put patch",
+    "category" : "TECHNICAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 3597,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 3575,
+        "promptTokens" : 1096,
+        "completionTokens" : 182,
+        "rejected" : null
+      } ],
+      "sections" : [ "http-rest / PUT, PATCH ve POST farkı" ],
+      "answer" : {
+        "question" : "PUT ve PATCH arasındaki temel fark nedir?",
+        "expectedPoints" : [ "PUT isteğinde istemci hedef adresi bilir; üyelik yoksa oluşur ve 201 döner, varsa değiştirilir ve 200 ya da 24 döner.", "PATCH kısmi değişiklik içindir; aynı gövde PUT ile gönderilseydi eksik alanlar boşaltılır ya da istek geçersiz sayılırdı.", "JSON Merge Patch (RFC 7396) biçiminde null alanı siler, gönderilmeyen alan ise değişmez." ],
+        "followUp" : "İsteği doğrudan sıradan bir Java nesnesine çevirmek bu iki durumu nasıl aynı gösterir?",
+        "sources" : [ "http-rest / PUT, PATCH ve POST farkı" ]
+      }
+    }
+  }, {
+    "id" : "d05",
+    "round" : 2,
+    "topic" : "docker imaji cok buyuk",
+    "category" : "TECHNICAL",
+    "level" : "ADVANCED",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : false,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 3832,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 3807,
+        "promptTokens" : 2335,
+        "completionTokens" : 190,
+        "rejected" : null
+      } ],
+      "sections" : [ "docker-dagitim / İmaj ve container farkı", "docker-dagitim / İmaj katmanları ve derleme önbelleği", "docker-dagitim / Volume ile kalıcı veri", "docker-dagitim / Çok aşamalı derleme (multi-stage build)" ],
+      "answer" : {
+        "question" : "Docker imajlarının katman yapısı ve derleme sırasında kullanılan önbellekleme mekanizması nasıl bir çalışma prensibi izler?",
+        "expectedPoints" : [ "Docker imajı üst üste binen katmanlardan oluşur.", "Docker derleme sırasında değişmeyen adımları önbellekten alır.", "Bir adımın girdisi değişirse o adım ve aynı aşamada ondan sonra gelen bütün adımlar yeniden çalışır.", "Sıra önemlidir: az değişen adımlar üste, sık değişenler alta yazılır." ],
+        "followUp" : "İmaj boyutunu küçültmek ve gereksiz indirmeleri önlemek için `.dockerignore` dosyası nasıl bir rol oynar?",
+        "sources" : [ "docker-dagitim / İmaj katmanları ve derleme önbelleği" ]
+      }
+    }
+  }, {
+    "id" : "d06",
+    "round" : 2,
+    "topic" : "loga ne yazılmamalı",
+    "category" : "TECHNICAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 3337,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 3311,
+        "promptTokens" : 1126,
+        "completionTokens" : 162,
+        "rejected" : null
+      } ],
+      "sections" : [ "hata-yonetimi / Hata kaydında neler yer almaz" ],
+      "answer" : {
+        "question" : "Hata yönetiminde kaydedilmemesi gereken türden veriler nelerdir?",
+        "expectedPoints" : [ "Parolalar, hatalı girilmiş olsa bile.", "Erişim token'ları, oturum kimlikleri, API anahtarları ve veritabanı bağlantı bilgileri.", "Kart numarası, sağlık bilgisi ve kimlik numarası gibi kişisel veriler." ],
+        "followUp" : "DTO'yu olduğu gibi yazmak gizli bir tuzaktır; neden parolayı içeren istek gövdesinin veya Authorization başlığının tamamını kaydetmememiz gerekir?",
+        "sources" : [ "hata-yonetimi / Hata kaydında neler yer almaz" ]
+      }
+    }
+  }, {
+    "id" : "d07",
+    "round" : 2,
+    "topic" : "ekipte fikir ayrılığı",
+    "category" : "BEHAVIORAL",
+    "level" : "INTERMEDIATE",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 3520,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 3494,
+        "promptTokens" : 1184,
+        "completionTokens" : 175,
+        "rejected" : null
+      } ],
+      "sections" : [ "davranissal-star / Takımda anlaşmazlık yaşadığın bir durum" ],
+      "answer" : {
+        "question" : "Bir takım arkadaşınla anlaşamadığın bir zamanı anlatır mısın?",
+        "expectedPoints" : [ "Görüşmeci dinlemeyi, kanıta dayanmayı ve karara uymayı arar.", "İyi bir yanıtta karşı tarafın görüşü adil biçimde anlatılır.", "'O bu işi bilmiyordu' demek, anlatan kişi hakkında olumsuz izlenim bırakır.", "Kararın senin istediğin gibi çıkmadığı bir örnek de güçlüdür: itirazını söyledin, karar verildi, sen de destekledin." ],
+        "followUp" : "Bu durumda nasıl bir kanıt veya deneme yaptın?",
+        "sources" : [ "davranissal-star / Takımda anlaşmazlık yaşadığın bir durum" ]
+      }
+    }
+  }, {
+    "id" : "d08",
+    "round" : 2,
+    "topic" : "flutter widget",
+    "category" : "TECHNICAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : false,
+    "docHit" : false,
+    "sectionHit" : false,
+    "sectionFirst" : false,
+    "exchange" : {
+      "status" : 400,
+      "durationMs" : 25,
+      "attempts" : [ ],
+      "sections" : [ ],
+      "answer" : null
+    }
+  }, {
+    "id" : "d09",
+    "round" : 2,
+    "topic" : "mongodb sharding",
+    "category" : "TECHNICAL",
+    "level" : "ADVANCED",
+    "focus" : null,
+    "covered" : false,
+    "docHit" : false,
+    "sectionHit" : false,
+    "sectionFirst" : false,
+    "exchange" : {
+      "status" : 400,
+      "durationMs" : 22,
+      "attempts" : [ ],
+      "sections" : [ ],
+      "answer" : null
+    }
+  }, {
+    "id" : "d10",
+    "round" : 2,
+    "topic" : "satranç açılışları",
+    "category" : "BEHAVIORAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : false,
+    "docHit" : false,
+    "sectionHit" : false,
+    "sectionFirst" : false,
+    "exchange" : {
+      "status" : 400,
+      "durationMs" : 27,
+      "attempts" : [ ],
+      "sections" : [ ],
+      "answer" : null
+    }
+  }, {
+    "id" : "d01",
+    "round" : 3,
+    "topic" : "circular dependency hatasi",
+    "category" : "TECHNICAL",
+    "level" : "INTERMEDIATE",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 3902,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 3879,
+        "promptTokens" : 1974,
+        "completionTokens" : 195,
+        "rejected" : null
+      } ],
+      "sections" : [ "spring-ioc / Döngüsel bağımlılık nasıl çözülür", "nesne-yonelimli / Bağımlılığın tersine çevrilmesi ve test edilebilirlik", "spring-ioc / IoC ve bağımlılık enjeksiyonu nedir" ],
+      "answer" : {
+        "question" : "Döngüsel bağımlılık hatası neden oluşur ve Spring'in bunu nasıl yönettiğini anlatır mısın?",
+        "expectedPoints" : [ "Kurucu enjeksiyonunda Spring hiçbirini önce üretemez ve açılışta BeanCurrentlyInCreationException verir.", "Setter ya da alan enjeksiyonunda Spring yarım kurulmuş nesneyi vererek döngüyü çözebilir, ama Spring Boot 2.6'dan beri buna varsayılan olarak izin vermez.", "Döngü çoğu zaman iki sınıfın sorumluluklarının iç içe geçtiğini gösterir; bu yüzden önce sorumluluklar gözden geçirilir." ],
+        "followUp" : "Döngüsel bağımlılığı çözmenin en temiz yolu nedir?",
+        "sources" : [ "spring-ioc / Döngüsel bağımlılık nasıl çözülür" ]
+      }
+    }
+  }, {
+    "id" : "d02",
+    "round" : 3,
+    "topic" : "left join",
+    "category" : "TECHNICAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 2874,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 2849,
+        "promptTokens" : 1133,
+        "completionTokens" : 142,
+        "rejected" : null
+      } ],
+      "sections" : [ "sql-iliskiler / INNER JOIN ve LEFT JOIN farkı" ],
+      "answer" : {
+        "question" : "LEFT JOIN soldaki tablonun tüm satırlarını nasıl getirir ve sağdaki eşleşmeyen sütunları nasıl işler?",
+        "expectedPoints" : [ "`INNER JOIN` yalnız iki tabloda da eşleşen satırları getirir.", "`LEFT JOIN` soldaki tablonun bütün satırlarını getirir;", "sağda eşleşme yoksa sağın sütunları `NULL` olur." ],
+        "followUp" : "Bir odanın hiç oturumu olmadığı durumda bu sorgu nasıl sonuç verir?",
+        "sources" : [ "sql-iliskiler / INNER JOIN ve LEFT JOIN farkı" ]
+      }
+    }
+  }, {
+    "id" : "d03",
+    "round" : 3,
+    "topic" : "testler bazen geçiyor bazen kalıyor",
+    "category" : "TECHNICAL",
+    "level" : "INTERMEDIATE",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 8589,
+      "attempts" : [ {
+        "usable" : false,
+        "durationMs" : 4420,
+        "promptTokens" : 2352,
+        "completionTokens" : 220,
+        "rejected" : {
+          "question" : "Yazılım testlerinde kararsızlık (flaky test) yaratan yaygın nedenler nelerdir?",
+          "expectedPoints" : [ "Saat: Instant.now() kullanan kod gece yarısında ya da yavaş makinede farklı davranır.", "Sabit bekleme: Thread.sleep(500) hızlı makinede boşa bekletir, yavaşta yetmeyebilir.", "Paylaşılan veri: Testler aynı kullanıcı adını eklerse sıra değişince çakışır.", "Sıralamaya güvenmek: ORDER BY olmayan sorgunun ya da HashSet'in sırası garanti değildir.", "Dış servis: Gerçek bir API'ye giden test ağ sorununda kalır." ],
+          "followUp" : "Kararsızlık bazen testte değil kodda, gerçek bir yarış durumundadır; silmeden önce bu olasılık incelenir.",
+          "sourceNumbers" : [ 1 ],
+          "promptTokens" : 2352,
+          "completionTokens" : 220
+        }
+      }, {
+        "usable" : true,
+        "durationMs" : 4143,
+        "promptTokens" : 2352,
+        "completionTokens" : 213,
+        "rejected" : null
+      } ],
+      "sections" : [ "test / Kararsız (flaky) testler", "test / Neyi test etmeli", "test / @Transactional testlerin gizlediği hatalar", "docker-dagitim / Sağlık denetimi (health check)" ],
+      "answer" : {
+        "question" : "Kararsız (flaky) testlerin yaygın nedenleri nelerdir?",
+        "expectedPoints" : [ "Saat: Instant.now() kullanan kod gece yarısında ya da yavaş makinede farklı davranır.", "Sabit bekleme: Thread.sleep(500) hızlı makinede boşa bekletir, yavaşta yetmeyebilir.", "Paylaşılan veri: Testler aynı kullanıcı adını eklerse sıra değişince çakışır.", "Sıralamaya güvenmek: ORDER BY olmayan sorgunun ya da HashSet'in sırası garanti değildir.", "Dış servis: Gerçek bir API'ye giden test ağ sorununda kalır." ],
+        "followUp" : "Kararsızlık bazen testte değil kodda, gerçek bir yarış durumundadır; silmeden önce bu olasılık incelenir?",
+        "sources" : [ "test / Kararsız (flaky) testler" ]
+      }
+    }
+  }, {
+    "id" : "d04",
+    "round" : 3,
+    "topic" : "put patch",
+    "category" : "TECHNICAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 2528,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 2503,
+        "promptTokens" : 1096,
+        "completionTokens" : 122,
+        "rejected" : null
+      } ],
+      "sections" : [ "http-rest / PUT, PATCH ve POST farkı" ],
+      "answer" : {
+        "question" : "PUT ve PATCH arasındaki temel fark nedir?",
+        "expectedPoints" : [ "PUT, verilen adresteki kaynağın durumunu gönderilen temsille oluşturur ya da tamamen değiştirir.", "PATCH kısmi değişiklik içindir.", "Bütün alanları gönderen bir form için PUT, tek alanı değiştiren bir düğme için PATCH uygundur." ],
+        "followUp" : "PUT ve PATCH arasındaki fark nasıl belirlenir?",
+        "sources" : [ "http-rest / PUT, PATCH ve POST farkı" ]
+      }
+    }
+  }, {
+    "id" : "d05",
+    "round" : 3,
+    "topic" : "docker imaji cok buyuk",
+    "category" : "TECHNICAL",
+    "level" : "ADVANCED",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : false,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 3343,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 3319,
+        "promptTokens" : 2335,
+        "completionTokens" : 165,
+        "rejected" : null
+      } ],
+      "sections" : [ "docker-dagitim / İmaj ve container farkı", "docker-dagitim / İmaj katmanları ve derleme önbelleği", "docker-dagitim / Volume ile kalıcı veri", "docker-dagitim / Çok aşamalı derleme (multi-stage build)" ],
+      "answer" : {
+        "question" : "Docker imajlarının katman yapısı ve derleme önbelleği nasıl işler?",
+        "expectedPoints" : [ "Docker imajı üst üste binen katmanlardan oluşur.", "Docker derleme sırasında değişmeyen adımları önbellekten alır.", "Bir adımın girdisi değişirse o adım ve aynı aşamada ondan sonra gelen bütün adımlar yeniden çalışır.", "Sıra önemlidir: az değişen adımlar üste, sık değişenler alta yazılır." ],
+        "followUp" : "Katman eklenirken neden önceki katmandan dosya çıkarılabilir?",
+        "sources" : [ "docker-dagitim / İmaj katmanları ve derleme önbelleği" ]
+      }
+    }
+  }, {
+    "id" : "d06",
+    "round" : 3,
+    "topic" : "loga ne yazılmamalı",
+    "category" : "TECHNICAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 3528,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 3500,
+        "promptTokens" : 1126,
+        "completionTokens" : 172,
+        "rejected" : null
+      } ],
+      "sections" : [ "hata-yonetimi / Hata kaydında neler yer almaz" ],
+      "answer" : {
+        "question" : "Hata yönetimi sırasında kaydedilmemesi gereken türler nelerdir?",
+        "expectedPoints" : [ "Parolalar, hatalı girilmiş olsa bile.", "Erişim token'ları, oturum kimlikleri, API anahtarları ve veritabanı bağlantı bilgileri.", "Kart numarası, sağlık bilgisi ve kimlik numarası gibi kişisel veriler.", "Parola ya da token içerebilen istek gövdesinin ve Authorization başlığının tamamı." ],
+        "followUp" : "DTO'yu olduğu gibi yazmak gizli bir tuzaktır; bunun neden böyle olduğunu anlatır mısın?",
+        "sources" : [ "hata-yonetimi / Hata kaydında neler yer almaz" ]
+      }
+    }
+  }, {
+    "id" : "d07",
+    "round" : 3,
+    "topic" : "ekipte fikir ayrılığı",
+    "category" : "BEHAVIORAL",
+    "level" : "INTERMEDIATE",
+    "focus" : null,
+    "covered" : true,
+    "docHit" : true,
+    "sectionHit" : true,
+    "sectionFirst" : true,
+    "exchange" : {
+      "status" : 200,
+      "durationMs" : 4172,
+      "attempts" : [ {
+        "usable" : true,
+        "durationMs" : 4148,
+        "promptTokens" : 1184,
+        "completionTokens" : 211,
+        "rejected" : null
+      } ],
+      "sections" : [ "davranissal-star / Takımda anlaşmazlık yaşadığın bir durum" ],
+      "answer" : {
+        "question" : "Bir takım arkadaşınla anlaşamadığın bir zamanı anlatır mısın?",
+        "expectedPoints" : [ "Görüşmeci dinlemeyi, kanıta dayanmayı ve karara uymayı arar.", "İyi bir yanıtta karşı tarafın görüşü adil biçimde anlatılır.", "'O bu işi bilmiyordu' demek, anlatan kişi hakkında olumsuz izlenim bırakır.", "Kararın senin istediğin gibi çıkmadığı bir örnek de güçlüdür: itirazını söyledin, karar verildi, sen de destekledin.", "Hiç anlaşmazlık yaşamadım yanıtı çoğu zaman inandırıcı bulunmaz." ],
+        "followUp" : "Kararın sonucunda ne oldu ve bu süreçten sonra ekibin tartışma yöntemlerinde nasıl bir değişiklik oldu?",
+        "sources" : [ "davranissal-star / Takımda anlaşmazlık yaşadığın bir durum" ]
+      }
+    }
+  }, {
+    "id" : "d08",
+    "round" : 3,
+    "topic" : "flutter widget",
+    "category" : "TECHNICAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : false,
+    "docHit" : false,
+    "sectionHit" : false,
+    "sectionFirst" : false,
+    "exchange" : {
+      "status" : 400,
+      "durationMs" : 20,
+      "attempts" : [ ],
+      "sections" : [ ],
+      "answer" : null
+    }
+  }, {
+    "id" : "d09",
+    "round" : 3,
+    "topic" : "mongodb sharding",
+    "category" : "TECHNICAL",
+    "level" : "ADVANCED",
+    "focus" : null,
+    "covered" : false,
+    "docHit" : false,
+    "sectionHit" : false,
+    "sectionFirst" : false,
+    "exchange" : {
+      "status" : 400,
+      "durationMs" : 22,
+      "attempts" : [ ],
+      "sections" : [ ],
+      "answer" : null
+    }
+  }, {
+    "id" : "d10",
+    "round" : 3,
+    "topic" : "satranç açılışları",
+    "category" : "BEHAVIORAL",
+    "level" : "BEGINNER",
+    "focus" : null,
+    "covered" : false,
+    "docHit" : false,
+    "sectionHit" : false,
+    "sectionFirst" : false,
+    "exchange" : {
+      "status" : 400,
+      "durationMs" : 27,
+      "attempts" : [ ],
+      "sections" : [ ],
+      "answer" : null
+    }
+  } ],
+  "sectionTexts" : {
+    "davranissal-star / Takımda anlaşmazlık yaşadığın bir durum" : "\"Bir takım arkadaşınla anlaşamadığın bir zamanı anlat\" sorusu, haklı çıkıp çıkmadığını değil, fikir ayrılığını nasıl yönettiğini ölçer. Görüşmeci dinlemeyi, kanıta dayanmayı ve karara uymayı arar.\n\nSTAR ile kurgusal bir örnek yanıt:\n\n- **Durum:** Dönem projesinde ben video kuyruğunu veritabanında tutmak istedim, bir arkadaşım bellekte tutmayı savundu.\n- **Görev:** İki gün içinde karar verip ekibin geri kalanını bekletmemek gerekiyordu.\n- **Eylem:** Önce onun gerekçesini sordum; hız ve kod sadeliğiydi. Uygulama yeniden başladığında kuyruğun kaybolacağını küçük bir denemeyle gösterdim. Ölçüm yaptık, bizim yükümüzde veritabanı gecikmesi fark edilmiyordu. Onun sadelik kaygısı için de tabloyu tek sınıfın arkasına koymayı önerdim.\n- **Sonuç:** Veritabanında karar kıldık ve kararı gerekçesiyle not ettik. Sonraki tartışmalarda da önce kısa deneme yapmaya başladık.\n\nİyi bir yanıtta karşı tarafın görüşü adil biçimde anlatılır. \"O bu işi bilmiyordu\" demek, anlatan kişi hakkında olumsuz izlenim bırakır. Kararın senin istediğin gibi çıkmadığı bir örnek de güçlüdür: itirazını söyledin, karar verildi, sen de destekledin.\n\n\"Hiç anlaşmazlık yaşamadım\" yanıtı çoğu zaman inandırıcı bulunmaz, ama çözüm olay uydurmak değildir. Kütüphane seçimi ya da iş bölümü gibi küçük bir gerçek fikir ayrılığı yeterlidir; kişisel bir kavga seçilmez. Gerçekten yoksa bunu açıkça söyle ve böyle bir durumda ne yapacağını, varsayım olduğunu belirterek anlat.",
+    "docker-dagitim / Sağlık denetimi (health check)" : "Bir sürecin çalışıyor olması, istek karşılayabildiği anlamına gelmez. Sağlık denetimi (health check) uygulamaya düzenli olarak \"hazır mısın\" diye sorar.\n\n```dockerfile\nHEALTHCHECK --interval=30s --timeout=3s --start-period=40s --retries=3 \\\n  CMD curl -f http://localhost:8080/actuator/health || exit 1\n```\n\nKomut 0 ile biterse container sağlıklı, art arda belirlenen sayıda başarısız olursa `unhealthy` sayılır. `start-period`, açılışı uzun süren uygulamalarda ilk hataların sayılmamasını sağlar. Örnekteki `curl` imajda bulunmalıdır; küçük imajlarda olmayabilir.\n\nDocker, sağlıksız container'ı kendiliğinden yeniden başlatmaz; yalnız durumunu işaretler. `restart: always` süreç sonlandığında çalışır. Docker Swarm sağlıksız container'ın yerine yenisini başlatır. Kubernetes ise `Dockerfile` içindeki `HEALTHCHECK` komutunu kullanmaz; pod tanımındaki `livenessProbe` başarısız olursa container'ı yeniden başlatır.\n\nİki soru ayrılmalıdır. Canlılık (liveness): süreç takıldı mı, yeniden başlatmak gerekir mi? Hazır olma (readiness): şu anda istek gönderilebilir mi? Spring Boot Actuator bunları `/actuator/health/liveness` ve `/actuator/health/readiness` olarak sunabilir.\n\nCanlılık denetimine veritabanını katmak yaygın bir hatadır. Veritabanı bir dakika kesilince bütün kopyalar yeniden başlatılır; sorun çözülmez, büyür. Dış bağımlılık gerekiyorsa hazır olma denetimine konur. Sağlık ucunun ayrıntılı çıktısı herkese açılmaz, sürüm ve altyapı bilgisi sızdırabilir.",
+    "docker-dagitim / Volume ile kalıcı veri" : "Container silinince yazılabilir katmanı da silinir. Veritabanı dosyaları gibi kalması gereken veri container'ın dışında, bir volume içinde tutulur.\n\n```yaml\nservices:\n  db:\n    image: mysql:8.4\n    volumes:\n      - db-verisi:/var/lib/mysql\n\nvolumes:\n  db-verisi:\n```\n\nÖrnekte parola ayarı yoktur; MySQL imajı `MYSQL_ROOT_PASSWORD` gibi bir ayar verilmeden ilk kurulumu yapmaz. Üç saklama seçeneği vardır. **Volume**, Docker'ın yönettiği depolama alanıdır ve kalıcı uygulama verisi için önerilir. **Bind mount**, bilgisayardaki belirli bir klasörü container'a bağlar; geliştirme sırasında kaynak kodu ya da ayar dosyasını paylaşmak için uygundur, ama o makinenin klasör düzenine bağımlıdır. **tmpfs** yalnız bellekte durur, geçici ve hassas veri içindir.\n\n`docker compose down` container'ları kaldırır, adlandırılmış volume'ler kalır. `docker compose down -v` ise dosyada tanımlı volume'leri de siler; veritabanını kaybetmenin en sık görülen yoludur.\n\nVolume yedek değildir. Disk bozulursa ya da yanlış bir `DELETE` çalışırsa veri gider. Çalışan veritabanının dosyalarını kopyalamak da tutarsız sonuç verebilir; yedek `mysqldump` gibi bir araçla alınır ve geri yüklemesi denenir.\n\nİkinci bir tuzak ilk kurulum ayarlarıdır. MySQL imajı `MYSQL_ROOT_PASSWORD` gibi değişkenleri yalnız veri klasörü boşken uygular. Volume dolduktan sonra bu değeri değiştirmek parolayı değiştirmez.",
+    "docker-dagitim / Çok aşamalı derleme (multi-stage build)" : "Çok aşamalı derleme, tek `Dockerfile` içinde derleme ortamı ile çalışma ortamını ayırır. Her `FROM` yeni bir aşama başlatır; son aşamaya yalnız gereken dosyalar kopyalanır.\n\n```dockerfile\nFROM eclipse-temurin:25-jdk AS derleme\nWORKDIR /app\nCOPY . .\nRUN ./mvnw package -DskipTests\n\nFROM eclipse-temurin:25-jre\nWORKDIR /app\nCOPY --from=derleme /app/target/oda-api.jar app.jar\nUSER 1000\nENTRYPOINT [\"java\", \"-jar\", \"app.jar\"]\n```\n\nİlk aşamada JDK, Maven ve kaynak kod vardır. Son imaja yalnız JRE ile `jar` dosyası girer. İmaj küçülür, daha hızlı indirilir ve saldırganın kullanabileceği araç sayısı azalır. Kaynak kod da dağıtılmaz.\n\nÇok aşamalı derleme kullanılmazsa `jar` dosyası genellikle bilgisayarda derlenip imaja kopyalanır. O durumda sonuç, derleyen kişinin Java sürümüne bağlı kalır. Çok aşamalı derlemede ortam imajın içinde tanımlıdır.\n\nÖrnek kısa tutulmuştur; `COPY . .` yerine önce `pom.xml` kopyalanıp bağımlılıklar ayrı adımda indirilirse önbellekten daha iyi yararlanılır. `-DskipTests` yazılıyorsa testler imaj üretilmeden önce CI hattında çalıştırılmalıdır, yoksa sınanmamış kod yayımlanır.\n\nİlk aşamadaki bir parola son imajın katmanlarına girmez, ama derleme önbelleğinde kalabilir. Derlemede gizli bilgi gerekiyorsa `RUN --mount=type=secret` kullanılır.",
+    "docker-dagitim / İmaj katmanları ve derleme önbelleği" : "Docker imajı üst üste binen katmanlardan (layer) oluşur. `Dockerfile` içinde dosya sistemini değiştiren `COPY`, `ADD` ve `RUN` komutları yeni katman üretir. Docker derleme sırasında değişmeyen adımları önbellekten alır. Bir adımın girdisi değişirse o adım ve aynı aşamada ondan sonra gelen bütün adımlar yeniden çalışır.\n\nBu nedenle sıra önemlidir: az değişen adımlar üste, sık değişenler alta yazılır.\n\n```dockerfile\nCOPY pom.xml mvnw ./\nCOPY .mvn .mvn\nRUN ./mvnw dependency:go-offline\nCOPY src src\nRUN ./mvnw package -DskipTests\n```\n\nBağımlılıklar yalnız `pom.xml` değişince yeniden indirilir. Tek satırda `COPY . .` yazılsaydı bir Java dosyasındaki küçük değişiklik bütün kütüphaneleri baştan indirtirdi.\n\n`.dockerignore` dosyası `target`, `.git` ve `.env` gibi dosyaları derleme bağlamının dışında tutar. Hem önbelleğin gereksiz bozulmasını hem gizli dosyaların imaja girmesini önler.\n\nKatmanlar eklemelidir. Bir katmanda eklenen dosyayı sonraki `RUN rm` komutu imajdan silmez, yalnız gizler; boyut küçülmez ve dosya eski katmandan çıkarılabilir. Bir parola imaja bir kez girdiyse sonraki satırda silmek yetmez, parola değiştirilir. Paket kurulumunda indirme ve temizlik bu yüzden aynı `RUN` satırında yapılır.",
+    "docker-dagitim / İmaj ve container farkı" : "İmaj (image), uygulamayı çalıştırmak için gereken dosyaları ve başlangıç ayarlarını içeren salt okunur pakettir. Container, imajdan başlatılan ve yalıtılmış çalışan süreçtir. İlişki, sınıf ile nesne arasındakine benzer: bir imajdan aynı anda birçok container çalışabilir.\n\n```bash\ndocker build -t oda-api:1.0 .\ndocker run -p 8080:8080 oda-api:1.0\n```\n\nİlk komut `Dockerfile` dosyasından imaj üretir, ikincisi container başlatır. `-p 8080:8080` içindeki ilk sayı bilgisayarın, ikincisi container'ın portudur. `Dockerfile` içindeki `EXPOSE` portu dışarı açmaz, yalnız hangi portun kullanıldığını belgeler.\n\nContainer çalışırken yazılan dosyalar, o yola bir volume bağlanmadıysa imajın üstündeki ince yazılabilir katmana gider ve container silinince kaybolur. Bu yüzden çalışan container'ın içine girip dosya düzeltmek kalıcı bir çözüm değildir; `Dockerfile` değiştirilir ve yeni imaj üretilir.\n\nDocker'ın çözdüğü sorun \"bende çalışıyordu\" durumudur: Java sürümü, işletim sistemi paketleri ve uygulama birlikte taşınır. Ortam farkı tamamen yok olmaz; ayarlar, veri ve işlemci mimarisi (ARM ile x86) hâlâ farklı olabilir.\n\nİmaj etiketi olarak `latest` yazmak yanıltıcıdır. \"En yeni\" anlamına geleceği garanti değildir ve hangi sürümün çalıştığını söylemez. Canlı ortamda sürüm numarası kullanılır.",
+    "hata-yonetimi / Hata kaydında neler yer almaz" : "Hata kaydı (log) sorunu bulmaya yetecek bilgiyi taşır, ama ele geçirildiğinde zarar verecek veriyi taşımaz. Kayıtlar genellikle merkezi bir sisteme akar, uzun süre saklanır ve veritabanından daha çok kişi tarafından görülür.\n\nKayda yazılmaması gerekenler:\n\n- Parolalar, hatalı girilmiş olsa bile. Yanlış girilen parola doğrusuna çok benzeyebilir ya da kullanıcının başka bir sitedeki parolası olabilir.\n- Erişim token'ları, oturum kimlikleri, API anahtarları ve veritabanı bağlantı bilgileri.\n- Kart numarası, sağlık bilgisi ve kimlik numarası gibi kişisel veriler.\n- Parola ya da token içerebilen istek gövdesinin ve `Authorization` başlığının tamamı.\n\nYazılması yararlı olanlar: zaman, istek kimliği, kullanıcının iç `id` değeri, işlem adı, ilgili kaydın `id`'si ve exception'ın kendisi. Exception mesajı da kişisel veri taşıyabilir; MySQL'in benzersizlik hatası tekrar eden değeri, örneğin bir e-posta adresini, mesaja yazar.\n\nDTO'yu olduğu gibi yazmak gizli bir tuzaktır. `record` türünün ürettiği `toString` bütün alanları basar; `log.info(\"Giriş: {}\", girisIstegi)` satırı parolayı kayda geçirir.\n\nDüzeyler de anlam taşır. Kullanıcının hatalı girdisi `ERROR` değildir, uyarı sistemini gereksiz çaldırır. `ERROR` birinin bakması gereken durumlar içindir. Kullanıcıdan gelen metin satır sonu karakterlerinden arındırılmalıdır; yoksa saldırgan sahte bir kayıt satırı ekleyebilir (log injection).",
+    "http-rest / PUT, PATCH ve POST farkı" : "\"POST oluşturur, PUT günceller\" ezberi eksiktir. HTTP'de `PUT`, verilen adresteki kaynağın durumunu gönderilen temsille oluşturur ya da tamamen değiştirir. `POST`, gönderilen içeriği kaynağın kendi kurallarına göre işler; oluşturma bunun en yaygın kullanımıdır.\n\nBelirleyici soru, adresi kimin seçtiğidir. `POST /rooms` isteğinde yeni odanın `id` değerini sunucu verir. `PUT /rooms/42/members/7` isteğinde istemci adresi bilir; üyelik yoksa oluşur ve 201, varsa değiştirilir ve 200 ya da 204 döner. İstek tekrarlanınca ikinci bir üyelik oluşmaz.\n\n`PATCH` kısmi değişiklik içindir:\n\n```http\nPATCH /rooms/42\n{ \"name\": \"Fizik Odası\" }\n```\n\nBurada kapasite aynı kalır. `PUT` ise kaynağın tamamını bekler; aynı gövde `PUT` ile gönderilseydi eksik alanlar boşaltılır ya da istek geçersiz sayılırdı.\n\n`PATCH` uygularken \"alan gönderilmedi\" ile \"alan `null` gönderildi\" ayrılmalıdır. JSON Merge Patch (RFC 7396) biçiminde `null` alanı siler, gönderilmeyen alan ise değişmez. İsteği doğrudan sıradan bir Java nesnesine çevirmek bu iki durumu aynı gösterir.\n\nBütün alanları gönderen bir form için `PUT`, tek alanı değiştiren bir düğme için `PATCH` uygundur. Oturum başlatmak gibi kaynağın değiştirilmesine benzemeyen işlemler `POST` ile yapılır.",
+    "nesne-yonelimli / Bağımlılığın tersine çevrilmesi ve test edilebilirlik" : "Bağımlılığın tersine çevrilmesi ilkesi (dependency inversion principle, DIP), iş kuralının ayrıntıya değil soyutlamaya bağlanmasını söyler. Bağımlılık enjeksiyonu (dependency injection, DI) ise nesnenin ihtiyaç duyduğu şeyi kendisinin oluşturmaması, dışarıdan almasıdır. Biri tasarım ilkesi, diğeri bunu uygulamaya yarayan tekniktir.\n\n```java\nclass OturumServisi {\n    private final Clock saat;\n\n    OturumServisi(Clock saat) {\n        this.saat = saat;\n    }\n\n    boolean basladiMi(Instant baslangic) {\n        return !saat.instant().isBefore(baslangic);\n    }\n}\n```\n\nSınıf `Instant.now()` çağırsaydı \"tam başlangıç anı\" durumu güvenilir biçimde test edilemezdi, çünkü saat test çalışırken ilerler. `Clock` dışarıdan geldiği için testte `Clock.fixed(...)` verilir, saat istenen ana sabitlenir ve sonuç her çalıştırmada aynı olur.\n\nDI kullanıp ilkeyi yine de çiğnemek mümkündür. İş kuralı kurucudan `SmtpEpostaIstemcisi` alıyorsa nesne enjekte edilmiştir, ama kural hâlâ somut altyapıya bağlıdır. `BildirimGonderici` arayüzünü almak bağımlılığı çevirir.\n\nHer sınıf için arayüz gerekmez. Dış sistem, saat, rastgelelik ve dosya gibi testte değiştirilmesi gereken noktalar en çok yarar sağlanan yerlerdir. Yalnız hesap yapan bir sınıf doğrudan kullanılabilir.",
+    "spring-ioc / Döngüsel bağımlılık nasıl çözülür" : "Döngüsel bağımlılık (circular dependency), A bean'inin B'ye, B'nin de A'ya ihtiyaç duymasıdır. Kurucu enjeksiyonunda Spring hiçbirini önce üretemez ve açılışta `BeanCurrentlyInCreationException` verir. Setter ya da alan enjeksiyonunda Spring yarım kurulmuş nesneyi vererek döngüyü çözebilir, ama Spring Boot 2.6'dan beri buna varsayılan olarak izin vermez.\n\nÖrnek olarak `OdaServisi` oda silinince `OturumServisi`'ni, `OturumServisi` de oda denetimi için `OdaServisi`'ni çağırsın. Çözüm yolları:\n\n- **Ortak işi ayırmak.** Oda denetimi `OdaErisimi` adlı üçüncü bir sınıfa alınır, iki servis de ona bağlanır. Genellikle en temiz yol budur.\n- **Bağımlılığın yönünü değiştirmek.** `OturumServisi` oda bilgisini servisten değil doğrudan depodan okur.\n- **Olay yayımlamak.** `OdaServisi`, `ApplicationEventPublisher` ile \"oda silindi\" olayını yayımlar, `OturumServisi` bu olayı dinler. Bağ gevşer, ama akış kodda daha zor izlenir.\n\n`@Lazy` ile bağımlılığı ilk kullanıma kadar ertelemek hatayı susturur, tasarımı düzeltmez. `spring.main.allow-circular-references=true` ayarı da öyledir ve yalnız setter ya da alan enjeksiyonundaki döngüde işe yarar; iki taraf da kurucu kullanıyorsa hata sürer. Döngü çoğu zaman iki sınıfın sorumluluklarının iç içe geçtiğini gösterir; bu yüzden önce sorumluluklar gözden geçirilir.",
+    "spring-ioc / IoC ve bağımlılık enjeksiyonu nedir" : "Kontrolün tersine çevrilmesi (Inversion of Control, IoC), nesneleri oluşturma ve birbirine bağlama işinin uygulama kodundan alınıp çerçeveye verilmesidir. Bağımlılık enjeksiyonu (Dependency Injection, DI) bunun bir yoludur: sınıf ihtiyacını `new` ile üretmez, dışarıdan alır.\n\n```java\n@Service\nclass OdaServisi {\n    private final OdaDeposu odaDeposu;\n\n    OdaServisi(OdaDeposu odaDeposu) {\n        this.odaDeposu = odaDeposu;\n    }\n}\n```\n\nSpring'de bu işi IoC kapsayıcısı (container), yani `ApplicationContext` yapar. Uygulama açılırken bean tanımlarını toplar, bağımlılıkları çözer, nesneleri doğru sırayla üretir. Kapsayıcının yönettiği nesneye bean denir. Uygulama kodunda `new OdaServisi(...)` ile oluşturulan nesne bean değildir (`@Bean` metodunun döndürdüğü nesne bunun dışındadır); ona Spring bağımlılık vermez, `@Transactional` gibi özellikler de uygulanmaz.\n\nKazanç üç yerdedir. Sınıf somut uygulamaya bağlı kalmaz, testte sahte bir `OdaDeposu` verilebilir ve nesnelerin nasıl kurulduğu tek yerde yönetilir.\n\nIoC ile DI aynı şey değildir. IoC genel ilkedir; olayları dinleyen metotların çerçeve tarafından çağrılması da IoC örneğidir. DI bu ilkenin nesne bağlama için kullanılan biçimidir. DI kullanmak için Spring şart değildir, kurucudan nesne almak da DI'dır.",
+    "sql-iliskiler / INNER JOIN ve LEFT JOIN farkı" : "`INNER JOIN` yalnız iki tabloda da eşleşen satırları getirir. `LEFT JOIN` soldaki tablonun bütün satırlarını getirir; sağda eşleşme yoksa sağın sütunları `NULL` olur.\n\n```sql\nSELECT r.name, s.start_time\nFROM room r\nLEFT JOIN study_session s ON s.room_id = r.id;\n```\n\nBu sorgu hiç oturumu olmayan odaları da listeler. `INNER JOIN` yazılsaydı o odalar sonuçta görünmezdi. Eşleşmeyenleri bulmak için `WHERE s.id IS NULL` eklenir: \"hiç oturumu olmayan odalar\".\n\nEn sık tuzak, sağ tablonun koşulunu `WHERE` içine yazmaktır. `LEFT JOIN ... WHERE s.status = 'ACTIVE'` sorgusu, eşleşmeyen satırlarda `s.status` `NULL` olduğu için onları eler ve sorgu `INNER JOIN` gibi davranır. Bütün odalar isteniyorsa koşul `ON` kısmına yazılır: `ON s.room_id = r.id AND s.status = 'ACTIVE'`.\n\nİkinci tuzak satır çoğalmasıdır. Bir odanın 3 üyesi ve 4 videosu varsa iki tabloyu birlikte bağlamak 12 satır üretir ve `COUNT(*)` yanlış çıkar. Ayrı alt sorgularla saymak ya da `COUNT(DISTINCT m.user_id)` kullanmak gerekir.\n\n`RIGHT JOIN`, tabloların yeri değiştirilmiş `LEFT JOIN`'dir. MySQL'de `FULL OUTER JOIN` yoktur; gerektiğinde bir `LEFT JOIN` ile bir `RIGHT JOIN` sorgusu `UNION` ile birleştirilir. `room FULL JOIN ...` yazımı çoğunlukla hata verir; tabloya takma ad verilmemiş ve sütunlar tablo adı olmadan yazılmışsa ise çalışır: `FULL` takma ad sayılır ve `INNER JOIN` sonucu döner.",
+    "test / @Transactional testlerin gizlediği hatalar" : "Spring'de test metoduna ya da sınıfına `@Transactional` yazılırsa test bir transaction içinde çalışır ve varsayılan olarak sonunda geri alınır (rollback). Veritabanı temiz kalır, sonraki test etkilenmez. Kullanışlıdır, ama üç tür hatayı gizleyebilir.\n\n**Flush yapılmaması.** Transaction commit edilmediği için bekleyen değişiklikler veritabanına hiç gönderilmeyebilir. Örneğin bekleyen bir `UPDATE`'in yol açacağı `UNIQUE` ihlali görünmez ve test yanlışlıkla geçer. Çözüm, doğrulamadan önce `entityManager.flush()` çağırmaktır.\n\n**Bağlamın açık kalması.** Kalıcılık bağlamı test boyunca yaşar. Canlıda transaction bittikten sonra okunduğu için `LazyInitializationException` verebilecek bir ilişki testte sorunsuz okunur. Ayrıca `find`, veritabanı yerine bağlamdaki nesneyi döndürür. Kaydın gerçekten yazıldığını görmek için önce `entityManager.flush()`, sonra `entityManager.clear()` çağrılır; yalnız `clear()` çağrılırsa gönderilmemiş değişiklikler kaybolur.\n\n**Eksik `@Transactional`.** Servis metodunda ek açıklama unutulmuşsa test kendi transaction'ını sağladığı için hata görülmez.\n\nGeri alma yalnız testin thread'indeki transaction için geçerlidir. `RANDOM_PORT` ile gerçek sunucuya HTTP isteği gönderilirse iş başka thread'de ve başka transaction'da yapılır, kayıtlar kalır. `REQUIRES_NEW` ile açılan transaction da geri alınmaz.\n\nCommit sonrası çalışan olaylar, kilit ve eşzamanlılık sınanıyorsa test `@Transactional` yapılmaz; veri elle temizlenir. Basit depo sorgularında ise `@Transactional` test yeterlidir.",
+    "test / Kararsız (flaky) testler" : "Kararsız test (flaky test), kod değişmediği hâlde bazen geçen bazen kalan testtir. Asıl zararı güveni yok etmesidir: ekip kırmızı sonucu \"yine o test\" diye geçmeye başlar ve gerçek hatayı da kaçırır.\n\nYaygın nedenler ve çözümleri:\n\n- **Saat:** `Instant.now()` kullanan kod gece yarısında ya da yavaş makinede farklı davranır. `Clock` enjekte edilir, testte `Clock.fixed(...)` verilir.\n- **Sabit bekleme:** `Thread.sleep(500)` hızlı makinede boşa bekletir, yavaşta yetmeyebilir. Koşul sağlanana kadar üst sınırla bekleyen bir araç, örneğin Awaitility kullanılır.\n- **Paylaşılan veri:** Testler aynı kullanıcı adını eklerse sıra değişince çakışır. Her test benzersiz veri üretir.\n- **Sıralamaya güvenmek:** `ORDER BY` olmayan sorgunun ya da `HashSet`'in sırası garanti değildir. Sorguya sıra eklenir ya da sırasız karşılaştırma yapılır.\n- **Dış servis:** Gerçek bir API'ye giden test ağ sorununda kalır. Yerine taklit sunucu konur.\n- **Sabit port:** Port doluysa test başlamaz, rastgele port seçilir.\n\nTesti otomatik olarak üç kez denemek belirtiyi gizler. Neden hemen bulunamıyorsa test geçici olarak ayrılır, kaydı açılır ve bir sahibi olur. Kararsızlık bazen testte değil kodda, gerçek bir yarış durumundadır; silmeden önce bu olasılık incelenir.",
+    "test / Neyi test etmeli" : "Testin değeri, bozulduğunda zarar verecek davranışı yakalamasındadır. Öncelik karar veren koddadır: iş kuralları, koşullar, hesaplar, yetki denetimleri ve hata yolları.\n\n\"Odaya en çok beş kişi katılabilir\" kuralı için iyi bir liste şöyledir:\n\n- Dört üye varken katılım başarılı olur (sınırın hemen altı).\n- Beş üye varken `OdaDoluException` oluşur (sınırın kendisi).\n- Zaten üye olan kişi ikinci kez eklenmez.\n- Oda yoksa uygun hata döner.\n- Giriş yapmamış kullanıcı reddedilir (API böyle ayarlandıysa 401).\n- Son boş yer için aynı anda gelen iki istekten yalnız biri başarılı olur (gerçek veritabanıyla).\n\nHatalar çoğunlukla sınır değerlerde çıkar: sıfır, bir, en büyük değer, boş liste, `null`, gün dönümü. Yalnız başarılı yolu sınamak en yaygın eksikliktir.\n\nTest yazılmasına gerek olmayan yerler de vardır: `get` ve `set` metotları, çerçevenin kendi davranışı, yalnız başka metodu çağıran satırlar.\n\nBir hata bulunduğunda önce onu yeniden üreten test yazılır, sonra kod düzeltilir. Test düzeltmeden önce kırmızı olmalıdır; aksi hâlde hatayı yakaladığı kanıtlanmış olmaz. Bu test aynı hatanın geri gelmesini de önler (regression test).\n\nTest adı davranışı söyler: `katil_odaDoluysa_hataVerir`, `test1` adından çok daha yararlıdır."
+  }
+}
