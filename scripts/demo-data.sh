@@ -3,8 +3,9 @@
 # Kullanım: scripts/demo-data.sh   (uygulama dev profiliyle açık olmalı)
 # Tekrar çalıştırılabilir. Sondaki listenin istekleri aynı cevabı versin diye bir prova sonrasında
 # üyelikleri, rolleri, oda ayarlarını ve video sırasını geri alır; durumu ilerlemiş oturumun yerine
-# yenisini açar. Aynı gün içinde, dokunulmamış veride hiçbir şey açmaz ve değiştirmez; sonraki günlerde
-# geçmişte kalan planlı mülakatın tarihini ileri alır ve süresi dolan davet kodunun yerine yenisini üretir.
+# yenisini açar. Çalışan oturum sürerken (yaklaşık 12 saat), dokunulmamış veride hiçbir şey açmaz ve
+# değiştirmez; sonrasında biten oturumun yerine yenisini açar, geçmişte kalan planlı mülakatın tarihini
+# ileri alır ve süresi dolan davet kodunun yerine yenisini üretir.
 # Ortam değişkenleri:
 #   BASE_URL              varsayılan http://localhost:8080
 #   DEMO_ALLOW_REMOTE=1   localhost dışındaki bir adrese de yazmaya izin verir. Bu betik parolası
@@ -205,20 +206,57 @@ video() {
       "$(jq -cn --arg t "$4" --argjson s "$5" '{title:$t,position:$s}')"
   fi
 }
-CALISMA_ID=""
-calisma() { # calisma SAHIP ODA BASLIK DURUM -> CALISMA_ID  (yalnız bu durumdaki oturum yeniden kullanılır)
-  gerekli "$1" GET "/api/study-sessions?roomId=$2&size=100"
-  CALISMA_ID=$(jq -r --arg t "$3" --arg d "$4" \
-    '[.content[] | select(.title == $t and .status == $d)][0].id // empty' <<<"$CEVAP")
-  [[ -n "$CALISMA_ID" ]] && return
-  gerekli "$1" POST /api/study-sessions "$(jq -cn --arg t "$3" --argjson r "$2" \
-    '{title:$t,roomId:$r,focusMinutes:25,breakMinutes:5,rounds:4}')"
-  CALISMA_ID=$(alan .id)
-  if [[ "$4" != PLANNED ]]; then
-    gerekli "$1" PATCH "/api/study-sessions/$CALISMA_ID" '{"status":"RUNNING"}'
+# mesaj YAZAN ODA ICERIK  (yazanın aynı içerikli mesajı varsa yenisi yazılmaz)
+mesaj() {
+  local y="ID_$1"
+  gerekli "$1" GET "/api/rooms/$2/messages?size=100"
+  if [[ -z "$(jq -r --arg c "$3" --argjson y "${!y}" \
+      '.content[] | select(.content == $c and .authorId == $y) | .id' <<<"$CEVAP")" ]]; then
+    gerekli "$1" POST "/api/rooms/$2/messages" "$(jq -cn --arg c "$3" '{content:$c}')"
   fi
-  if [[ "$4" == FINISHED ]]; then
-    gerekli "$1" PATCH "/api/study-sessions/$CALISMA_ID" '{"status":"FINISHED"}'
+}
+durdur() { # durdur SAHIP ODA  odada çalışan oturum varsa bitirir (bir odada en çok bir oturum çalışır)
+  local id
+  gerekli "$1" GET "/api/study-sessions?roomId=$2&status=RUNNING&size=100"
+  for id in $(jq -r '.content[].id' <<<"$CEVAP"); do
+    gerekli "$1" PATCH "/api/study-sessions/$id" '{"status":"FINISHED"}'
+  done
+}
+katilimcilar() { # katilimcilar OTURUM AD...  zaten oturumda olan için sunucu var olan katılımı döndürür
+  local oturum="$1" kim; shift
+  for kim in "$@"; do
+    gerekli "$kim" POST "/api/study-sessions/$oturum/participants"
+  done
+}
+CALISMA_ID=""
+# calisma SAHIP ODA BASLIK DURUM [KATILAN...] -> CALISMA_ID
+# Yalnız bu durumdaki oturum yeniden kullanılır; bitmiş oturumun katılımcısı da olmalıdır.
+calisma() {
+  local sahip="$1" oda_id="$2" baslik="$3" durum="$4"; shift 4
+  gerekli "$sahip" GET "/api/study-sessions?roomId=$oda_id&size=100"
+  CALISMA_ID=$(jq -r --arg t "$baslik" --arg d "$durum" \
+    '[.content[] | select(.title == $t and .status == $d)][0].id // empty' <<<"$CEVAP")
+  if [[ -n "$CALISMA_ID" && "$durum" == FINISHED && $# -gt 0 ]]; then
+    gerekli "$sahip" GET "/api/study-sessions/$CALISMA_ID/participants"
+    [[ "$(alan '.participants | length')" == 0 ]] && CALISMA_ID=""
+  fi
+  if [[ -z "$CALISMA_ID" ]]; then
+    [[ "$durum" != PLANNED ]] && durdur "$sahip" "$oda_id"
+    # Uzun süreler: çalışan oturum prova ile gösterim arasında kendiliğinden bitmesin (yaklaşık 12 saat).
+    gerekli "$sahip" POST /api/study-sessions "$(jq -cn --arg t "$baslik" --argjson r "$oda_id" \
+      '{title:$t,roomId:$r,focusMinutes:50,breakMinutes:10,rounds:12}')"
+    CALISMA_ID=$(alan .id)
+    if [[ "$durum" != PLANNED ]]; then
+      gerekli "$sahip" PATCH "/api/study-sessions/$CALISMA_ID" '{"status":"RUNNING"}'
+    fi
+    if [[ "$durum" == FINISHED ]]; then
+      katilimcilar "$CALISMA_ID" "$@"
+      gerekli "$sahip" PATCH "/api/study-sessions/$CALISMA_ID" '{"status":"FINISHED"}'
+      return
+    fi
+  fi
+  if [[ "$durum" != FINISHED ]]; then
+    katilimcilar "$CALISMA_ID" "$@"
   fi
 }
 MULAKAT_ID=""
@@ -236,9 +274,25 @@ mulakat() {
     --argjson a "${!a}" --arg k "$4" --arg c "$5" --arg z "$zaman" \
     '{roomId:$o,interviewerId:$m,candidateId:$a,topic:$k,category:$c,scheduledAt:$z}')"
   MULAKAT_ID=$(alan .id)
-  if [[ "$7" != SCHEDULED ]]; then
-    gerekli "$1" PATCH "/api/interview-sessions/$MULAKAT_ID" "$(jq -cn --arg d "$7" '{status:$d}')"
-  fi
+  # Turu o turun mülakatçısı ilerletir: ilk turda mülakatçı, ikinci turda aday.
+  local yol="/api/interview-sessions/$MULAKAT_ID"
+  [[ "$7" == SCHEDULED ]] && return
+  gerekli "$1" PATCH "$yol" '{"status":"ROUND_1"}'
+  [[ "$7" == ROUND_1 ]] && return
+  gerekli "$1" PATCH "$yol" '{"status":"ROUND_2"}'
+  [[ "$7" == ROUND_2 ]] && return
+  gerekli "$2" PATCH "$yol" '{"status":"COMPLETED"}'
+}
+GERI_BILDIRIM_ID=""
+# geri_bildirim YAZAN OTURUM TEKNIK ILETISIM PROBLEM YORUM  (yazan daha önce bıraktıysa dokunulmaz)
+geri_bildirim() {
+  local y="ID_$1"
+  gerekli "$1" GET "/api/interview-sessions/$2/feedback"
+  GERI_BILDIRIM_ID=$(jq -r --argjson y "${!y}" '[.[] | select(.authorId == $y)][0].id // empty' <<<"$CEVAP")
+  [[ -n "$GERI_BILDIRIM_ID" ]] && return
+  gerekli "$1" POST "/api/interview-sessions/$2/feedback" "$(jq -cn --argjson t "$3" --argjson i "$4" \
+    --argjson p "$5" --arg c "$6" '{technical:$t,communication:$i,problemSolving:$p,comment:$c}')"
+  GERI_BILDIRIM_ID=$(alan .id)
 }
 
 # --- Veri ---------------------------------------------------------------------------------------
@@ -294,10 +348,19 @@ video defne "$DERS" "demoDers003" "Hafta 3 - JPA ve EntityManager" 3 mehmet
 video mehmet "$DERS" "demoDers004" "Hafta 4 - Spring Security" 4 mehmet
 video defne "$FILM" "demoFilm001" "Film 1 - Uzay yolculuğu" 1 defne
 
+echo "Sohbet"
+mesaj ayse "$BACKEND" "Selam, bu akşam JPA tekrarı yapalım mı?"
+mesaj mehmet "$BACKEND" "Olur. Transaction sorularını ben hazırlarım."
+mesaj defne "$BACKEND" "Ben de katılıyorum."
+
 echo "Çalışma oturumları"
-calisma ayse "$BACKEND" "REST tasarım tekrarı" FINISHED
-calisma ayse "$BACKEND" "JPA ve transaction soruları" RUNNING
-calisma ayse "$BACKEND" "Güvenlik ve JWT" PLANNED; PLANLI_CALISMA=$CALISMA_ID
+# Sıra önemlidir: bir kullanıcı aynı anda tek oturumdadır, yeni oturuma katılınca eskisinden ayrılır.
+calisma ayse "$BACKEND" "REST tasarım tekrarı" FINISHED ayse mehmet defne
+calisma ayse "$BACKEND" "JPA ve transaction soruları" RUNNING mehmet; CALISAN=$CALISMA_ID
+calisma ayse "$BACKEND" "Güvenlik ve JWT" PLANNED; BEKLEYEN=$CALISMA_ID
+# Özel odada başlatılmaya hazır oturum; provada başlatıldıysa biter ve yenisi açılır.
+durdur ayse "$KAMP"
+calisma ayse "$KAMP" "Final öncesi tekrar" PLANNED ayse defne; PLANLI_CALISMA=$CALISMA_ID
 
 echo "Mülakat oturumları"
 mulakat ayse mehmet "$JAVA" "Spring bean yaşam döngüsü" TECHNICAL 3 SCHEDULED; KOC=$MULAKAT_ID
@@ -306,7 +369,10 @@ gerekli ayse GET "/api/interview-sessions/$KOC"
 if [[ "$(alan '(.scheduledAt[0:19] + "Z") < (now | todate)')" == true ]]; then
   gerekli ayse PATCH "/api/interview-sessions/$KOC" "$(jq -cn '{scheduledAt: ((now + 3*86400) | todate)}')"
 fi
+mulakat ayse mehmet "$JAVA" "Java koleksiyonları" TECHNICAL -1 ROUND_2; TUR2=$MULAKAT_ID
 mulakat kaan burcu "$IK" "Takım içinde anlaşmazlık" BEHAVIORAL -1 COMPLETED; BITEN=$MULAKAT_ID
+geri_bildirim kaan "$BITEN" 4 5 4 "Örneklerin somuttu, sonucu da anlattın."
+geri_bildirim burcu "$BITEN" 5 4 4 "Sorular açıktı, düşünmem için zaman verdin."
 
 cat <<SON
 
@@ -331,8 +397,16 @@ goster kaan   POST  "/api/rooms/$KAMP/members {\"inviteCode\":\"<kod>\"}" \
   "kodla özel odaya katılma"
 goster defne  GET   "/api/rooms/$DERS/videos" \
   "\"Demo: Ders Videoları\" kuyruğu"
+goster mehmet GET   "/api/rooms/$BACKEND/messages" \
+  "sohbet, en yeni önce"
 goster ayse   GET   "/api/study-sessions?roomId=$BACKEND" \
   "FINISHED, RUNNING, PLANNED"
+goster ayse   GET   "/api/study-sessions/$CALISAN/participants" \
+  "ortak evre, kalan süre ve katılımcılar"
+goster ayse   PATCH "/api/study-sessions/$BEKLEYEN {\"status\":\"RUNNING\"}" \
+  "409: odada zaten çalışan oturum var"
+goster defne  GET   "/api/study-sessions/$PLANLI_CALISMA/participants" \
+  "başlamaya hazır oturum (\"Demo: Final Haftası Kampı\")"
 goster ayse   PATCH "/api/study-sessions/$PLANLI_CALISMA {\"status\":\"RUNNING\"}" \
   "oturumu başlatma"
 goster burcu  POST  "/api/rooms/$JAVA/members" \
@@ -341,13 +415,27 @@ goster ayse   POST  "/api/interview-sessions/$KOC/coach-suggestions {\"level\":\
   "mülakat koçu (Ollama ister)"
 goster mehmet POST  "/api/interview-sessions/$KOC/coach-suggestions {\"level\":\"INTERMEDIATE\"}" \
   "403: adaya kapalı"
+goster ayse   PATCH "/api/interview-sessions/$TUR2 {\"status\":\"COMPLETED\"}" \
+  "403: ikinci turu yalnız mehmet bitirir"
+goster mehmet PATCH "/api/interview-sessions/$TUR2 {\"status\":\"COMPLETED\"}" \
+  "ikinci turdaki mülakatı tamamlama"
 goster kaan   GET   "/api/interview-sessions/$BITEN" \
-  "tamamlanmış davranışsal mülakat"
+  "tamamlanmış iki turlu mülakat"
+goster kaan   GET   "/api/interview-sessions/$BITEN/feedback" \
+  "karşılıklı geri bildirim"
+goster ayse   GET   "/api/interview-sessions/$BITEN/feedback" \
+  "403: üçüncü kişi göremez"
+goster burcu  GET   "/api/me/history" \
+  "geçmiş: mülakat, geri bildirim"
+goster mehmet GET   "/api/me/history" \
+  "geçmiş: katıldığı çalışma oturumları"
 cat <<SON
 
 Provadan sonra betiği yeniden çalıştırın ve yeni listeyi kullanın (id'ler değişebilir).
 API ile geri alınamayanlar:
   - Koçun günlük hakkı: kullanıcı başına UTC gününde 20 öneri.
   - Parolası değiştirilen, silinen ya da devre dışı bırakılan örnek hesap (betik girişte durur).
-  - Provada açılan fazladan oda, oturum, video ve davetler silinmez.
+  - Provada açılan fazladan oda, oturum, video, mesaj ve davetler silinmez.
+  - Çalışma geçmişi birikir; bitmiş çalışma oturumu ve tamamlanmış mülakat silinmez.
+30 gün etkinlik görmeyen oda gece silinir; gösterimden önce betiği yeniden çalıştırın.
 SON

@@ -3,10 +3,10 @@
 RoomMates, öğrencilerin odalarda buluştuğu bir platformun REST API'sidir. Üç oda türü vardır:
 
 - **İzleme odası (WATCH):** YouTube videoları sıralı bir kuyruğa eklenir.
-- **Çalışma odası (STUDY):** Odak ve mola süreli çalışma oturumları açılır.
-- **Mülakat odası (INTERVIEW):** İki kişi mülakatçı ve aday olarak eşleşir. Mülakatçı, yerelde çalışan bir dil modelinden (mülakat koçu) soru önerisi alabilir.
+- **Çalışma odası (STUDY):** Odak ve mola süreli çalışma oturumları açılır; üyeler oturuma katılır ve ortak zamanlayıcıyı görür.
+- **Mülakat odası (INTERVIEW):** İki kişi iki turda sırayla mülakatçı ve aday olur, sonunda birbirine geri bildirim bırakır. Mülakatçı, yerelde çalışan bir dil modelinden (mülakat koçu) soru önerisi alabilir.
 
-Odalar açık ya da özeldir; özel odaya davet koduyla girilir. Ön yüz yoktur; API, Swagger UI ve Postman ile kullanılır. Gümüşhane Üniversitesi YZMSEC319 Sunucu Uygulama Geliştirme dersi projesidir.
+Her odanın bir sohbeti vardır. Kullanıcı geçmişini görebilir ve hesabını silebilir. Odalar açık ya da özeldir; özel odaya davet koduyla girilir. Ön yüz yoktur; API, Swagger UI ve Postman ile kullanılır. Gümüşhane Üniversitesi YZMSEC319 Sunucu Uygulama Geliştirme dersi projesidir.
 
 **Teknolojiler:** Java 25, Spring Boot 4.1.2, Spring Security (JWT, Argon2id), Hibernate / JPA (`EntityManager` ile elle yazılmış repository'ler, Spring Data yok), Flyway, MySQL 8, Spring AI 2.0 ile Ollama, springdoc-openapi, Maven Wrapper.
 
@@ -104,7 +104,7 @@ Uygulama açıkken ikinci bir terminalde (Linux / macOS / Git Bash):
 scripts/demo-data.sh
 ```
 
-Betik API üzerinden üç kullanıcı (`defne`, `kaan`, `burcu`, parola `Demo.2026!`), sekiz oda, üyeler, davet kodu, video kuyruğu, çalışma ve mülakat oturumları açar; sonunda kiminle neyin gösterilebileceğini yazar. Gösterim provasından sonra yeniden çalıştırın: betik listedeki istekler aynı cevabı versin diye veriyi toparlar (koçun günde 20 öneri hakkı geri gelmez). Başka portta `BASE_URL=http://localhost:8081 scripts/demo-data.sh` kullanın. Parolası herkesçe bilinen hesaplar açtığı için localhost dışındaki bir adrese `DEMO_ALLOW_REMOTE=1` verilmeden yazmaz.
+Betik API üzerinden üç kullanıcı (`defne`, `kaan`, `burcu`, parola `Demo.2026!`), sekiz oda, üyeler, davet kodu, video kuyruğu, sohbet mesajları, katılımcılı çalışma oturumları (bitmiş, çalışan, başlamaya hazır) ve mülakat oturumları (planlı, ikinci turda, geri bildirimli tamamlanmış) açar; sonunda kiminle neyin gösterilebileceğini yazar. Gösterim provasından sonra yeniden çalıştırın: betik listedeki istekler aynı cevabı versin diye veriyi toparlar (koçun günde 20 öneri hakkı geri gelmez). Başka portta `BASE_URL=http://localhost:8081 scripts/demo-data.sh` kullanın. Parolası herkesçe bilinen hesaplar açtığı için localhost dışındaki bir adrese `DEMO_ALLOW_REMOTE=1` verilmeden yazmaz.
 
 ## Ortam değişkenleri
 
@@ -122,6 +122,14 @@ Betik API üzerinden üç kullanıcı (`defne`, `kaan`, `burcu`, parola `Demo.20
 | `CORS_ALLOWED_ORIGINS` | Tarayıcı istemcisi varsa | boş (hiçbiri) | İzin verilen kaynaklar, virgülle ayrılmış |
 | `SERVER_PORT` | 8080 doluysa | `8080` | Uygulamanın portu |
 | `SPRING_AI_OLLAMA_BASE_URL` | Ollama başka yerdeyse | `http://localhost:11434` | Ollama adresi |
+
+Aşağıdaki ayarlar `application.yml`'dedir; gerekirse ortam değişkeniyle ezilir (ör. `ROOMMATES_ROOMS_INACTIVE_DAYS=60`) ya da `java -jar` komutuna eklenir (`--roommates.rooms.inactive-days=60`):
+
+| Ayar | Varsayılan | Anlamı |
+|---|---|---|
+| `roommates.study.tick-delay` | `1s` | Biten oturumları kapatan ve evre değişimini duyuran görevin sıklığı; `-` kapatır |
+| `roommates.rooms.inactive-days` | `30` | Bu kadar gündür etkinlik görmeyen oda silinir; en az 1 |
+| `roommates.rooms.cleanup-cron` | `0 30 3 * * *` | Temizliğin zamanı (UTC); `-` kapatır |
 
 Hiçbir değer `${` içeremez; uygulama böyle bir veritabanı, JWT ya da örnek kullanıcı değeriyle açılmaz. Sırları repoya koymayın.
 
@@ -175,7 +183,7 @@ Cevaptaki `accessToken` 60 dakika geçerlidir ve sonraki isteklerde `Authorizati
 2. Sağ üstten **RoomMates Local** ortamını seçin. Port farklıysa `baseUrl` değerini değiştirin.
 3. Koleksiyonda *Run* deyin; klasörler sırayla çalışır. İlk klasör giriş yapıp token değişkenlerini doldurur, son klasör koşunun açtıklarını siler. Ollama yoksa mülakat koçu istekleri atlanır.
 
-Koleksiyon `dev` profilini ve varsayılan örnek parolaları bekler. Kendi isteklerinizde *Authorization → Bearer Token* alanına `{{tokenAyse}}` yazabilirsiniz.
+Koleksiyon `dev` profilini ve varsayılan örnek parolaları bekler. Silme ve geçmiş isteklerini yalnız koşunun açtığı hesaplarla yapar. Kendi isteklerinizde *Authorization → Bearer Token* alanına `{{tokenAyse}}` yazabilirsiniz.
 
 Aynı koşu komut satırından (Node.js ister):
 
@@ -199,6 +207,25 @@ Hatalar aynı gövdeyle döner; doğrulama hatalarında ayrıca `fieldErrors` bu
 }
 ```
 
+## Sohbet, çalışma, mülakat ve geçmiş
+
+Alanların ve cevapların tamamı Swagger'dadır.
+
+| İstek | Ne yapar |
+|---|---|
+| `GET`, `POST /api/rooms/{roomId}/messages` | Mesajlar (en yeni önce, sayfalı); yeni mesaj `{"content"}`, 1-1000 karakter |
+| `GET`, `PATCH`, `DELETE /api/rooms/{roomId}/messages/{messageId}` | Tek mesaj; yazarı düzenler; yazarı, moderatör veya sahip siler |
+| `PATCH /api/study-sessions/{id}` `{"status":"RUNNING"}` | Oturumu başlatır; bir odada aynı anda tek oturum çalışır (ikincisi 409). Süre dolunca kendiliğinden biter |
+| `POST`, `GET /api/study-sessions/{id}/participants` | Oturuma katılma; katılımcılar ve çalışan oturumda ortak evre (`FOCUS`, `BREAK`, kalan saniye) |
+| `GET`, `DELETE /api/study-sessions/{id}/participants/{userId}` | Tek katılımcı; oturumdan ayrılma (yalnız kendisi). Başka oturuma katılmak da ayrılmaktır |
+| `PATCH /api/interview-sessions/{id}` `{"status":...}` | `SCHEDULED` → `ROUND_1` → `ROUND_2` → `COMPLETED`; her adımı o turun mülakatçısı atar. İkinci turda roller değişir ve `questionRound2` gelir |
+| `GET`, `POST /api/interview-sessions/{id}/feedback` | Tamamlanan mülakatta iki katılımcı birbirine 1-5 puan (`technical`, `communication`, `problemSolving`) ve isteğe bağlı `comment` bırakır |
+| `GET`, `PUT /api/interview-sessions/{id}/feedback/{feedbackId}` | Veren ve alan okur; veren 24 saat içinde düzenler |
+| `GET /api/me/history` | Tamamlanan mülakatlar, geri bildirimler, katılınan çalışma oturumları ve toplam odak süresi; oda silinse de kalır |
+| `DELETE /api/me` `{"password"}` | Hesabı siler; sahip olunan odalar da silinir, kalan kayıtlarda ad "Silinmiş kullanıcı" olur. Yanlış parola 400 |
+
+Son etkinliğinin (üye katılması, mesaj, video, oturum, geri bildirim gibi) üzerinden 30 gün geçen oda her gün 03.30'da (UTC) silinir. Tamamlanmış mülakatlar, geri bildirimler ve odak süresi geçmişte kalır.
+
 ## Yetki matrisi
 
 Platform rolleri USER ve ADMIN'dir. Oda içindeki yetki oda rolüne (OWNER, MODERATOR, MEMBER) bağlıdır; odayı açan OWNER olur. Token'sız ya da geçersiz token'lı istek 401, yetkisi yetmeyen istek 403 alır.
@@ -213,11 +240,16 @@ Platform rolleri USER ve ADMIN'dir. Oda içindeki yetki oda rolüne (OWNER, MODE
 | Kendi videosunu güncelleme, silme | — | ✓ | ✓ | ✓ |
 | Araya video ekleme, sırayı değiştirme, başkasının videosunu güncelleme veya silme | 403 | 403 | ✓ | ✓ |
 | Çalışma oturumunu görme | 403 | ✓ | ✓ | ✓ |
-| Çalışma oturumu oluşturma, güncelleme, başlatma, bitirme, silme | 403 | 403 | ✓ | ✓ |
+| Çalışma oturumu oluşturma, güncelleme, başlatma, bitirme, silme (bitmiş oturum silinmez) | 403 | 403 | ✓ | ✓ |
+| Katılımcıları görme, oturuma katılma, oturumdan ayrılma | 403 | ✓ | ✓ | ✓ |
+| Mesaj okuma, yazma; kendi mesajını düzenleme, silme | 403 | ✓ | ✓ | ✓ |
+| Başkasının mesajını silme (düzenlemeyi yalnız yazar yapar) | 403 | 403 | ✓ | ✓ |
 | Mülakat oturumu oluşturma, görme | 403 | ✓ | ✓ | ✓ |
-| Mülakat oturumunu güncelleme, silme | 403 | oturumun mülakatçısı veya adayı | | |
+| Mülakat oturumunu güncelleme, silme (tamamlanmış oturum değişmez, silinmez) | 403 | oturumun mülakatçısı veya adayı | | |
+| Mülakatta sonraki tura geçme | 403 | yalnız o turun mülakatçısı | | |
+| Geri bildirim yazma, okuma, düzenleme | 403 | yalnız oturumun iki katılımcısı | | |
 | Mülakatçıyı ve adayı değiştirme | 403 | yalnız o anki mülakatçı, mülakat başlamadan | | |
-| Koçtan öneri isteme | 403 | yalnız oturumun mülakatçısı, mülakat bitmeden | | |
+| Koçtan öneri isteme | 403 | yalnız o turun mülakatçısı, mülakat bitmeden | | |
 | Davet kodu üretme, listeleme, iptal | 403 | 403 | ✓ | ✓ |
 | Üye çıkarma (çıkarılan engellenir), engelleri listeleme ve kaldırma | 403 | 403 | ✓ | ✓ |
 | Moderatör atama ve geri alma, oda ayarları | 403 | 403 | 403 | ✓ |
@@ -225,7 +257,7 @@ Platform rolleri USER ve ADMIN'dir. Oda içindeki yetki oda rolüne (OWNER, MODE
 
 Moderatör sahibi ve başka bir moderatörü çıkaramaz. Davet kodu yalnız özel odalar için üretilir.
 
-**ADMIN** `/api/users` ile kullanıcıları yönetir ve devre dışı bırakır, herhangi bir odayı silebilir, yönetim actuator uçlarını görür. Oda içeriğine karışamaz: özel odaları göremez, başkasının odasında video veya oturum yönetemez. `/api/users/**` ADMIN olmayana 403 döner. Herkes kendi hesabını `/api/me` (görme, güncelleme) ve `/api/me/password` ile yönetir.
+**ADMIN** `/api/users` ile kullanıcıları yönetir ve devre dışı bırakır, herhangi bir odayı silebilir, yönetim actuator uçlarını görür. Oda içeriğine karışamaz: özel odaları göremez, başkasının odasında video veya oturum yönetemez. `/api/users/**` ADMIN olmayana 403 döner. Herkes kendi hesabını `/api/me` (görme, güncelleme, silme), `/api/me/password` ve `/api/me/history` ile yönetir. Etkin son ADMIN silinemez, devre dışı bırakılamaz ve rolünü bırakamaz (400).
 
 ## Mülakat koçu
 
@@ -314,14 +346,16 @@ Koçun indeksi çalışma dizinindeki `data/` klasörüne yazılır. `/actuator/
 
 ## Vize sürümünden yükseltme
 
-Vize sürümünün dolu veritabanı açılışta Flyway ile yeni şemaya taşınır; önce yedek alın. Hesaplar silinmez: `editor`, `viewer` ve eski örnek hesaplar bilinen parolalarıyla kalır ve USER olur. İkiden fazla üyesi olan eski mülakat odaları yeni üye almaz. Odaların kapanış zamanı alanı kaldırılır.
+Vize sürümünün dolu veritabanı açılışta Flyway ile yeni şemaya taşınır; önce yedek alın. Eski `IN_PROGRESS` mülakatlar `ROUND_1` olur; her odanın son etkinlik zamanı taşınma anıdır, 30 günlük süre o andan sayılır. Hesaplar silinmez: `editor`, `viewer` ve eski örnek hesaplar bilinen parolalarıyla kalır ve USER olur. İkiden fazla üyesi olan eski mülakat odaları yeni üye almaz. Odaların kapanış zamanı alanı kaldırılır.
 
 ## Bilinen sınırlar
 
 - **Mülakat koçu** ([ölçüm](docs/koc-degerlendirme.md)): 36 görülmemiş konuluk testte notlardaki 24 konunun 18'ini buldu, notlarda olmayan 12 konunun 10'unu reddetti; beklenen maddelerin yalnız dörtte üçü ile beşte dördü soruyu cevaplamaya yardım etti; 12 enjeksiyon denemesinin 2'sinde kullanıcının yazdığı yanlış bilgi soruya girdi. Öneri bir taslaktır; sormadan önce notlardan doğrulayın.
 - Aday, aynı konuyla rolleri değiştirilmiş yeni bir oturum açıp benzer bir öneri alabilir.
-- Henüz yok: oda sohbeti, oynatma eşitleme, çalışma oturumuna katılım, mülakat geri bildirimi, hesabını kendisi silme.
-- Odası, mülakat oturumu veya eklediği video olan kullanıcıyı ADMIN silemez (409).
+- İki tur aynı konu ve kategoriyi paylaşır: ikinci turun adayı, birinci turda mülakatçıyken koçun önerilerini görmüş olabilir.
+- Elle yeniden yazılmış birinci soru, ikinci tur sorusu seçilirken aynı soru sayılmaz.
+- Çalışan bir çalışma oturumu silinirse o oturumun odak süresi geçmişten kaybolur.
+- Henüz yok: oynatma eşitleme ve WebSocket ile anlık bildirim.
 - Çıkış (logout) ucu yoktur; parola değişse de eski token süresi dolana kadar (en çok 60 dakika) geçerlidir. Devre dışı hesabın token'ı hemen reddedilir.
 - Giriş denemelerine hız sınırı yoktur.
 - PATCH ile alan boşaltılamaz (`null` "gönderilmedi" demektir); bunun için PUT kullanılır. PATCH gövdesinde `id` 400 döner.
