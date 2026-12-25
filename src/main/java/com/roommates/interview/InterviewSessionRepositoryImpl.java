@@ -16,6 +16,10 @@ public class InterviewSessionRepositoryImpl implements InterviewSessionRepositor
             + "AND (:status IS NULL OR i.status = :status) "
             + "AND EXISTS (SELECT m.id FROM RoomMembership m WHERE m.room = i.room AND m.user.id = :userId) ";
 
+    // Yol ifadesiyle (i.interviewer.id) birleştirme yapılmaz; boş kalan taraf satırı düşürmez.
+    private static final String KATILDIGI = "WHERE (i.interviewer.id = :userId OR i.candidate.id = :userId) "
+            + "AND i.status = com.roommates.interview.InterviewStatus.COMPLETED ";
+
     private final EntityManager entityManager;
 
     public InterviewSessionRepositoryImpl(EntityManager entityManager) {
@@ -31,13 +35,14 @@ public class InterviewSessionRepositoryImpl implements InterviewSessionRepositor
     @Override
     public Optional<InterviewSession> findById(Long id) {
         InterviewSession mulakat = entityManager.find(InterviewSession.class, id);
-        return Optional.ofNullable(mulakat);
+        return Optional.ofNullable(mulakat).filter(bulunan -> bulunan.getRoom() != null);
     }
 
     @Override
     public Optional<Long> findRoomId(Long id) {
         return entityManager
-                .createQuery("SELECT i.room.id FROM InterviewSession i WHERE i.id = :id", Long.class)
+                .createQuery("SELECT i.room.id FROM InterviewSession i WHERE i.id = :id AND i.room IS NOT NULL",
+                        Long.class)
                 .setParameter("id", id)
                 .getResultList().stream()
                 .findFirst();
@@ -64,7 +69,7 @@ public class InterviewSessionRepositoryImpl implements InterviewSessionRepositor
     public List<InterviewSession> search(Long roomId, InterviewStatus status, Long userId, PageQuery page,
                                          String orderBy) {
         TypedQuery<InterviewSession> sorgu = entityManager.createQuery(
-                "SELECT i FROM InterviewSession i JOIN FETCH i.interviewer JOIN FETCH i.candidate "
+                "SELECT i FROM InterviewSession i LEFT JOIN FETCH i.interviewer LEFT JOIN FETCH i.candidate "
                         + ARAMA_KOSULU + "ORDER BY " + orderBy, InterviewSession.class);
         return aramaDegerleriniBagla(sorgu, roomId, status, userId)
                 .setFirstResult(page.offset())
@@ -85,6 +90,37 @@ public class InterviewSessionRepositoryImpl implements InterviewSessionRepositor
                 .createQuery("DELETE FROM InterviewSession i WHERE i.room.id = :roomId")
                 .setParameter("roomId", roomId)
                 .executeUpdate();
+    }
+
+    @Override
+    public int detachCompletedByRoomId(Long roomId, String roomName) {
+        return entityManager
+                .createQuery("UPDATE InterviewSession i SET i.room = NULL, i.roomName = :roomName "
+                        + "WHERE i.room.id = :roomId "
+                        + "AND i.status = com.roommates.interview.InterviewStatus.COMPLETED")
+                .setParameter("roomName", roomName)
+                .setParameter("roomId", roomId)
+                .executeUpdate();
+    }
+
+    @Override
+    public List<InterviewSession> findCompletedByParticipant(Long userId, PageQuery page) {
+        return entityManager
+                .createQuery("SELECT i FROM InterviewSession i LEFT JOIN FETCH i.interviewer "
+                        + "LEFT JOIN FETCH i.candidate LEFT JOIN FETCH i.room " + KATILDIGI
+                        + "ORDER BY i.scheduledAt DESC, i.id DESC", InterviewSession.class)
+                .setParameter("userId", userId)
+                .setFirstResult(page.offset())
+                .setMaxResults(page.size())
+                .getResultList();
+    }
+
+    @Override
+    public long countCompletedByParticipant(Long userId) {
+        return entityManager
+                .createQuery("SELECT COUNT(i) FROM InterviewSession i " + KATILDIGI, Long.class)
+                .setParameter("userId", userId)
+                .getSingleResult();
     }
 
     private <T> TypedQuery<T> aramaDegerleriniBagla(TypedQuery<T> sorgu, Long roomId, InterviewStatus status,

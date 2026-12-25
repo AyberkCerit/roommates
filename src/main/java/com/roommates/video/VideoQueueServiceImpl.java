@@ -198,7 +198,7 @@ public class VideoQueueServiceImpl implements VideoQueueService {
     private VideoQueueItem degistirilecekVideoyuBul(Long roomId, Long videoId, Long userId) {
         odaErisimi.requireMember(roomId, userId);
         VideoQueueItem video = videoyuBul(roomId, videoId);
-        if (!video.getAddedBy().getId().equals(userId)) {
+        if (video.getAddedBy() == null || !video.getAddedBy().getId().equals(userId)) {
             odaErisimi.requireModerator(roomId, userId);
         }
         return video;

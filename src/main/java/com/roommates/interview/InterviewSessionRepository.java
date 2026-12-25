@@ -8,9 +8,10 @@ import com.roommates.common.web.PageQuery;
 public interface InterviewSessionRepository {
     InterviewSession save(InterviewSession session);
 
+    /** Odası silinmiş oturum yalnız geçmişte görünür; burada yok sayılır. */
     Optional<InterviewSession> findById(Long id);
 
-    /** Oturumun odası; varlığı yüklemez. */
+    /** Oturumun odası; varlığı yüklemez. Odası silinmiş oturum için boştur. */
     Optional<Long> findRoomId(Long id);
 
     List<InterviewSession> findAll();
@@ -31,4 +32,15 @@ public interface InterviewSessionRepository {
     long count(Long roomId, InterviewStatus status, Long userId);
 
     int deleteByRoomId(Long roomId);
+
+    /** Odanın tamamlanmış oturumlarını odadan ayırır ve oda adını üzerlerine yazar. */
+    int detachCompletedByRoomId(Long roomId, String roomName);
+
+    /**
+     * Kullanıcının mülakatçı veya aday olduğu tamamlanmış oturumlar, en yeni zaman önce; katılımcıları ve odası
+     * birlikte yüklenir.
+     */
+    List<InterviewSession> findCompletedByParticipant(Long userId, PageQuery page);
+
+    long countCompletedByParticipant(Long userId);
 }

@@ -13,6 +13,8 @@ public record VideoResponse(
         Instant addedAt,
         String addedByUsername
 ) {
+    private static final String SILINMIS_KISI = "Silinmiş kullanıcı";
+
     public static VideoResponse from(VideoQueueItem video) {
         return new VideoResponse(
                 video.getId(),
@@ -21,6 +23,6 @@ public record VideoResponse(
                 video.getTitle(),
                 video.getPosition(),
                 video.getAddedAt(),
-                video.getAddedBy().getUsername());
+                video.getAddedBy() == null ? SILINMIS_KISI : video.getAddedBy().getUsername());
     }
 }

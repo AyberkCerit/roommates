@@ -34,7 +34,8 @@ public class RoomAccess {
      * <li>Yalnız id okunur, varlık yüklenmez; yoksa kilitten sonra da bellekteki bayat kopyası kullanılırdı.</li>
      * <li>Metot {@code Isolation.READ_COMMITTED} ile çalışır; ilk okuma sonrakilerin görüntüsünü dondurmaz,
      * rol ve satır kilitten sonra güncel okunur.</li>
-     * <li>Satırın odası hiç değişmez; önceden okunan id geçerli kalır.</li>
+     * <li>Satır başka odaya taşınmaz. Odası yalnız oda silinirken boşalır (tamamlanmış mülakat) veya satır
+     * odayla birlikte silinir; o durumda bu metot 404 üretir. Odası boş satırın id okuması da boş döner.</li>
      * </ul>
      */
     public Room lockRoom(Long roomId) {

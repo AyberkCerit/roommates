@@ -274,15 +274,15 @@ class FeedbackIT extends AbstractIT {
         }
     }
 
-    /** Silinen odanın geri bildirimi de gider. */
+    /** Tamamlanmış oturumun geri bildirimi oda silinince de durur (ODA-11). */
     @Test
-    void roomDeletion_removesFeedback() {
+    void roomDeletion_keepsFeedback() {
         Long oturum = tamamlanmisOturum();
         send(POST, aday, yol(oturum), GOVDE);
 
         assertThat(send(DELETE, mulakatci, "/api/rooms/" + oda, null)).hasStatus(HttpStatus.NO_CONTENT);
 
-        assertThat(satirSayisi(oturum)).isZero();
+        assertThat(satirSayisi(oturum)).isEqualTo(1);
     }
 
     private void eskit(Long oturum, int dakika) {

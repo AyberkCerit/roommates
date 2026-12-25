@@ -41,7 +41,7 @@ public class VideoQueueItemRepositoryImpl implements VideoQueueItemRepository {
     @Override
     public List<VideoQueueItem> findByRoomId(Long roomId) {
         return entityManager
-                .createQuery("SELECT v FROM VideoQueueItem v JOIN FETCH v.addedBy "
+                .createQuery("SELECT v FROM VideoQueueItem v LEFT JOIN FETCH v.addedBy "
                         + "WHERE v.room.id = :roomId ORDER BY v.position", VideoQueueItem.class)
                 .setParameter("roomId", roomId)
                 .getResultList();

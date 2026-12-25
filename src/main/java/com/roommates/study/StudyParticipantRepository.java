@@ -16,4 +16,15 @@ public interface StudyParticipantRepository {
 
     /** Oturumun bütün katılımları, kullanıcılarıyla birlikte, yazılma (id) sırasında; saate güvenilmez. */
     List<StudyParticipant> findBySessionId(Long sessionId);
+
+    /** Odanın oturumlarındaki bütün katılımlar, oturumlarıyla birlikte, yazılma sırasında. */
+    List<StudyParticipant> findByRoomId(Long roomId);
+
+    /** Kullanıcının bütün katılımları, oturum ve odalarıyla birlikte, yazılma sırasında. */
+    List<StudyParticipant> findHistoryByUserId(Long userId);
+
+    /** Kullanıcının katılım satırı olan oturumların odaları. */
+    List<Long> findRoomIdsByUserId(Long userId);
+
+    void flush();
 }

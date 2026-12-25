@@ -26,6 +26,7 @@ import com.roommates.common.error.ResourceNotFoundException;
 import com.roommates.interview.InterviewCategory;
 import com.roommates.interview.InterviewSession;
 import com.roommates.interview.InterviewSessionRepository;
+import com.roommates.interview.InterviewStatus;
 import com.roommates.room.RoomAccess;
 import com.roommates.user.User;
 import com.roommates.user.UserRepository;
@@ -117,11 +118,11 @@ public class CoachServiceImpl implements CoachService {
         InterviewSession mulakat = mulakatDeposu.findById(mulakatId)
                 .orElseThrow(() -> new ResourceNotFoundException("Mülakat oturumu", mulakatId));
         odaErisimi.requireMember(mulakat.getRoom().getId(), userId);
-        User turunMulakatcisi = mulakat.currentInterviewer();
-        if (turunMulakatcisi == null) {
+        if (mulakat.getStatus() == InterviewStatus.COMPLETED) {
             throw new ForbiddenOperationException("Tamamlanmış mülakat için öneri istenemez");
         }
-        if (!userId.equals(turunMulakatcisi.getId())) {
+        User turunMulakatcisi = mulakat.currentInterviewer();
+        if (turunMulakatcisi == null || !userId.equals(turunMulakatcisi.getId())) {
             throw new ForbiddenOperationException("Koçtan yalnız o turun mülakatçısı öneri isteyebilir");
         }
         return new Konu(UserText.clean(mulakat.getTopic()), mulakat.getCategory());

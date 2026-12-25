@@ -1,5 +1,6 @@
 package com.roommates.interview;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -13,5 +14,6 @@ public interface FeedbackRepository {
 
     boolean existsBySessionIdAndAuthorId(Long sessionId, Long authorId);
 
-    int deleteByRoomId(Long roomId);
+    /** Verilen oturumlarda {@code userId} kullanıcısının verdiği ve aldığı geri bildirimler. */
+    List<InterviewFeedback> findBySessionIdsAndUserId(Collection<Long> sessionIds, Long userId);
 }

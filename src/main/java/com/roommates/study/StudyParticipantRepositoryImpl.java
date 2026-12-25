@@ -58,4 +58,36 @@ public class StudyParticipantRepositoryImpl implements StudyParticipantRepositor
                 .setParameter("sessionId", sessionId)
                 .getResultList();
     }
+
+    @Override
+    public List<StudyParticipant> findByRoomId(Long roomId) {
+        return entityManager
+                .createQuery("SELECT p FROM StudyParticipant p JOIN FETCH p.session s "
+                        + "WHERE s.room.id = :roomId ORDER BY p.id", StudyParticipant.class)
+                .setParameter("roomId", roomId)
+                .getResultList();
+    }
+
+    @Override
+    public List<StudyParticipant> findHistoryByUserId(Long userId) {
+        return entityManager
+                .createQuery("SELECT p FROM StudyParticipant p LEFT JOIN FETCH p.session s "
+                        + "LEFT JOIN FETCH s.room WHERE p.user.id = :userId ORDER BY p.id", StudyParticipant.class)
+                .setParameter("userId", userId)
+                .getResultList();
+    }
+
+    @Override
+    public List<Long> findRoomIdsByUserId(Long userId) {
+        return entityManager
+                .createQuery("SELECT DISTINCT p.session.room.id FROM StudyParticipant p WHERE p.user.id = :userId",
+                        Long.class)
+                .setParameter("userId", userId)
+                .getResultList();
+    }
+
+    @Override
+    public void flush() {
+        entityManager.flush();
+    }
 }

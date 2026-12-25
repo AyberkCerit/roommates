@@ -52,17 +52,26 @@ public class InterviewSession {
     @Column(name = "scheduled_at", nullable = false)
     private Instant scheduledAt;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "room_id", nullable = false)
+    /** Odası silinen tamamlanmış oturumda {@code null}; oturum yalnız geçmiş için durur (ODA-11). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "room_id")
     @OnDelete(action = OnDeleteAction.CASCADE)
     private Room room;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "interviewer_id", nullable = false)
+    /** Silinen odanın adı; odası duran oturumda {@code null}. */
+    @Column(name = "room_name", length = 100)
+    private String roomName;
+
+    /** Hesabı silinen mülakatçı için {@code null}. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "interviewer_id")
+    @OnDelete(action = OnDeleteAction.SET_NULL)
     private User interviewer;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "candidate_id", nullable = false)
+    /** Hesabı silinen aday için {@code null}. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "candidate_id")
+    @OnDelete(action = OnDeleteAction.SET_NULL)
     private User candidate;
 
     protected InterviewSession() {
@@ -133,11 +142,16 @@ public class InterviewSession {
     }
 
     /**
-     * Oturum açıldığı odada kalır; oda kilidinin kuralı buna dayanır
+     * Oturum açıldığı odada kalır, yalnız oda silinirken boşalır; oda kilidinin kuralı buna dayanır
      * ({@link com.roommates.room.RoomAccess#lockRoom}).
      */
     public Room getRoom() {
         return room;
+    }
+
+    /** Odanın bugünkü adı; oda silinmişse saklanan adı. */
+    public String getRoomName() {
+        return room != null ? room.getName() : roomName;
     }
 
     public User getInterviewer() {
@@ -158,7 +172,7 @@ public class InterviewSession {
 
     /**
      * O anki turda soruyu soran katılımcı; ikinci turda roller değişir, tamamlanmış oturumda {@code null}. Turu
-     * ilerletme ve koç önerisini görme hakkı buna bağlıdır.
+     * ilerletme ve koç önerisini görme hakkı buna bağlıdır. O turun kişisinin hesabı silinmişse de {@code null}.
      */
     public User currentInterviewer() {
         return switch (status) {
@@ -169,6 +183,7 @@ public class InterviewSession {
     }
 
     public boolean isParticipant(Long userId) {
-        return userId.equals(interviewer.getId()) || userId.equals(candidate.getId());
+        return interviewer != null && userId.equals(interviewer.getId())
+                || candidate != null && userId.equals(candidate.getId());
     }
 }

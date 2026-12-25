@@ -18,7 +18,10 @@ import org.hibernate.annotations.OnDeleteAction;
 
 import com.roommates.user.User;
 
-/** Bir kullanıcının bir oturumdaki tek katılımı; yeniden katılan yeni satır alır. */
+/**
+ * Bir kullanıcının bir oturumdaki tek katılımı; yeniden katılan yeni satır alır. Oturumun odası silinince
+ * kullanıcının satırları tek geçmiş kaydında birleşir.
+ */
 @Entity
 @DynamicUpdate
 @Table(name = "study_participants")
@@ -28,8 +31,9 @@ public class StudyParticipant {
     @Column(name = "id")
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "session_id", nullable = false)
+    /** Oturumu odasıyla silinmiş katılımda {@code null}; aşağıdaki üç alan o zaman doludur (ODA-11). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "session_id")
     @OnDelete(action = OnDeleteAction.CASCADE)
     private StudySession session;
 
@@ -43,6 +47,15 @@ public class StudyParticipant {
 
     @Column(name = "left_at")
     private Instant leftAt;
+
+    @Column(name = "room_name", length = 100)
+    private String roomName;
+
+    @Column(name = "session_title", length = 100)
+    private String sessionTitle;
+
+    @Column(name = "focus_seconds")
+    private Long focusSeconds;
 
     protected StudyParticipant() {
     }
@@ -61,6 +74,36 @@ public class StudyParticipant {
         Instant sinir = session.scheduledEnd();
         Instant an = sinir != null && sinir.isBefore(at) ? sinir : at;
         this.leftAt = an.isBefore(joinedAt) ? joinedAt : an;
+    }
+
+    /**
+     * Katılımı, silinecek oturumundan ayırıp kullanıcının o oturumdaki tek geçmiş kaydına çevirir.
+     *
+     * @param katilim kullanıcının oturumdaki bütün katılımlarının özeti; açık katılım kalmamış olmalıdır
+     */
+    void keepAsHistory(String room, String title, StudyAttendance katilim) {
+        this.roomName = room;
+        this.sessionTitle = title;
+        this.joinedAt = katilim.firstJoin();
+        this.leftAt = katilim.lastLeave();
+        this.focusSeconds = katilim.focusSeconds();
+        this.session = null;
+    }
+
+    public String getRoomName() {
+        return roomName;
+    }
+
+    public String getSessionTitle() {
+        return sessionTitle;
+    }
+
+    public Long getFocusSeconds() {
+        return focusSeconds;
+    }
+
+    public Long getId() {
+        return id;
     }
 
     public StudySession getSession() {

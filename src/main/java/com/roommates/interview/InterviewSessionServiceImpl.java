@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -156,8 +157,8 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
         InterviewStatus durum = mulakat.getStatus();
         Long mulakatciId = istek.interviewerId() == null ? onceki.interviewerId() : istek.interviewerId();
         Long adayId = istek.candidateId() == null ? onceki.candidateId() : istek.candidateId();
-        boolean katilimciDegisti = !mulakatciId.equals(onceki.interviewerId())
-                || !adayId.equals(onceki.candidateId());
+        boolean katilimciDegisti = !Objects.equals(mulakatciId, onceki.interviewerId())
+                || !Objects.equals(adayId, onceki.candidateId());
         boolean durumDegisti = istek.status() != null && istek.status() != durum;
 
         yetkiyiDenetle(mulakat, katilimciDegisti, durumDegisti, userId);
@@ -215,12 +216,13 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
      * Turu o turun mülakatçısı ilerletir; katılımcıları o anki mülakatçı değiştirir. Yoksa aday bu oturumda kendini
      * mülakatçı yapıp koçun verdiği beklenen cevabı okurdu. Koruma yalnız bu oturum içindir: aday, rolleri değişmiş
      * yeni bir oturum açıp benzer bir öneri alabilir (bilinen sınır). Tamamlanmış oturumda mülakatçı yoktur; her
-     * değişiklik iş kuralıyla reddedilir.
+     * değişiklik iş kuralıyla reddedilir. O turun kişisinin hesabı silinmişse onun yerine kimse geçemez.
      */
     private void yetkiyiDenetle(InterviewSession mulakat, boolean katilimciDegisti, boolean durumDegisti,
                                 Long userId) {
         User turunMulakatcisi = mulakat.currentInterviewer();
-        if (turunMulakatcisi == null || userId.equals(turunMulakatcisi.getId())) {
+        if (mulakat.getStatus() == InterviewStatus.COMPLETED
+                || turunMulakatcisi != null && userId.equals(turunMulakatcisi.getId())) {
             return;
         }
         if (katilimciDegisti) {
@@ -234,10 +236,10 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
     // Yalnız değişen kişinin üyeliği aranır: biri odadan ayrılınca diğeri oturumu yine düzenleyebilir.
     private void katilimcilariDegistir(InterviewSession mulakat, Long mulakatciId, Long adayId) {
         ayniKisiOlamaz(mulakatciId, adayId);
-        if (!mulakatciId.equals(mulakat.getInterviewer().getId())) {
+        if (!Objects.equals(mulakatciId, kimlik(mulakat.getInterviewer()))) {
             mulakat.setInterviewer(odaUyesiniBul(mulakat.getRoom(), mulakatciId));
         }
-        if (!adayId.equals(mulakat.getCandidate().getId())) {
+        if (!Objects.equals(adayId, kimlik(mulakat.getCandidate()))) {
             mulakat.setCandidate(odaUyesiniBul(mulakat.getRoom(), adayId));
         }
     }
@@ -250,6 +252,10 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
                     soruSec(mulakat.getCategory(), mulakat.getTopic(), mulakat.getQuestionRound1()));
         }
         mulakat.getRoom().touch(Instant.now(saat));
+    }
+
+    private static Long kimlik(User kisi) {
+        return kisi == null ? null : kisi.getId();
     }
 
     private static boolean farkli(String gonderilen, String saklanan) {

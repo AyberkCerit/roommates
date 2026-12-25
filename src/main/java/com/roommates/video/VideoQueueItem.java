@@ -13,6 +13,8 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 import org.hibernate.annotations.DynamicUpdate;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
 
 import com.roommates.room.Room;
 import com.roommates.user.User;
@@ -43,8 +45,10 @@ public class VideoQueueItem {
     @JoinColumn(name = "room_id", nullable = false)
     private Room room;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "added_by_id", nullable = false)
+    /** Hesabı silinen ekleyen için {@code null}. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "added_by_id")
+    @OnDelete(action = OnDeleteAction.SET_NULL)
     private User addedBy;
 
     protected VideoQueueItem() {

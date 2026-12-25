@@ -296,6 +296,38 @@ class MigrationIT extends AbstractIT {
                 .containsExactly("FINISHED/-", "RUNNING/-", "PLANNED/-");
     }
 
+    /** Geçmiş ve hesap silme (ODA-11, HSP-10): sütunlar boşalabilir, silinen kişi veritabanında boşalır. */
+    @Test
+    void historyColumns_keepOldRowsAndSurviveDeletedPeople() throws SQLException {
+        JdbcTemplate sema = vizeSemasi();
+        tasi(sema, "10");
+        kullaniciEkle(sema, 1, "bir");
+        kullaniciEkle(sema, 2, "iki");
+        sema.update("INSERT INTO rooms (id, created_at, last_activity_at, max_members, name, type, visibility, "
+                + "owner_id) VALUES (1, NOW(6), NOW(6), 2, 'Oda', 'INTERVIEW', 'PUBLIC', 1)");
+        sema.update("INSERT INTO interview_sessions (category, question_round1, scheduled_at, status, topic, "
+                + "candidate_id, interviewer_id, room_id) "
+                + "VALUES ('TECHNICAL', 'Soru?', '2026-11-10 09:00:00', 'COMPLETED', 'Java', 2, 1, 1)");
+        eskiVideoEkle(sema, 1, 2);
+
+        tasi(sema);
+        sema.update("DELETE FROM users WHERE id = 2");
+
+        assertThat(sema.queryForList("SELECT CONCAT(interviewer_id, '/', COALESCE(candidate_id, '-'), '/', "
+                + "room_id, '/', COALESCE(room_name, '-')) FROM interview_sessions", String.class))
+                .containsExactly("1/-/1/-");
+        assertThat(sema.queryForList("SELECT CONCAT(title, '/', COALESCE(added_by_id, '-')) "
+                + "FROM video_queue_items", String.class)).containsExactly("Video/-");
+        assertThat(sema.queryForList("SELECT CONCAT(table_name, '.', column_name) "
+                + "FROM information_schema.columns WHERE table_schema = DATABASE() AND is_nullable = 'YES' "
+                + "AND (table_name = 'interview_sessions' AND column_name IN "
+                + "('room_id', 'interviewer_id', 'candidate_id', 'room_name') "
+                + "OR table_name = 'video_queue_items' AND column_name = 'added_by_id' "
+                + "OR table_name = 'study_participants' AND column_name IN "
+                + "('session_id', 'room_name', 'session_title', 'focus_seconds'))", String.class))
+                .hasSize(9);
+    }
+
     private static JdbcTemplate vizeSemasi() throws SQLException {
         return vizeSemasi("SYSTEM");
     }

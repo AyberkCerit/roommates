@@ -9,15 +9,19 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.roommates.account.dto.HistoryResponse;
 import com.roommates.account.dto.MePatchRequest;
 import com.roommates.account.dto.MeResponse;
 import com.roommates.account.dto.PasswordChangeRequest;
 import com.roommates.common.error.ErrorResponse;
 import com.roommates.common.security.CurrentUser;
+import com.roommates.common.web.PageQuery;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -28,9 +32,11 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @Tag(name = "Hesabım", description = "Giriş yapan kullanıcının kendi hesabı")
 public class AccountController {
     private final AccountService hesapServisi;
+    private final HistoryService gecmisServisi;
 
-    public AccountController(AccountService hesapServisi) {
+    public AccountController(AccountService hesapServisi, HistoryService gecmisServisi) {
         this.hesapServisi = hesapServisi;
+        this.gecmisServisi = gecmisServisi;
     }
 
     @GetMapping
@@ -68,5 +74,21 @@ public class AccountController {
                                                  @Valid @RequestBody PasswordChangeRequest istek) {
         hesapServisi.changePassword(CurrentUser.id(kimlik), istek);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/history")
+    @Operation(summary = "Kendi geçmişini getir: tamamlanan mülakatlar, çalışma katılımları, toplam odak süresi")
+    @ApiResponse(responseCode = "200", description = "Geçmiş döndü")
+    @ApiResponse(responseCode = "400", description = "Geçersiz sayfa değeri",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "401", description = "Giriş yapılmamış",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    public HistoryResponse gecmisiGetir(
+            Authentication kimlik,
+            @Parameter(description = "Sayfa numarası, 0'dan başlar; iki liste için ortaktır")
+            @RequestParam(defaultValue = PageQuery.DEFAULT_PAGE) int page,
+            @Parameter(description = "Sayfadaki kayıt sayısı, 1-100; iki liste için ortaktır")
+            @RequestParam(defaultValue = PageQuery.DEFAULT_SIZE) int size) {
+        return gecmisServisi.find(CurrentUser.id(kimlik), new PageQuery(page, size, null));
     }
 }

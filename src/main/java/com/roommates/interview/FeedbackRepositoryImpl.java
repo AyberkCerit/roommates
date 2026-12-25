@@ -1,5 +1,6 @@
 package com.roommates.interview;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -49,11 +50,14 @@ public class FeedbackRepositoryImpl implements FeedbackRepository {
     }
 
     @Override
-    public int deleteByRoomId(Long roomId) {
+    public List<InterviewFeedback> findBySessionIdsAndUserId(Collection<Long> sessionIds, Long userId) {
         return entityManager
-                .createQuery("DELETE FROM InterviewFeedback f WHERE f.session.id IN "
-                        + "(SELECT i.id FROM InterviewSession i WHERE i.room.id = :roomId)")
-                .setParameter("roomId", roomId)
-                .executeUpdate();
+                .createQuery("SELECT f FROM InterviewFeedback f "
+                        + "LEFT JOIN FETCH f.author a LEFT JOIN FETCH f.receiver r "
+                        + "WHERE f.session.id IN :sessionIds AND (a.id = :userId OR r.id = :userId)",
+                        InterviewFeedback.class)
+                .setParameter("sessionIds", sessionIds)
+                .setParameter("userId", userId)
+                .getResultList();
     }
 }
