@@ -23,7 +23,7 @@ Ayrıntılar: [gereksinimler (SRS)](docs/srs.md), [tasarım kararları](docs/sup
 | `curl`, `jq` | Örnek veri betiği için | Git Bash `curl` ile gelir, `jq` ile gelmez: PowerShell'de `winget install jqlang.jq` çalıştırıp Git Bash'i yeniden açın |
 | Ollama | Yalnız mülakat koçu için | Yoksa her şey çalışır, koç 503 döner |
 | Postman ya da Node.js | İsteğe bağlı | Koleksiyonu çalıştırmak için |
-| Docker | İsteğe bağlı | Yalnız testlerde; yoksa [Testleri çalıştırma](#testleri-çalıştırma) |
+| Docker (Compose ile) | İsteğe bağlı | [Tek komutla kurulum](#docker-ile-kurulum); bu yolda JDK, MySQL ve Maven gerekmez. Testler de kullanır, yoksa [Testleri çalıştırma](#testleri-çalıştırma) |
 
 ## Kurulum
 
@@ -34,7 +34,70 @@ git clone https://github.com/AyberkCerit/roommates.git
 cd roommates
 ```
 
-<!-- Docker ile kurulum bölümü buraya gelecek (F13). -->
+### Docker ile kurulum
+
+Yalnız Docker yeter (Windows ve macOS'ta Docker Desktop açık olmalı). Önce ayar dosyasını oluşturun; Linux, macOS, Git Bash ve PowerShell'de aynıdır:
+
+```
+cp .env.example .env
+```
+
+`.env` dosyasını bir metin düzenleyiciyle açıp üç değeri **tek tırnak içine** yazın: `DB_PASSWORD`, `DB_ROOT_PASSWORD` (ikisi farklı parola) ve `JWT_SECRET` (en az 32 bayt). Rastgele bir değer üretmek için her biri için bir kez, Linux / macOS / Git Bash:
+
+```bash
+openssl rand -base64 48
+```
+
+Windows PowerShell:
+
+```powershell
+$bayt = New-Object byte[] 48
+[System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bayt)
+[Convert]::ToBase64String($bayt)
+```
+
+Sonra uygulamayı ve veritabanını açın:
+
+```
+docker compose up --build -d
+```
+
+İlk seferde imajlar ve bağımlılıklar indirilir, birkaç dakika sürebilir. `docker compose ps` çıktısında `app` satırı `healthy` olunca hazırdır; <http://localhost:8080/actuator/health> `"status":"UP"` döner. Sorun varsa: `docker compose logs app`.
+
+| Komut | Ne yapar |
+|---|---|
+| `docker compose down` | Durdurur; veriler kalır |
+| `docker compose down -v` | Durdurur ve **bütün verileri siler** |
+| `docker compose up --build -d` | Yeniden açar; kod değiştiyse imajı yeniler |
+
+Uygulama yalnız bu bilgisayardan, 8080 portundan erişilir; port doluysa `.env`'de `APP_PORT=8081` verin. MySQL dışarıya açılmaz. `.env`'den yalnız `.env.example`'ın "İkisinde de" ve "Yalnız .env" bölümlerindeki değişkenler ile `TZ` (varsayılan `Europe/Istanbul`) ve `SPRING_AI_OLLAMA_BASE_URL` okunur. Aynı adlı bir kabuk değişkeni `.env`'deki değerin önüne geçer.
+
+**`prod` ve `dev`:** yukarıdaki komut [`prod` profiliyle](#canlı-ortam-profili) açar: örnek kullanıcı ve Swagger yoktur; ilk yönetici `admin`, `.env`'de `SEED_ADMIN_PASSWORD` verirseniz oluşur. Deneme ve gösterim için (örnek kullanıcılar, Swagger, Postman koleksiyonu, `scripts/demo-data.sh`) aynı imajı `dev` profiliyle açın:
+
+```
+docker compose down
+docker compose -f compose.yaml -f compose.dev.yaml up --build -d
+```
+
+`dev` kendi veritabanını kullanır (proje adı `roommates-dev`), `prod` verisine karışmaz. Onu durdurmak için aynı dosyaları verin:
+
+```
+docker compose -f compose.yaml -f compose.dev.yaml down
+```
+
+**Mülakat koçu (isteğe bağlı):** Ollama'yı da konteyner olarak açıp modelleri bir kez indirin (imaj yaklaşık 3,5 GB, modeller 4,5 GB):
+
+```
+docker compose --profile ai up --build -d
+docker compose --profile ai exec ollama ollama pull qwen3.5:4b
+docker compose --profile ai exec ollama ollama pull bge-m3
+```
+
+Durdururken de `--profile ai` verin (`docker compose --profile ai down`), yoksa Ollama açık kalır. `dev` için iki `-f` seçeneğini bu komutlara da ekleyin. Konteynerdeki Ollama bu ayarlarla ekran kartını kullanmaz; yalnız işlemciyle cevap 60 saniyelik sınırı aşıp 503 dönebilir. Bu yol model indirilerek denenmedi.
+
+### Docker'sız kurulum
+
+Docker kullanmıyorsanız aşağıdaki dört adımı izleyin.
 
 ### 1. Veritabanı
 
@@ -319,7 +382,7 @@ $env:TEST_DB_PASSWORD = 'seçtiğiniz-parola'
 
 ## Canlı ortam profili
 
-`SPRING_PROFILES_ACTIVE=prod` ile:
+Docker Compose uygulamayı bu profille açar ([Docker ile kurulum](#docker-ile-kurulum)). `SPRING_PROFILES_ACTIVE=prod` ile:
 
 - `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET` zorunludur; eksik olan açılışta adıyla bildirilir.
 - Örnek kullanıcı, Swagger ve OpenAPI yoktur; loglar satır başına bir JSON nesnesidir.
@@ -327,7 +390,7 @@ $env:TEST_DB_PASSWORD = 'seçtiğiniz-parola'
 - **Boş bir veritabanıyla başlayın.** `dev` profilinde açılmış hesaplar (parolaları yukarıda yazılı) veritabanında kalır; `prod` onları silmez.
 - `dev` ve `prod` birlikte verilemez.
 
-Değişkenleri ortama verdikten sonra (Linux / macOS / Git Bash):
+Docker'sız çalıştırmak için değişkenleri ortama verdikten sonra (Linux / macOS / Git Bash):
 
 ```bash
 ./mvnw -q -DskipTests package
@@ -374,3 +437,7 @@ Vize sürümünün dolu veritabanı açılışta Flyway ile yeni şemaya taşın
 | Swagger 404 veriyor | Uygulama `dev` profilinde açılmamış |
 | `.env.local` değerleri okunmuyor ya da sonunda görünmez karakter var | IDE dosyayı okumaz; betikler Windows satır sonunu (CRLF) temizler, başka araç için LF ile kaydedin |
 | Koç 503 dönüyor | Ollama kapalı, model indirilmemiş ya da yavaş |
+| `required variable ... is missing a value` | Docker: `.env` yok ya da adı geçen değişken boş |
+| Docker derlemesi `UnknownHostException: repo.maven.apache.org` ile duruyor | Konteynerler bu ağın DNS sunucusuna erişemiyor. Linux'ta imajı `docker build --network=host -t roommates-app .` ile derleyin, sonra `--build` olmadan `docker compose up -d` |
+| Docker'da `app` sürekli yeniden başlıyor, günlükte `Access denied for user` | Veritabanı parolaları ilk açılışta yazılır. Eski `DB_PASSWORD`'e dönün ya da `docker compose down -v` ile (veriler silinir) baştan kurun |
+| Docker'da `port is already allocated` ya da `address already in use` | `.env`'de `APP_PORT` ile başka port verin |
