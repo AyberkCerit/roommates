@@ -83,7 +83,8 @@ public class UserController {
     @ApiResponse(responseCode = "201", description = "Kullanıcı oluşturuldu")
     @ApiResponse(responseCode = "400", description = "Geçersiz istek",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    @ApiResponse(responseCode = "409", description = "Kullanıcı adı veya e-posta zaten var",
+    @ApiResponse(responseCode = "409",
+            description = "Kullanıcı adı veya e-posta zaten var ya da kayıt aynı anda değişiyor",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "401", description = "Giriş yapılmamış",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
@@ -107,7 +108,8 @@ public class UserController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "404", description = "Kullanıcı yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    @ApiResponse(responseCode = "409", description = "Kullanıcı adı veya e-posta zaten var",
+    @ApiResponse(responseCode = "409",
+            description = "Kullanıcı adı veya e-posta zaten var ya da kayıt aynı anda değişiyor",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "401", description = "Giriş yapılmamış",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
@@ -125,7 +127,8 @@ public class UserController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "404", description = "Kullanıcı yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    @ApiResponse(responseCode = "409", description = "Kullanıcı adı veya e-posta zaten var",
+    @ApiResponse(responseCode = "409",
+            description = "Kullanıcı adı veya e-posta zaten var ya da kayıt aynı anda değişiyor",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "401", description = "Giriş yapılmamış",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
@@ -141,7 +144,8 @@ public class UserController {
     @ApiResponse(responseCode = "204", description = "Silindi")
     @ApiResponse(responseCode = "404", description = "Kullanıcı yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    @ApiResponse(responseCode = "409", description = "Kullanıcının odası veya oturumu var",
+    @ApiResponse(responseCode = "409",
+            description = "Kullanıcının odası, oturumu veya eklediği video var ya da kayıt aynı anda değişiyor",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "401", description = "Giriş yapılmamış",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))

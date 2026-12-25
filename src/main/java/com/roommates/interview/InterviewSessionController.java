@@ -98,6 +98,8 @@ public class InterviewSessionController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "409", description = "Kayıt aynı anda değişiyor",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public ResponseEntity<InterviewSessionResponse> mulakatEkle(@Valid @RequestBody InterviewSessionCreateRequest istek,
                                                                 Authentication girisYapan) {
         InterviewSessionResponse yeniMulakat = mulakatServisi.create(istek, CurrentUser.id(girisYapan));
@@ -123,6 +125,8 @@ public class InterviewSessionController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "409", description = "Kayıt aynı anda değişiyor",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public InterviewSessionResponse mulakatGuncelle(@PathVariable Long id,
                                                     @Valid @RequestBody InterviewSessionUpdateRequest istek,
                                                     Authentication girisYapan) {
@@ -142,6 +146,8 @@ public class InterviewSessionController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "409", description = "Kayıt aynı anda değişiyor",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public InterviewSessionResponse mulakatKismenGuncelle(@PathVariable Long id,
                                                           @Valid @RequestBody InterviewSessionPatchRequest istek,
                                                           Authentication girisYapan) {
@@ -158,6 +164,8 @@ public class InterviewSessionController {
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "400", description = "Geçersiz numara",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "409", description = "Kayıt aynı anda değişiyor",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public ResponseEntity<Void> mulakatSil(@PathVariable Long id, Authentication girisYapan) {
         mulakatServisi.delete(id, CurrentUser.id(girisYapan));

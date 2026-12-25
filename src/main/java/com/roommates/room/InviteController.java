@@ -49,6 +49,8 @@ public class InviteController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "404", description = "Oda yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "409", description = "Kayıt aynı anda değişiyor",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public ResponseEntity<InviteResponse> davetOlustur(@PathVariable Long roomId,
                                                        @RequestBody(required = false) InviteCreateRequest istek,
                                                        Authentication girisYapan) {
@@ -108,6 +110,8 @@ public class InviteController {
     @ApiResponse(responseCode = "404", description = "Oda veya davet yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "400", description = "Geçersiz numara",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "409", description = "Kayıt aynı anda değişiyor",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public ResponseEntity<Void> davetIptalEt(@PathVariable Long roomId, @PathVariable Long inviteId,
                                              Authentication girisYapan) {

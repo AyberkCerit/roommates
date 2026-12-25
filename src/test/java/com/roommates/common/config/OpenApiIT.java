@@ -36,6 +36,21 @@ class OpenApiIT extends AbstractIT {
         assertThat(odalar.get("post").responses()).doesNotContainKey("403");
     }
 
+    // Yazan her uç kilit çakışmasında 409 verebilir (§4.4). Giriş ucu kayıt yazmaz.
+    @Test
+    void writingOperations_declare409() {
+        List<String> eksikler = new ArrayList<>();
+        yollar().forEach((yol, islemler) -> islemler.forEach((metot, islem) -> {
+            if (yol.startsWith("/api/") && !yol.equals("/api/auth/login")
+                    && List.of("post", "put", "patch", "delete").contains(metot)
+                    && !islem.responses().containsKey("409")) {
+                eksikler.add(metot + " " + yol);
+            }
+        }));
+
+        assertThat(eksikler).isEmpty();
+    }
+
     private Map<String, Map<String, Islem>> yollar() {
         MvcTestResult belge = mvc.get().uri("/v3/api-docs").exchange();
         assertThat(belge).hasStatusOk();

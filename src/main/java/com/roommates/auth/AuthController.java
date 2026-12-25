@@ -39,7 +39,7 @@ public class AuthController {
     @ApiResponse(responseCode = "201", description = "Hesap açıldı")
     @ApiResponse(responseCode = "400", description = "Geçersiz istek",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    @ApiResponse(responseCode = "409", description = "Kullanıcı adı veya e-posta zaten var",
+    @ApiResponse(responseCode = "409", description = "Kullanıcı adı veya e-posta zaten var ya da kayıt aynı anda değişiyor",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public ResponseEntity<MeResponse> kaydol(@Valid @RequestBody RegisterRequest istek) {
         MeResponse yeniHesap = girisServisi.register(istek);

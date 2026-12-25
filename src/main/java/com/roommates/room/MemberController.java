@@ -53,7 +53,7 @@ public class MemberController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "404", description = "Oda yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    @ApiResponse(responseCode = "409", description = "Oda dolu",
+    @ApiResponse(responseCode = "409", description = "Oda dolu veya kayıt aynı anda değişiyor",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public ResponseEntity<MemberResponse> odayaKatil(@PathVariable Long roomId,
                                                      @RequestBody(required = false) JoinRequest istek,
@@ -125,6 +125,8 @@ public class MemberController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "404", description = "Oda veya üye yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "409", description = "Kayıt aynı anda değişiyor",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public MemberResponse rolDegistir(@PathVariable Long roomId, @PathVariable Long userId,
                                       @RequestBody MemberPatchRequest istek, Authentication girisYapan) {
         return uyeServisi.changeRole(roomId, userId, CurrentUser.id(girisYapan), istek);
@@ -140,6 +142,8 @@ public class MemberController {
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "404", description = "Oda veya üye yok",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "409", description = "Kayıt aynı anda değişiyor",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public ResponseEntity<Void> uyeCikar(@PathVariable Long roomId, @PathVariable Long userId,
                                          Authentication girisYapan) {
@@ -178,6 +182,8 @@ public class MemberController {
     @ApiResponse(responseCode = "404", description = "Oda veya engel yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "400", description = "Geçersiz numara",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "409", description = "Kayıt aynı anda değişiyor",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public ResponseEntity<Void> engeliKaldir(@PathVariable Long roomId, @PathVariable Long userId,
                                              Authentication girisYapan) {

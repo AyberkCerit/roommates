@@ -55,7 +55,8 @@ public class RoomController {
     public PageResponse<RoomResponse> odalariListele(
             @RequestParam(required = false) RoomType type,
             @RequestParam(required = false) RoomVisibility visibility,
-            @Parameter(description = "Adda geçen metin; büyük/küçük harf ayrımı yok")
+            @Parameter(description = "Adda geçen metin; büyük/küçük harf ayrımı yok, "
+                    + "yalnız ı ile I ayrı harf sayılır")
             @RequestParam(required = false) String q,
             @Parameter(description = "Sayfa numarası, 0'dan başlar")
             @RequestParam(defaultValue = PageQuery.DEFAULT_PAGE) int page,
@@ -91,6 +92,8 @@ public class RoomController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "401", description = "Giriş yapılmamış",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "409", description = "Kayıt aynı anda değişiyor",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public ResponseEntity<RoomResponse> odaEkle(@Valid @RequestBody RoomCreateRequest istek,
                                                 Authentication girisYapan) {
         RoomResponse yeniOda = odaServisi.create(istek, CurrentUser.id(girisYapan));
@@ -114,6 +117,8 @@ public class RoomController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "409", description = "Kayıt aynı anda değişiyor",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public RoomResponse odaGuncelle(@PathVariable Long id, @Valid @RequestBody RoomUpdateRequest istek,
                                     Authentication girisYapan) {
         return odaServisi.update(id, istek, CurrentUser.id(girisYapan));
@@ -131,6 +136,8 @@ public class RoomController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "409", description = "Kayıt aynı anda değişiyor",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public RoomResponse odaKismenGuncelle(@PathVariable Long id, @Valid @RequestBody RoomPatchRequest istek,
                                           Authentication girisYapan) {
         return odaServisi.patch(id, istek, CurrentUser.id(girisYapan));
@@ -146,6 +153,8 @@ public class RoomController {
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "400", description = "Geçersiz numara",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "409", description = "Kayıt aynı anda değişiyor",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public ResponseEntity<Void> odaSil(@PathVariable Long id, Authentication girisYapan) {
         odaServisi.delete(id, CurrentUser.id(girisYapan), CurrentUser.isAdmin(girisYapan));

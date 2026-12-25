@@ -46,6 +46,8 @@ public class CoachController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "503", description = "Dil modeli cevap vermedi veya kullanılabilir bir öneri üretemedi",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "409", description = "Kayıt aynı anda değişiyor",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public CoachSuggestionResponse oneriIste(@PathVariable Long id, @Valid @RequestBody CoachRequest istek,
                                              Authentication girisYapan) {
         return kocServisi.suggest(id, istek, CurrentUser.id(girisYapan));

@@ -85,6 +85,8 @@ public class VideoQueueController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "409", description = "Kayıt aynı anda değişiyor",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public ResponseEntity<VideoResponse> videoEkle(@PathVariable Long roomId,
                                                    @Valid @RequestBody VideoCreateRequest istek,
                                                    Authentication girisYapan) {
@@ -110,6 +112,8 @@ public class VideoQueueController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "409", description = "Kayıt aynı anda değişiyor",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public VideoResponse videoGuncelle(@PathVariable Long roomId, @PathVariable Long videoId,
                                        @Valid @RequestBody VideoUpdateRequest istek,
                                        Authentication girisYapan) {
@@ -128,6 +132,8 @@ public class VideoQueueController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "409", description = "Kayıt aynı anda değişiyor",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public VideoResponse videoKismenGuncelle(@PathVariable Long roomId, @PathVariable Long videoId,
                                              @Valid @RequestBody VideoPatchRequest istek,
                                              Authentication girisYapan) {
@@ -144,6 +150,8 @@ public class VideoQueueController {
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "400", description = "Geçersiz numara",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "409", description = "Kayıt aynı anda değişiyor",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public ResponseEntity<Void> videoSil(@PathVariable Long roomId, @PathVariable Long videoId,
                                          Authentication girisYapan) {

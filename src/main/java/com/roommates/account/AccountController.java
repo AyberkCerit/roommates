@@ -49,7 +49,7 @@ public class AccountController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "401", description = "Giriş yapılmamış",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    @ApiResponse(responseCode = "409", description = "E-posta zaten var",
+    @ApiResponse(responseCode = "409", description = "E-posta zaten var veya kayıt aynı anda değişiyor",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public MeResponse profiliGuncelle(Authentication kimlik, @Valid @RequestBody MePatchRequest istek) {
         return hesapServisi.patch(CurrentUser.id(kimlik), istek);
@@ -61,6 +61,8 @@ public class AccountController {
     @ApiResponse(responseCode = "400", description = "Geçersiz istek veya mevcut parola hatalı",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "401", description = "Giriş yapılmamış",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "409", description = "Kayıt aynı anda değişiyor",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public ResponseEntity<Void> parolayiDegistir(Authentication kimlik,
                                                  @Valid @RequestBody PasswordChangeRequest istek) {

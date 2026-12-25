@@ -98,6 +98,8 @@ public class StudySessionController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "409", description = "Kayıt aynı anda değişiyor",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public ResponseEntity<StudySessionResponse> oturumEkle(@Valid @RequestBody StudySessionCreateRequest istek,
                                                            Authentication girisYapan) {
         StudySessionResponse yeniOturum = oturumServisi.create(istek, CurrentUser.id(girisYapan));
@@ -122,6 +124,8 @@ public class StudySessionController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "409", description = "Kayıt aynı anda değişiyor",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public StudySessionResponse oturumGuncelle(@PathVariable Long id,
                                                @Valid @RequestBody StudySessionUpdateRequest istek,
                                                Authentication girisYapan) {
@@ -141,6 +145,8 @@ public class StudySessionController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "409", description = "Kayıt aynı anda değişiyor",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public StudySessionResponse oturumKismenGuncelle(@PathVariable Long id,
                                                      @Valid @RequestBody StudySessionPatchRequest istek,
                                                      Authentication girisYapan) {
@@ -157,6 +163,8 @@ public class StudySessionController {
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "400", description = "Geçersiz numara",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(responseCode = "409", description = "Kayıt aynı anda değişiyor",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     public ResponseEntity<Void> oturumSil(@PathVariable Long id, Authentication girisYapan) {
         oturumServisi.delete(id, CurrentUser.id(girisYapan));
