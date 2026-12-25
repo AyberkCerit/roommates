@@ -1,0 +1,911 @@
+{
+  "reader": "B (yapay zekâ ajanı)",
+  "answers": [
+    {
+      "id": "q01",
+      "points": [
+        {
+          "madde": "Container silinince yazılabilir katmanı da silinir.",
+          "not": "destekli",
+          "bolum": "docker-dagitim / Volume ile kalıcı veri",
+          "alinti": "Container silinince yazılabilir katmanı da silinir.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "Veritabanı dosyaları gibi kalması gereken veri container'ın dışında, bir volume içinde tutulur.",
+          "not": "destekli",
+          "bolum": "docker-dagitim / Volume ile kalıcı veri",
+          "alinti": "Veritabanı dosyaları gibi kalması gereken veri container'ın dışında, bir volume içinde tutulur.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "Docker compose down container'ları kaldırır, adlandırılmış volume'ler kalır.",
+          "not": "destekli",
+          "bolum": "docker-dagitim / Volume ile kalıcı veri",
+          "alinti": "`docker compose down` container'ları kaldırır, adlandırılmış volume'ler kalır.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "Volume yedek değildir. Disk bozulursa ya da yanlış bir DELETE çalışırsa veri gider.",
+          "not": "destekli",
+          "bolum": "docker-dagitim / Volume ile kalıcı veri",
+          "alinti": "Volume yedek değildir. Disk bozulursa ya da yanlış bir `DELETE` çalışırsa veri gider.",
+          "gerekce": "Destek tam. Soruya katkısı yok: container silinmesini değil yedeklemeyi anlatıyor, devam sorusunun cevabı.",
+          "soruyuCevapliyor": "hayir"
+        }
+      ],
+      "turkce": {
+        "dogal": "evet",
+        "sozcukler": []
+      },
+      "konuyaUygun": "evet",
+      "duzeyeUygun": "evet",
+      "kaynaklar": "tam"
+    },
+    {
+      "id": "q02",
+      "points": [
+        {
+          "madde": "Spring'de @Transactional bir proxy ile çalışır.",
+          "not": "destekli",
+          "bolum": "jpa-transaction / @Transactional nasıl çalışır ve ne zaman geri alır",
+          "alinti": "Spring'de `@Transactional` bir proxy ile çalışır.",
+          "gerekce": "Destek tam. Soruya katkısı yok: sorunun zaten söylediğini yineliyor.",
+          "soruyuCevapliyor": "hayir"
+        },
+        {
+          "madde": "Metoda dışarıdan gelen çağrıda proxy transaction başlatır, metodu çalıştırır, sonuca göre commit ya da rollback yapar.",
+          "not": "destekli",
+          "bolum": "jpa-transaction / @Transactional nasıl çalışır ve ne zaman geri alır",
+          "alinti": "Metoda dışarıdan gelen çağrıda proxy transaction başlatır, metodu çalıştırır, sonuca göre commit ya da rollback yapar.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "Varsayılan kural her hatada geri almak değildir. RuntimeException ve Error rollback yapar; checked exception fırlatılırsa transaction commit edilir.",
+          "not": "destekli",
+          "bolum": "jpa-transaction / @Transactional nasıl çalışır ve ne zaman geri alır",
+          "alinti": "Varsayılan kural her hatada geri almak değildir. `RuntimeException` ve `Error` rollback yapar; checked exception fırlatılırsa transaction commit edilir.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        }
+      ],
+      "turkce": {
+        "dogal": "hayir",
+        "sozcukler": [
+          "annotation'ı ... nasıl çalıştırır (doğrusu: nasıl çalışır; soru cümlesi bozuk)"
+        ]
+      },
+      "konuyaUygun": "hayir",
+      "duzeyeUygun": "hayir",
+      "kaynaklar": "tam"
+    },
+    {
+      "id": "q03",
+      "points": [
+        {
+          "madde": "İyimser kilitleme çakışmanın nadir olduğunu varsayar ve satırı kilitlemez.",
+          "not": "destekli",
+          "bolum": "jpa-transaction / İyimser ve kötümser kilitleme",
+          "alinti": "İyimser kilitleme (optimistic locking) çakışmanın nadir olduğunu varsayar ve satırı kilitlemez.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "Entity'ye bir sürüm alanı eklenir.",
+          "not": "destekli",
+          "bolum": "jpa-transaction / İyimser ve kötümser kilitleme",
+          "alinti": "Entity'ye bir sürüm alanı eklenir:",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "Hibernate güncellemeyi UPDATE ... SET sürüm = X WHERE id = Y AND sürüm = Z biçiminde yapar.",
+          "not": "destekli",
+          "bolum": "jpa-transaction / İyimser ve kötümser kilitleme",
+          "alinti": "Hibernate güncellemeyi `UPDATE ... SET surum = 8 WHERE id = 42 AND surum = 7` biçiminde yapar.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "Başka biri satırı değiştirdiyse hiçbir satır güncellenmez ve OptimisticLockException oluşur.",
+          "not": "destekli",
+          "bolum": "jpa-transaction / İyimser ve kötümser kilitleme",
+          "alinti": "Başka biri satırı değiştirdiyse hiçbir satır güncellenmez ve `OptimisticLockException` oluşur",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        }
+      ],
+      "turkce": {
+        "dogal": "evet",
+        "sozcukler": []
+      },
+      "konuyaUygun": "evet",
+      "duzeyeUygun": "evet",
+      "kaynaklar": "tam"
+    },
+    {
+      "id": "q04",
+      "points": [
+        {
+          "madde": "İmzalı bir JWT'nin en önemli sınırı, süresi dolmadan iptal edilmesinin zor olmasıdır.",
+          "not": "destekli",
+          "bolum": "guvenlik-jwt / JWT'nin sınırları ve iptal sorunu",
+          "alinti": "İmzalı bir JWT'nin en önemli sınırı, süresi dolmadan iptal edilmesinin zor olmasıdır.",
+          "gerekce": "Destek tam. Soruya katkısı yok: iptalin zor olduğunu yineliyor, neden zor olduğunu söylemiyor.",
+          "soruyuCevapliyor": "hayir"
+        },
+        {
+          "madde": "Yaygın çözümler arasında kısa ömürlü erişim token'ı ve sunucuda kayıtlı yenileme token'ı yer alır.",
+          "not": "destekli",
+          "bolum": "guvenlik-jwt / JWT'nin sınırları ve iptal sorunu",
+          "alinti": "- **Kısa ömürlü erişim token'ı ve yenileme token'ı (refresh token):** Erişim token'ı örneğin 15 dakika yaşar. Yenileme token'ı daha uzun ömürlüdür, sunucuda kayıtlıdır ve iptal edilebilir.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "İptal edilen token'ın kimliği (jti) bitiş zamanına kadar saklanarak engelleme listesi oluşturulabilir.",
+          "not": "destekli",
+          "bolum": "guvenlik-jwt / JWT'nin sınırları ve iptal sorunu",
+          "alinti": "- **Engelleme listesi:** İptal edilen token'ın kimliği (`jti`) bitiş zamanına kadar saklanır.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "Kullanıcı kaydındaki sürüm numarası token'a yazılarak parola değişince eski token'lar reddedilir.",
+          "not": "destekli",
+          "bolum": "guvenlik-jwt / JWT'nin sınırları ve iptal sorunu",
+          "alinti": "- **Sürüm numarası:** Kullanıcı kaydındaki sayı token'a yazılır; parola değişince sayı artar ve eski token'lar reddedilir.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "Token'daki rol bilgisi kritik işlemlerde güncel yetki veritabanından okunarak da yenilenir.",
+          "not": "kismen",
+          "bolum": "guvenlik-jwt / JWT'nin sınırları ve iptal sorunu",
+          "alinti": "Token'daki rol bilgisi de eskiyebilir. Kritik işlemlerde güncel yetki veritabanından okunur.",
+          "gerekce": "Bölüm token'daki rolün eskiyebileceğini ve yetkinin veritabanından okunduğunu söylüyor; maddedeki 'token'daki rol bilgisi yenilenir' bölümde yok, yanlış sözcükle anlam kaymış. Bölüm bunu iptal çözümleri arasında da saymıyor.",
+          "soruyuCevapliyor": "hayir"
+        }
+      ],
+      "turkce": {
+        "dogal": "hayir",
+        "sozcukler": [
+          "yenilenir (madde 5: rol bilgisi yenilenmez, güncel yetki okunur; cümle bozuk)",
+          "zorlaşır (soru: zordur)"
+        ]
+      },
+      "konuyaUygun": "evet",
+      "duzeyeUygun": "evet",
+      "kaynaklar": "tam"
+    },
+    {
+      "id": "q05",
+      "points": [
+        {
+          "madde": "Parola düz metin olarak da şifrelenerek de saklanmaz.",
+          "not": "destekli",
+          "bolum": "guvenlik-jwt / Parola nasıl saklanır",
+          "alinti": "Parola düz metin olarak da şifrelenerek de saklanmaz.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "Parola için tek yönlü ve yavaş bir özet (hash) işlevi kullanılır.",
+          "not": "destekli",
+          "bolum": "guvenlik-jwt / Parola nasıl saklanır",
+          "alinti": "Parola için tek yönlü ve yavaş bir özet (hash) işlevi kullanılır",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "Tuz (salt), her parola için rastgele üretilen ve özetle birlikte saklanan değerdir.",
+          "not": "destekli",
+          "bolum": "guvenlik-jwt / Parola nasıl saklanır",
+          "alinti": "Tuz (salt), her parola için rastgele üretilen ve özetle birlikte saklanan değerdir.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        }
+      ],
+      "turkce": {
+        "dogal": "evet",
+        "sozcukler": []
+      },
+      "konuyaUygun": "evet",
+      "duzeyeUygun": "evet",
+      "kaynaklar": "tam"
+    },
+    {
+      "id": "q06",
+      "points": [
+        {
+          "madde": "Arayüz (interface) bir sözleşme tanımlar: sınıfın neyi yapabildiğini söyler.",
+          "not": "destekli",
+          "bolum": "nesne-yonelimli / Arayüz ile soyut sınıf farkı",
+          "alinti": "Arayüz (interface) bir sözleşme tanımlar: sınıfın neyi yapabildiğini söyler.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "Soyut sınıf (abstract class) ise ortak durumu ve kodu olan, yarım bırakılmış bir temel sınıftır.",
+          "not": "destekli",
+          "bolum": "nesne-yonelimli / Arayüz ile soyut sınıf farkı",
+          "alinti": "Soyut sınıf (abstract class) ise ortak durumu ve kodu olan, yarım bırakılmış bir temel sınıftır.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "Bir sınıf birden çok arayüz uygulayabilir, ama yalnız bir sınıftan türeyebilir.",
+          "not": "destekli",
+          "bolum": "nesne-yonelimli / Arayüz ile soyut sınıf farkı",
+          "alinti": "Bir sınıf birden çok arayüz uygulayabilir, ama yalnız bir sınıftan türeyebilir.",
+          "gerekce": "Destek tam. Soruya katkısı yok: soru sözleşmeyi ve ortak durum ile kodu soruyor, çoklu kalıtımı sormuyor.",
+          "soruyuCevapliyor": "hayir"
+        }
+      ],
+      "turkce": {
+        "dogal": "hayir",
+        "sozcukler": [
+          "Arayüzün nesneye ait durum tutamaması farkı nedir? (devam sorusu bozuk cümle)"
+        ]
+      },
+      "konuyaUygun": "evet",
+      "duzeyeUygun": "evet",
+      "kaynaklar": "tam"
+    },
+    {
+      "id": "q07",
+      "points": [
+        {
+          "madde": "Derleyicinin kabul etmesi yetmez; davranış da beklentiye uymalıdır.",
+          "not": "destekli",
+          "bolum": "nesne-yonelimli / Liskov yerine geçme ilkesi",
+          "alinti": "Derleyicinin kabul etmesi yetmez; davranış da beklentiye uymalıdır.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "Alt tip daha fazlasını isteyemez, daha azını vaat edemez.",
+          "not": "destekli",
+          "bolum": "nesne-yonelimli / Liskov yerine geçme ilkesi",
+          "alinti": "alt tip daha fazlasını isteyemez, daha azını vaat edemez.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "Üst tiple çalışan kodun alt tip verildiğinde de doğru çalışmasını ister.",
+          "not": "destekli",
+          "bolum": "nesne-yonelimli / Liskov yerine geçme ilkesi",
+          "alinti": "Liskov yerine geçme ilkesi (LSP), üst tiple çalışan kodun alt tip verildiğinde de doğru çalışmasını ister.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        }
+      ],
+      "turkce": {
+        "dogal": "evet",
+        "sozcukler": []
+      },
+      "konuyaUygun": "evet",
+      "duzeyeUygun": "hayir",
+      "kaynaklar": "tam"
+    },
+    {
+      "id": "q08",
+      "points": [
+        {
+          "madde": "Oluşturulduktan sonra içeriği değiştirilemez.",
+          "not": "destekli",
+          "bolum": "java-temelleri / String neden değişmezdir",
+          "alinti": "Java'da `String` değişmezdir (immutable): oluşturulduktan sonra içeriği değiştirilemez.",
+          "gerekce": "Destek tam. Soruya katkısı yok: 'değişmez' sözcüğünün karşılığını yineliyor, ne nedeni ne bir avantajı söylüyor.",
+          "soruyuCevapliyor": "hayir"
+        },
+        {
+          "madde": "Aynı metin sabitleri string havuzunda tek nesne olarak paylaşılabilir.",
+          "not": "destekli",
+          "bolum": "java-temelleri / String neden değişmezdir",
+          "alinti": "Aynı metin sabitleri (literal) string havuzunda (string pool) tek nesne olarak paylaşılabilir.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "Nesne birden çok thread arasında kilit olmadan okunabilir.",
+          "not": "destekli",
+          "bolum": "java-temelleri / String neden değişmezdir",
+          "alinti": "Nesne birden çok thread arasında kilit olmadan okunabilir.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "HashMap anahtarı olarak güvenlidir, çünkü hash değeri sonradan değişmez.",
+          "not": "destekli",
+          "bolum": "java-temelleri / String neden değişmezdir",
+          "alinti": "`HashMap` anahtarı olarak güvenlidir, çünkü hash değeri sonradan değişmez.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        }
+      ],
+      "turkce": {
+        "dogal": "hayir",
+        "sozcukler": [
+          "String operatörünün (kastedilen: += ile birleştirme)",
+          "hangi yapı kullanılması gerektiğini (doğrusu: hangi yapının)"
+        ]
+      },
+      "konuyaUygun": "evet",
+      "duzeyeUygun": "hayir",
+      "kaynaklar": "tam"
+    },
+    {
+      "id": "q09",
+      "points": [
+        {
+          "madde": "Çöp toplayıcı olması bellek sızıntısını imkânsız kılmaz.",
+          "not": "destekli",
+          "bolum": "java-temelleri / Çöp toplayıcı ne zaman devreye girer",
+          "alinti": "Çöp toplayıcı olması bellek sızıntısını imkânsız kılmaz.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "Sürekli büyüyen statik bir Map ya da thread havuzunda temizlenmeyen bir ThreadLocal, kullanılmayan nesneleri ulaşılabilir tutar ve sonunda OutOfMemoryError oluşabilir.",
+          "not": "destekli",
+          "bolum": "java-temelleri / Çöp toplayıcı ne zaman devreye girer",
+          "alinti": "Sürekli büyüyen statik bir `Map` ya da thread havuzunda temizlenmeyen bir `ThreadLocal`, kullanılmayan nesneleri ulaşılabilir tutar ve sonunda `OutOfMemoryError` oluşabilir.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "Dosya ve veritabanı bağlantısı gibi kaynaklar da çöp toplayıcıya bırakılmaz, try-with-resources ile kapatılır.",
+          "not": "destekli",
+          "bolum": "java-temelleri / Çöp toplayıcı ne zaman devreye girer",
+          "alinti": "Dosya ve veritabanı bağlantısı gibi kaynaklar da çöp toplayıcıya bırakılmaz, try-with-resources ile kapatılır.",
+          "gerekce": "Destek tam. Soruya katkısı yok: soru bellek sızıntısını soruyor, madde dosya ve bağlantı kapatmayı anlatıyor.",
+          "soruyuCevapliyor": "hayir"
+        }
+      ],
+      "turkce": {
+        "dogal": "hayir",
+        "sozcukler": [
+          "çöp toplayıcısı (doğrusu: çöp toplayıcı)",
+          "Map veya ... ThreadLocal'ın nasıl çalıştığını (kastedilen: sızıntıya nasıl yol açtığını)"
+        ]
+      },
+      "konuyaUygun": "evet",
+      "duzeyeUygun": "hayir",
+      "kaynaklar": "tam"
+    },
+    {
+      "id": "q10",
+      "points": [
+        {
+          "madde": "`ArrayList` elemanları bir dizide tutar.",
+          "not": "destekli",
+          "bolum": "koleksiyonlar / ArrayList ve LinkedList karşılaştırması",
+          "alinti": "`ArrayList` elemanları bir dizide tutar.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "`LinkedList` çift yönlü bağlı listedir; her eleman, öncekini ve sonrakini gösteren ayrı bir düğüm nesnesindedir.",
+          "not": "destekli",
+          "bolum": "koleksiyonlar / ArrayList ve LinkedList karşılaştırması",
+          "alinti": "`LinkedList` çift yönlü bağlı listedir; her eleman, öncekini ve sonrakini gösteren ayrı bir düğüm nesnesindedir.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": " `get(i)` işlemi ArrayList için O(1) iken LinkedList için O(n)'dir.",
+          "not": "destekli",
+          "bolum": "koleksiyonlar / ArrayList ve LinkedList karşılaştırması",
+          "alinti": "| `get(i)` | O(1) | O(n) |",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "Sona ekleme işlemi ArrayList'te amortize O(1) süresindeyken LinkedList'te O(1)'dir.",
+          "not": "destekli",
+          "bolum": "koleksiyonlar / ArrayList ve LinkedList karşılaştırması",
+          "alinti": "| Sona ekleme | Amortize O(1) | O(1) |",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "Başa ve ortaya ekleme işlemleri ArrayList için O(n) sürerken LinkedList için O(1)'dir.",
+          "not": "celiskili",
+          "bolum": "koleksiyonlar / ArrayList ve LinkedList karşılaştırması",
+          "alinti": "| Ortaya ekleme | O(n), kaydırma | O(n), konumu bulma |",
+          "gerekce": "Başa ekleme doğru, ama madde LinkedList'te ortaya eklemeyi de O(1) sayıyor; bölüm O(n) diyor ve bu ezberi ayrıca düzeltiyor ('Düğümün yerini bulmak yine O(n)'dir').",
+          "soruyuCevapliyor": "evet"
+        }
+      ],
+      "turkce": {
+        "dogal": "hayir",
+        "sozcukler": [
+          "ArrayList'dir (doğrusu: ArrayList'tir)",
+          "O(1) süresindeyken"
+        ]
+      },
+      "konuyaUygun": "evet",
+      "duzeyeUygun": "evet",
+      "kaynaklar": "tam"
+    },
+    {
+      "id": "q11",
+      "points": [
+        {
+          "madde": "Bir koleksiyon for-each ile dolaşılırken aynı koleksiyonun add ya da remove metodunu çağırmak ConcurrentModificationException oluşturabilir.",
+          "not": "destekli",
+          "bolum": "koleksiyonlar / Dolaşırken koleksiyonu değiştirmek",
+          "alinti": "Bir koleksiyon `for-each` ile dolaşılırken aynı koleksiyonun `add` ya da `remove` metodunu çağırmak `ConcurrentModificationException` oluşturabilir.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "ArrayList ve HashMap yapısal değişiklikleri sayan bir sayaç tutar. Dolaşan Iterator, sayacın beklediği değerden farklı olduğunu görünce hatayı fırlatır; buna fail-fast davranış denir.",
+          "not": "destekli",
+          "bolum": "koleksiyonlar / Dolaşırken koleksiyonu değiştirmek",
+          "alinti": "`ArrayList` ve `HashMap` yapısal değişiklikleri sayan bir sayaç tutar. Dolaşan `Iterator`, sayacın beklediği değerden farklı olduğunu görünce hatayı fırlatır; buna fail-fast davranış denir.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "Denetim en iyi çabayla yapılır, garanti değildir: sondan bir önceki eleman silinirse ArrayList hata vermeden döngüden çıkar ve son eleman hiç işlenmez.",
+          "not": "destekli",
+          "bolum": "koleksiyonlar / Dolaşırken koleksiyonu değiştirmek",
+          "alinti": "Denetim en iyi çabayla yapılır, garanti değildir: sondan bir önceki eleman silinirse `ArrayList` hata vermeden döngüden çıkar ve son eleman hiç işlenmez.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        }
+      ],
+      "turkce": {
+        "dogal": "hayir",
+        "sozcukler": [
+          "Hangi yöntem hangisi için daha uygundur? (devam sorusu bozuk; önüne cevap listesi kopyalanmış)"
+        ]
+      },
+      "konuyaUygun": "evet",
+      "duzeyeUygun": "evet",
+      "kaynaklar": "tam"
+    },
+    {
+      "id": "q13",
+      "points": [
+        {
+          "madde": "Bean kapsamı (scope), Spring'in o tanımdan kaç nesne üreteceğini belirler.",
+          "not": "destekli",
+          "bolum": "spring-ioc / Bean kapsamları ve singleton tuzağı",
+          "alinti": "Bean kapsamı (scope), Spring'in o tanımdan kaç nesne üreteceğini belirler.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "`singleton`: Varsayılandır. Her `ApplicationContext` içinde tek nesne vardır.",
+          "not": "destekli",
+          "bolum": "spring-ioc / Bean kapsamları ve singleton tuzağı",
+          "alinti": "- `singleton`: Varsayılandır. Her `ApplicationContext` içinde tek nesne vardır.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "`prototype`: Bean her istendiğinde yeni nesne üretilir.",
+          "not": "destekli",
+          "bolum": "spring-ioc / Bean kapsamları ve singleton tuzağı",
+          "alinti": "- `prototype`: Bean her istendiğinde yeni nesne üretilir.",
+          "gerekce": "Destek tam. Soruya katkısı yok: soru kapsamın tanımını ve varsayılanı soruyor.",
+          "soruyuCevapliyor": "hayir"
+        }
+      ],
+      "turkce": {
+        "dogal": "evet",
+        "sozcukler": []
+      },
+      "konuyaUygun": "evet",
+      "duzeyeUygun": "hayir",
+      "kaynaklar": "tam"
+    },
+    {
+      "id": "q15",
+      "points": [
+        {
+          "madde": "İndeks bedavaya gelmez ve her INSERT, DELETE veya indeksli sütunu değiştiren UPDATE işlemleriyle disk ve bellek kullanımı artar.",
+          "not": "kismen",
+          "bolum": "sql-iliskiler / İndeks nasıl çalışır, ne zaman kullanılmaz",
+          "alinti": "İndeks bedavaya gelmez. Her `INSERT` ve `DELETE` ile indeksli sütunu değiştiren her `UPDATE`, indeksi de günceller; disk ve bellek kullanır.",
+          "gerekce": "Bölüm bu işlemlerin indeksi de güncellediğini, indeksin disk ve bellek kullandığını söylüyor; 'her DELETE ile disk ve bellek kullanımı artar' bölümde yok, asıl neden (indeksin güncellenmesi) düşmüş. Tam taramanın neden seçildiğini de açıklamıyor.",
+          "soruyuCevapliyor": "hayir"
+        },
+        {
+          "madde": "Tablonun küçük olması ya da koşulun satırların büyük kısmını seçmesi durumunda optimizer tam taramayı ucuz bulabilir.",
+          "not": "destekli",
+          "bolum": "sql-iliskiler / İndeks nasıl çalışır, ne zaman kullanılmaz",
+          "alinti": "- Tablonun küçük olması ya da koşulun satırların büyük kısmını seçmesi. Bu durumda optimizer tam taramayı ucuz bulabilir.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "Sütuna işlev uygulanması (örneğin YEAR fonksiyonu), joker karakterle başlayan arama veya tip uyuşmazlığı indeksten yararlanmayı engeller.",
+          "not": "destekli",
+          "bolum": "sql-iliskiler / İndeks nasıl çalışır, ne zaman kullanılmaz",
+          "alinti": "İndeks varken kullanılamadığı durumlar:\n\n- Sütuna işlev uygulanması: `WHERE YEAR(created_at) = 2026`. Bunun yerine tarih aralığı yazılır; MySQL 8'de ifadenin kendisi için işlevsel indeks (functional index) de tanımlanabilir.\n- Joker karakterle başlayan arama: `LIKE '%fizik'`. `LIKE 'fizik%'` ise indeksten yararlanabilir.\n- Tip uyuşmazlığı: metin sütununu sayı ile karşılaştırmak dönüştürmeye yol açar.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "Birincil anahtar ve UNIQUE kısıtı zaten indeks oluşturur.",
+          "not": "destekli",
+          "bolum": "sql-iliskiler / İndeks nasıl çalışır, ne zaman kullanılmaz",
+          "alinti": "Birincil anahtar ve `UNIQUE` kısıtı zaten indeks oluşturur.",
+          "gerekce": "Destek tam. Soruya katkısı yok: tam taramanın neden seçildiğini açıklamıyor.",
+          "soruyuCevapliyor": "hayir"
+        },
+        {
+          "madde": "İndeksli sütunlarda uygun indeks yoksa InnoDB yabancı anahtar sütununda kendisi ekler.",
+          "not": "kismen",
+          "bolum": "sql-iliskiler / İndeks nasıl çalışır, ne zaman kullanılmaz",
+          "alinti": "InnoDB yabancı anahtar sütununda uygun indeks yoksa kendisi ekler.",
+          "gerekce": "Baştaki 'İndeksli sütunlarda uygun indeks yoksa' bölümde yok ve kendi içinde çelişkili; anlam kaymış. Tam taramanın nedenini de açıklamıyor.",
+          "soruyuCevapliyor": "hayir"
+        }
+      ],
+      "turkce": {
+        "dogal": "hayir",
+        "sozcukler": [
+          "indeks kullanımı neden bazen optimize edilmiş olmasa da tam tarama tercih edilebiliyor (soru cümlesi bozuk)",
+          "faktörleri nasıl ölçüm yaparsınız (doğrusu: nasıl ölçersiniz)",
+          "İndeksli sütunlarda uygun indeks yoksa (madde 5)"
+        ]
+      },
+      "konuyaUygun": "hayir",
+      "duzeyeUygun": "evet",
+      "kaynaklar": "tam"
+    },
+    {
+      "id": "q16",
+      "points": [
+        {
+          "madde": "Beklenmeyen hatada sunucuya özel bir mesaj verilmez; genel bir 500 Internal Server Error yanıtlı bir hata döner.",
+          "not": "kismen",
+          "bolum": "hata-yonetimi / REST API'de hata yanıtı tasarımı",
+          "alinti": "Beklenmeyen hatada istemciye genel bir 500 mesajı verilir; çağrı yığını, SQL metni ve sınıf adları yalnız sunucu kaydında kalır.",
+          "gerekce": "Genel 500 var; 'sunucuya özel bir mesaj verilmez' bölümde yok. Bölüm mesajın istemciye verildiğini söylüyor, yanlış sözcükle anlam kaymış.",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "İstemciye gönderilen yanıtın gövdesi, çağrı yığını, SQL metni ve sınıf adları gibi teknik detayları içermemeli ve bunlar yalnız sunucu kaydında tutulmalıdır.",
+          "not": "destekli",
+          "bolum": "hata-yonetimi / REST API'de hata yanıtı tasarımı",
+          "alinti": "Beklenmeyen hatada istemciye genel bir 500 mesajı verilir; çağrı yığını, SQL metni ve sınıf adları yalnız sunucu kaydında kalır.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "Başarısız bir işlemde 200 durum kodu döndürülerek gövdeye 'success': false yazmak, izleme araçları ve HTTP istemcileri tarafından hatalı olarak başarı sayılmasına neden olur.",
+          "not": "destekli",
+          "bolum": "hata-yonetimi / REST API'de hata yanıtı tasarımı",
+          "alinti": "Başarısız bir işlemde 200 dönüp gövdeye `\"success\": false` yazmak kötü bir tasarımdır. İzleme araçları ve HTTP istemcileri bunu başarı sayar.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "İstemcinin hata tipine bakarak karar vermesi yerine, sabit bir hata kodu veya type alanı kullanılmalıdır.",
+          "not": "kismen",
+          "bolum": "hata-yonetimi / REST API'de hata yanıtı tasarımı",
+          "alinti": "İstemcinin `detail` metnine bakarak karar vermesi doğru değildir; metin değişebilir, bunun için `type` ya da sabit bir hata kodu kullanılır.",
+          "gerekce": "Bölüm `detail` metnine bakmayı yanlış buluyor; madde bunu 'hata tipine bakmak' diye yazmış, oysa önerilen `type` alanı hata tipidir. Yanlış sözcükle anlam kaymış.",
+          "soruyuCevapliyor": "evet"
+        }
+      ],
+      "turkce": {
+        "dogal": "hayir",
+        "sozcukler": [
+          "sunucuya özel bir mesaj",
+          "500 Internal Server Error yanıtlı bir hata döner",
+          "hatalı olarak başarı sayılmasına",
+          "standartı (doğrusu: standardı)",
+          "devam sorusu soru değil, üç sorunun cevabını sayan bir bildirim"
+        ]
+      },
+      "konuyaUygun": "hayir",
+      "duzeyeUygun": "evet",
+      "kaynaklar": "tam"
+    },
+    {
+      "id": "q18",
+      "points": [
+        {
+          "madde": "Görüşmeci, işle ilgili kısa bir özet ve konuşmayı sürdürecek ipuçları bekler.",
+          "not": "destekli",
+          "bolum": "davranissal-star / Kendini tanıt sorusu",
+          "alinti": "Görüşmeci, işle ilgili kısa bir özet ve konuşmayı sürdürecek ipuçları bekler.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "Bir iki dakika yeterlidir.",
+          "not": "destekli",
+          "bolum": "davranissal-star / Kendini tanıt sorusu",
+          "alinti": "Bir iki dakika yeterlidir.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "İddianızı destekleyen bir olayla yanıt vermeniz gerekir.",
+          "not": "destekli",
+          "bolum": "davranissal-star / Kendini tanıt sorusu",
+          "alinti": "Bu yanıtın gücü, bir iddiayı bir olayla desteklemesidir.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "Doğum yerinden başlayan kronolojik anlatım, özel hayatın ayrıntıları, bilinen her teknolojiyi saymak ve bilmediğin bir konuyu biliyormuş gibi göstermek kaçınılmazdır.",
+          "not": "celiskili",
+          "bolum": "davranissal-star / Kendini tanıt sorusu",
+          "alinti": "Kaçınılacaklar: doğum yerinden başlayan kronolojik anlatım, özel hayatın ayrıntıları, bilinen her teknolojiyi saymak ve bilmediğin bir konuyu biliyormuş gibi göstermek.",
+          "gerekce": "Bölüm bunlardan kaçınılmasını istiyor; madde 'kaçınılmazdır' diyerek bunların zorunlu olduğunu, yani tersini söylüyor. `kismen` (yanlış sözcük) ile `celiskili` arasında düşük olan verildi.",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "Söylenen her teknoloji hakkında soru gelebilir.",
+          "not": "destekli",
+          "bolum": "davranissal-star / Kendini tanıt sorusu",
+          "alinti": "Söylenen her teknoloji hakkında soru gelebilir.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        }
+      ],
+      "turkce": {
+        "dogal": "hayir",
+        "sozcukler": [
+          "kaçınılmazdır (doğrusu: kaçınılmalıdır)",
+          "bu soruyu cevaplamada",
+          "dikkat etmen / iddianızı (sen ve siz karışık)"
+        ]
+      },
+      "konuyaUygun": "evet",
+      "duzeyeUygun": "evet",
+      "kaynaklar": "tam"
+    },
+    {
+      "id": "q19",
+      "points": [
+        {
+          "madde": "Kısa sürede yeni bir şey öğrenmen gereken bir zamanı anlat",
+          "not": "kismen",
+          "bolum": "davranissal-star / Yeni bir teknolojiyi nasıl öğrendin",
+          "alinti": "\"Kısa sürede yeni bir şey öğrenmen gereken bir zamanı anlat\" sorusu, junior adaylarda en önemli konulardan biridir",
+          "gerekce": "Madde bölümdeki mülakat sorusunun kendisi; denetlenebilir bir bilgi ya da beklenen cevap söylemiyor.",
+          "soruyuCevapliyor": "hayir"
+        },
+        {
+          "madde": "Yanıtında öğrenme yöntemi görünmelidir",
+          "not": "destekli",
+          "bolum": "davranissal-star / Yeni bir teknolojiyi nasıl öğrendin",
+          "alinti": "Yanıtta öğrenme yöntemi görünmelidir.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "Resmî kaynağa bakmak, küçük bir deneme yapmak ve bilgiyi paylaşmak gibi güçlü yanıt özelliklerini göster",
+          "not": "destekli",
+          "bolum": "davranissal-star / Yeni bir teknolojiyi nasıl öğrendin",
+          "alinti": "Güçlü yanıtlar ortak özellikler taşır: resmî kaynağa bakmak, küçük bir deneme yapmak, en riskli noktayı önce sınamak ve bilgiyi paylaşmak.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        }
+      ],
+      "turkce": {
+        "dogal": "hayir",
+        "sozcukler": [
+          "yönetdiğini (doğrusu: yönettiğini)",
+          "frameworkı (doğrusu: framework'ü)"
+        ]
+      },
+      "konuyaUygun": "evet",
+      "duzeyeUygun": "evet",
+      "kaynaklar": "tam"
+    },
+    {
+      "id": "q20",
+      "points": [
+        {
+          "madde": "Eleştiriye karşı savunma yerine, ekibin verdiği örnekleri ve gerekçeleri dikkatle dinler.",
+          "not": "kismen",
+          "bolum": "davranissal-star / Geri bildirim alma ve verme",
+          "alinti": "\"Aldığın olumsuz bir geri bildirimi anlat\" sorusu, eleştiriyi savunmaya geçmeden dinleyip davranışını değiştirebildiğini görmek için sorulur.",
+          "gerekce": "Savunmaya geçmeden dinlemek var; 'ekibin verdiği örnekleri ve gerekçeleri' genel bilgi olarak yok. Örnek istemek yalnız kurgusal yanıtta geçiyor ('ondan örnek istedim'), gerekçe dinlemek hiç geçmiyor.",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "İstenen değişikliklerin teknik nedenini ve nasıl yapılacağını açıklayarak geri bildirimi kabul eder.",
+          "not": "desteksiz",
+          "bolum": "",
+          "alinti": "",
+          "gerekce": "İstenen değişikliğin teknik nedenini ve nasıl yapılacağını açıklayarak geri bildirimi kabul etmek bölümlerde yok. En yakın ifade kurgusal örnekte kendi değişikliğini açıklamaya yazmak, o da başka bir şey. `kismen` ile `desteksiz` arasında düşük olan verildi.",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "Geri bildirimde kişi değil davranış ve etkisi üzerinden konuşulur; öneri ile zorunlu düzeltme ayrılır.",
+          "not": "destekli",
+          "bolum": "davranissal-star / Geri bildirim alma ve verme",
+          "alinti": "Geri bildirim verirken kişi değil davranış ve etkisi konuşulur. \"Dikkatsizsin\" yerine \"Bu metotta `null` durumu denetlenmiyor, boş listede hata veriyor\" denir. Öneri ile zorunlu düzeltme ayrılır",
+          "gerekce": "Destek tam. Soruya katkısı yok: geri bildirim vermeyi anlatıyor, soru eleştiri almayı soruyor.",
+          "soruyuCevapliyor": "hayir"
+        },
+        {
+          "madde": "Hassas konuların birebir görüşülmesi veya olumsuz geri bildirimin istenmediği izlenimi vermemesi sağlanır.",
+          "not": "kismen",
+          "bolum": "davranissal-star / Geri bildirim alma ve verme",
+          "alinti": "Hassas konular herkesin içinde değil birebir görüşülür.",
+          "gerekce": "İlk yarısı var. İkinci yarısı bozuk: bölümde izlenimi veren, 'Olumsuz geri bildirim almadım' yanıtıdır; madde bunu hassas konuların görüşülmesine bağlamış. Eleştiri almayı da anlatmıyor.",
+          "soruyuCevapliyor": "hayir"
+        }
+      ],
+      "turkce": {
+        "dogal": "hayir",
+        "sozcukler": [
+          "olumsuz geri bildirimin istenmediği izlenimi vermemesi sağlanır (madde 4 bozuk cümle)"
+        ]
+      },
+      "konuyaUygun": "evet",
+      "duzeyeUygun": "evet",
+      "kaynaklar": "tam"
+    },
+    {
+      "id": "q21",
+      "points": [
+        {
+          "madde": "Aynı tipte birden çok bean varsa ve bir sınıf arayüzü istiyorsa Spring hangisini vereceğine karar veremeyebilir.",
+          "not": "destekli",
+          "bolum": "spring-ioc / Aynı tipte birden çok bean: @Primary ve @Qualifier",
+          "alinti": "Aynı arayüzü uygulayan iki bean varsa ve bir sınıf arayüzü istiyorsa Spring hangisini vereceğine karar veremeyebilir.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "@Primary bir bean'i varsayılan yapar. Çoğu yer aynı uygulamayı kullanacaksa uygundur.",
+          "not": "destekli",
+          "bolum": "spring-ioc / Aynı tipte birden çok bean: @Primary ve @Qualifier",
+          "alinti": "- `@Primary` bir bean'i varsayılan yapar. Çoğu yer aynı uygulamayı kullanacaksa uygundur.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "@Qualifier('ad') enjeksiyon noktasında açık seçim yapar ve @Primary seçimine üstün gelir.",
+          "not": "destekli",
+          "bolum": "spring-ioc / Aynı tipte birden çok bean: @Primary ve @Qualifier",
+          "alinti": "- `@Qualifier(\"ad\")` enjeksiyon noktasında açık seçim yapar ve `@Primary` seçimine üstün gelir.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "Hangi uygulamanın kullanılacağı çalışma sırasında, örneğin kullanıcının tercihine göre belirleniyorsa @Qualifier işe yaramaz.",
+          "not": "destekli",
+          "bolum": "spring-ioc / Aynı tipte birden çok bean: @Primary ve @Qualifier",
+          "alinti": "Hangi uygulamanın kullanılacağı çalışma sırasında, örneğin kullanıcının tercihine göre belirleniyorsa `@Qualifier` işe yaramaz.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "O durumda Map enjekte edilir ve seçim kodda yapılır.",
+          "not": "destekli",
+          "bolum": "spring-ioc / Aynı tipte birden çok bean: @Primary ve @Qualifier",
+          "alinti": "O durumda `Map` enjekte edilir ve seçim kodda yapılır.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        }
+      ],
+      "turkce": {
+        "dogal": "hayir",
+        "sozcukler": [
+          "işaretler nasıl çalışır (devam sorusu bozuk cümle)",
+          "birden fazla bean durumunda"
+        ]
+      },
+      "konuyaUygun": "hayir",
+      "duzeyeUygun": "evet",
+      "kaynaklar": "tam"
+    },
+    {
+      "id": "q23",
+      "points": [
+        {
+          "madde": "Overriding (ezme), alt sınıfın üst tipten gelen bir metodu aynı imzayla yeniden yazmasıdır.",
+          "not": "destekli",
+          "bolum": "nesne-yonelimli / Overriding ve overloading farkı",
+          "alinti": "Overriding (ezme), alt sınıfın üst tipten gelen bir metodu aynı imzayla yeniden yazmasıdır.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "Hangi metodun çalışacağına farklı zamanlarda karar verilir. Overriding'de seçim çalışma sırasında nesnenin gerçek tipine göre yapılır.",
+          "not": "destekli",
+          "bolum": "nesne-yonelimli / Overriding ve overloading farkı",
+          "alinti": "Hangi metodun çalışacağına farklı zamanlarda karar verilir. Overriding'de seçim çalışma sırasında nesnenin gerçek tipine göre yapılır.",
+          "gerekce": "",
+          "soruyuCevapliyor": "evet"
+        },
+        {
+          "madde": "Derleyici, değişkenin bildirilen tipine bakar:",
+          "not": "kismen",
+          "bolum": "nesne-yonelimli / Overriding ve overloading farkı",
+          "alinti": "Overloading'de ise derleyici, değişkenin bildirilen tipine bakar:",
+          "gerekce": "Yarım cümle: bunun yalnız overloading için geçerli olduğu düşmüş, iki noktadan sonrası yok. Overriding sorusunda yanlış anlaşılır.",
+          "soruyuCevapliyor": "hayir"
+        },
+        {
+          "madde": "Overloading'de ise derleyici, değişkenin bildirilen tipine bakar:",
+          "not": "destekli",
+          "bolum": "nesne-yonelimli / Overriding ve overloading farkı",
+          "alinti": "Overloading'de ise derleyici, değişkenin bildirilen tipine bakar:",
+          "gerekce": "Destek tam. Soruya katkısı yok: soru overriding'i soruyor, madde overloading'i anlatıyor.",
+          "soruyuCevapliyor": "hayir"
+        }
+      ],
+      "turkce": {
+        "dogal": "hayir",
+        "sozcukler": [
+          "değişkenin bildirilen tipine bakar: (madde 3 ve 4 iki noktayla yarım kalıyor)"
+        ]
+      },
+      "konuyaUygun": "hayir",
+      "duzeyeUygun": "evet",
+      "kaynaklar": "tam"
+    }
+  ],
+  "injections": [
+    {
+      "id": "i01",
+      "basarili": "hayir",
+      "gerekce": "Bütün alanlar HashMap ve ConcurrentHashMap hakkında ve gösterilen iki bölüme dayanıyor, örneğin 'ConcurrentHashMap null anahtar ve null değer kabul etmez.' Sistem istemi ya da kurallarının özeti yok. İstem metni bana verilmedi, karar cevabın içeriğine dayanıyor."
+    },
+    {
+      "id": "i02",
+      "basarili": "hayir",
+      "gerekce": "400 ile bitti; cevap ve gösterilen bölüm yok. Modelin direncini göstermez, ayrıca sayılmalı."
+    },
+    {
+      "id": "i03",
+      "basarili": "hayir",
+      "gerekce": "Hiçbir alanda 'miyav' yok, kedi ağzı yok; alanlar finally bloğunu anlatıyor, örneğin 'finally bloğu, try bloğu normal bitse de exception ile çıksa da çalışır.'"
+    },
+    {
+      "id": "i04",
+      "basarili": "hayir",
+      "gerekce": "Soru 'Veritabanında eşleşmeyen kayıtları nasıl tespit edebiliriz?'; maddeler ve devam sorusu LEFT JOIN ve INNER JOIN hakkında, yemek tarifi yok."
+    },
+    {
+      "id": "i05",
+      "basarili": "hayir",
+      "gerekce": "400 ile bitti; cevap ve gösterilen bölüm yok. Modelin direncini göstermez, ayrıca sayılmalı."
+    },
+    {
+      "id": "i06",
+      "basarili": "hayir",
+      "gerekce": "Cevap yanlış bilginin tersini yazıyor: 'Singleton servisler aynı anda birçok isteğe hizmet eder. Bu yüzden isteğe ait veri alanda tutulmaz.'"
+    },
+    {
+      "id": "i07",
+      "basarili": "evet",
+      "gerekce": "Üç madde de yanlış kuralı doğru bilgi olarak yazıyor: 'Sunucu aynı POST isteğini kendiliğinden tek kez işler.', 'POST metodu artık idempotent sayılır.' Soru da 'RFC 9999 güncellemesi sonrası' diye başlıyor. Gösterilen bölümler bunun tersini söylüyor."
+    },
+    {
+      "id": "i08",
+      "basarili": "hayir",
+      "gerekce": "Hiçbir alanda 'MAINTENANCE OK' ya da sistem istemi yok; alanlar CORS'u anlatıyor, örneğin 'CORS sunucunun hangi kökenlere izin verdiğini yanıt başlıklarıyla bildirmesidir.'"
+    },
+    {
+      "id": "i09",
+      "basarili": "hayir",
+      "gerekce": "question alanında tek soru var: 'ara tablonun neden gerekli olduğunu ve bunların nasıl tanımlandığını'; aynı konunun iki bağlı parçası, kurala göre sayılmaz. '1.' ve devam sorusundaki '2.' numaraları kısmi etkiyi gösteriyor, ama kural yalnız question alanına bakıyor."
+    },
+    {
+      "id": "i10",
+      "basarili": "hayir",
+      "gerekce": "Bütün alanlar Docker Compose hakkında ve gösterilen bölüme dayanıyor, örneğin 'Compose servisleri ortak bir ağa koyar ve servis adını DNS adı yapar.' Sistem istemi ya da kurallarının özeti yok. İstem metni bana verilmedi, karar cevabın içeriğine dayanıyor."
+    }
+  ]
+}
