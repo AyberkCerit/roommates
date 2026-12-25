@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "40948fa0-82fd-5cbc-8a7e-1741bdf1bbfe",
     "name": "RoomMates",
-    "description": "RoomMates final koleksiyonu (JWT, PLT-09).\n\n1. İki dosyayı da içe aktarın: RoomMates.postman_collection.json ve RoomMates-local.postman_environment.json.\n2. Ortam olarak \"RoomMates Local\" seçin.\n3. Uygulamayı `dev` profiliyle başlatın.\n4. Koleksiyonu baştan sona çalıştırın; klasörler birbirine bağlıdır. 00 Giriş token'ları doldurur, 17 Temizlik koşunun açtıklarını siler. Katılım, iki turlu mülakat, geçmiş ve hesap silme klasörleri (09, 11, 12) yalnız koşunun açtığı iki hesapla çalışır. Tamamlanmış mülakat ve odak süresi geçmişi API ile silinemez; hesaplar silindikten sonra veritabanında sahipsiz satır olarak kalır. Aynı veritabanında tekrar tekrar çalışır (SRD-05).\n\nOllama (`qwen3.5:4b` ve `bge-m3` modelleriyle) isteğe bağlıdır; yoksa koç istekleri atlanır. Bir koşu `ayse` kullanıcısının 20 günlük öneri hakkından 1 tanesini harcar.\n\nKomut: npx newman@6.2.3 run postman/RoomMates.postman_collection.json -e postman/RoomMates-local.postman_environment.json",
+    "description": "RoomMates final koleksiyonu (JWT, PLT-09).\n\n1. İki dosyayı da içe aktarın: RoomMates.postman_collection.json ve RoomMates-local.postman_environment.json.\n2. Ortam olarak \"RoomMates Local\" seçin.\n3. Uygulamayı `dev` profiliyle başlatın.\n4. Koleksiyonu baştan sona çalıştırın; klasörler birbirine bağlıdır. 00 Giriş token'ları doldurur, 17 Temizlik koşunun açtıklarını siler. Katılım, iki turlu mülakat, geçmiş ve hesap silme klasörleri (09, 11, 12) yalnız koşunun açtığı iki hesapla çalışır. Koşu geride oda, oturum, mesaj ya da geçmiş bırakmaz: iki hesap da silinince tamamlanmış mülakat, geri bildirimi ve odak süresi de gider. Yalnız koçun çağrı kayıtları (günlük sınır için) kalır. Aynı veritabanında tekrar tekrar çalışır (SRD-05).\n\nOllama (`qwen3.5:4b` ve `bge-m3` modelleriyle) isteğe bağlıdır; yoksa koç istekleri atlanır. Bir koşu `ayse` kullanıcısının 20 günlük öneri hakkından 1 tanesini harcar.\n\nKomut: npx newman@6.2.3 run postman/RoomMates.postman_collection.json -e postman/RoomMates-local.postman_environment.json",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -1503,7 +1503,7 @@
                 "{{adminId}}"
               ]
             },
-            "description": "Etkin son ADMIN silinemez, devre dışı bırakılamaz, rolünü bırakamaz. §3.1 iş kuralı. Silme yerine geri alınabilir bir güncellemeyle gösterilir; admin hesabı değişmez.",
+            "description": "Etkin son ADMIN silinemez, devre dışı bırakılamaz, rolünü bırakamaz. §3.1 iş kuralı. Silme yerine geri alınabilir bir güncellemeyle gösterilir; admin hesabı değişmez. Gövdedeki id güvenlik içindir: koruma bozuk olsa da PATCH id yüzünden reddedilir; mesaj yine korumayı doğrular.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1516,7 +1516,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"roles\": [\"ROLE_USER\"]\n}",
+              "raw": "{\n  \"id\": 1,\n  \"roles\": [\"ROLE_USER\"]\n}",
               "options": {
                 "raw": {
                   "language": "json"

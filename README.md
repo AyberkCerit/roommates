@@ -167,7 +167,7 @@ Uygulama açıkken ikinci bir terminalde (Linux / macOS / Git Bash):
 scripts/demo-data.sh
 ```
 
-Betik API üzerinden üç kullanıcı (`defne`, `kaan`, `burcu`, parola `Demo.2026!`), sekiz oda, üyeler, davet kodu, video kuyruğu, sohbet mesajları, katılımcılı çalışma oturumları (bitmiş, çalışan, başlamaya hazır) ve mülakat oturumları (planlı, ikinci turda, geri bildirimli tamamlanmış) açar; sonunda kiminle neyin gösterilebileceğini yazar. Gösterim provasından sonra yeniden çalıştırın: betik listedeki istekler aynı cevabı versin diye veriyi toparlar (koçun günde 20 öneri hakkı geri gelmez). Başka portta `BASE_URL=http://localhost:8081 scripts/demo-data.sh` kullanın. Parolası herkesçe bilinen hesaplar açtığı için localhost dışındaki bir adrese `DEMO_ALLOW_REMOTE=1` verilmeden yazmaz.
+Betik API üzerinden üç kullanıcı (`defne`, `kaan`, `burcu`, parola `Demo.2026!`), sekiz oda, üyeler, davet kodu, video kuyruğu, sohbet mesajları, katılımcılı çalışma oturumları (bitmiş, çalışan, başlamaya hazır) ve mülakat oturumları (planlı, ikinci turda, geri bildirimli tamamlanmış) açar; sonunda kiminle neyin gösterilebileceğini yazar. Gösterim provasından sonra yeniden çalıştırın: betik listedeki istekler aynı cevabı versin diye veriyi toparlar (koçun günde 20 öneri hakkı geri gelmez). Her çalıştırma demo odalarının 30 günlük süresini de yeniden başlatır (her odada bir mesajı yeniden kaydederek). Başka portta `BASE_URL=http://localhost:8081 scripts/demo-data.sh` kullanın. Parolası herkesçe bilinen hesaplar açtığı için localhost dışındaki bir adrese `DEMO_ALLOW_REMOTE=1` verilmeden yazmaz.
 
 ## Ortam değişkenleri
 
@@ -244,7 +244,7 @@ Cevaptaki `accessToken` 60 dakika geçerlidir ve sonraki isteklerde `Authorizati
 
 1. *Import* ile [koleksiyonu](postman/RoomMates.postman_collection.json) ve [ortam dosyasını](postman/RoomMates-local.postman_environment.json) seçin.
 2. Sağ üstten **RoomMates Local** ortamını seçin. Port farklıysa `baseUrl` değerini değiştirin.
-3. Koleksiyonda *Run* deyin; klasörler sırayla çalışır. İlk klasör giriş yapıp token değişkenlerini doldurur, son klasör koşunun açtıklarını siler. Ollama yoksa mülakat koçu istekleri atlanır.
+3. Koleksiyonda *Run* deyin; klasörler sırayla çalışır. İlk klasör giriş yapıp token değişkenlerini doldurur, son klasör koşunun açtıklarını siler; geride yalnız koçun çağrı kayıtları (günlük sınır için) kalır. Ollama yoksa mülakat koçu istekleri atlanır.
 
 Koleksiyon `dev` profilini ve varsayılan örnek parolaları bekler. Silme ve geçmiş isteklerini yalnız koşunun açtığı hesaplarla yapar. Kendi isteklerinizde *Authorization → Bearer Token* alanına `{{tokenAyse}}` yazabilirsiniz.
 

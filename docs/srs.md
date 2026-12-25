@@ -180,8 +180,8 @@ Gereksinimler `MODÜL-NN` biçiminde numaralanır. "Sistem ... -malıdır" ifade
 | Eklediği videolar | Kalır; ekleyen boşaltılır |
 | Ürettiği davet kodları | İptal edilir |
 | Çalışma katılımları | Silinir |
-| Mülakatçı veya aday olduğu oturumlar | Kalır; ilgili kişi "Silinmiş kullanıcı" olur. O turun mülakatçısı silinen kişiyse turu onun yerine kimse ilerletemez; tamamlanmamış oturumu diğer katılımcı silebilir |
-| Verdiği ve aldığı geri bildirimler | Kalır; silinen tarafın kimliği boşaltılır |
+| Mülakatçı veya aday olduğu oturumlar | Kalır; ilgili kişi "Silinmiş kullanıcı" olur. O turun mülakatçısı silinen kişiyse turu onun yerine kimse ilerletemez; tamamlanmamış oturumu diğer katılımcı silebilir. İstisna: odası silinmiş ve iki katılımcısı da silinmiş mülakat silinir |
+| Verdiği ve aldığı geri bildirimler | Kalır; silinen tarafın kimliği boşaltılır. İstisna: mülakatı yukarıdaki kurala göre silinirse onunla silinir |
 
 **İş kuralları**
 - [V] Kullanıcı adı en fazla 50, e-posta ve görünen ad en fazla 100 karakterdir. [F] Kayıtta kullanıcı adı ayrıca en az 3 karakter olur ve yalnız harf, rakam, `.`, `_`, `-` içerir.
@@ -210,12 +210,12 @@ Gereksinimler `MODÜL-NN` biçiminde numaralanır. "Sistem ... -malıdır" ifade
 | ODA-08 | Sistem her odanın son etkinlik zamanını tutmalıdır. Etkinlik sayılan işlemler: üyenin katılması, mesaj yazılması veya düzenlenmesi, video eklenmesi veya sıranın değişmesi, oynatma olayı (oynat, duraklat, atla), oturum oluşturulması veya durum değişikliği, geri bildirim bırakılması. Video silinmesi etkinlik sayılmaz. | [F] |
 | ODA-09 | Son etkinliğinin üzerinden yapılandırılabilir süre (varsayılan 30 gün) geçmiş odalar sistem tarafından günde bir kez çalışan bir görevle, ODA-07'deki gibi silinmelidir. Silinen oda sayısı log'a yazılır. | [F] |
 | ODA-10 | Platform yöneticisi numarasını bildiği herhangi bir odayı silebilmelidir. Özel odalar yöneticiye listelenmez; numara örneğin bir şikâyetten gelir. | [F] |
-| ODA-11 | Oda silindiğinde kullanıcı geçmişi (HSP-08) korunmalıdır: tamamlanmış mülakat oturumları, geri bildirimleri ve çalışma katılımlarının odak süresi silinmez; yalnız odayla bağlantıları boşaltılır ve oda adı kayıtta metin olarak kalır (A8). | [F] |
+| ODA-11 | Oda silindiğinde kullanıcı geçmişi (HSP-08) korunmalıdır: en az bir katılımcısının hesabı duran tamamlanmış mülakat oturumları, geri bildirimleri ve çalışma katılımlarının odak süresi silinmez; yalnız odayla bağlantıları boşaltılır ve oda adı kayıtta metin olarak kalır (A8). | [F] |
 
 **İş kuralları**
 - [F] Çalışma oturumuna katılmak ve ayrılmak, oturumun kendiliğinden bitmesi ve geri bildirimin düzenlenmesi etkinlik sayılmaz; oturumu elle başlatmak ve bitirmek, mülakatta tur ilerletmek sayılır.
 - [F] ODA-09 görevi her gün 03.30'da (UTC) çalışır; süre `roommates.rooms.inactive-days` (en az 1), zaman `roommates.rooms.cleanup-cron` ayarıdır. Her oda ayrı bir transaction'da silinir; birinin hatası ötekileri durdurmaz.
-- [F] ODA-11: tamamlanmış mülakat odasından ayrılır ve oda adını saklar; artık yalnız geçmişte görünür (`/api/interview-sessions/{id}` ve alt yolları 404). Tamamlanmamış mülakatlar silinir. Çalışma katılımları kişi ve oturum başına tek kayıtta birleşir (oda adı, oturum başlığı, odak süresi); çalışan oturum silinme anına kadar sayılır.
+- [F] ODA-11: tamamlanmış mülakat odasından ayrılır ve oda adını saklar; artık yalnız geçmişte görünür (`/api/interview-sessions/{id}` ve alt yolları 404). Tamamlanmamış mülakatlar silinir. İki katılımcısı da silinmiş mülakat saklanmaz; odasız kalan mülakat da son katılımcısı silinince geri bildirimiyle birlikte silinir. Çalışma katılımları kişi ve oturum başına tek kayıtta birleşir (oda adı, oturum başlığı, odak süresi); çalışan oturum silinme anına kadar sayılır.
 - Oda adı boş olamaz ve en fazla 100, açıklama en fazla 500 karakterdir. [F] Oda adı ayrıca en az 3 karakterdir.
 - En fazla üye sayısı 2–50 arasıdır. [F] Mülakat odası için 2'dir ve değiştirilemez; mevcut üye sayısının altına düşürülemez (400).
 - [F] Oda PRIVATE'tan PUBLIC'e geçince açık davet kodları iptal edilir; PUBLIC'ten PRIVATE'a geçince mevcut üyeler kalır.

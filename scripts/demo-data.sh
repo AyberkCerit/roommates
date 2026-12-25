@@ -3,8 +3,8 @@
 # Kullanım: scripts/demo-data.sh   (uygulama dev profiliyle açık olmalı)
 # Tekrar çalıştırılabilir. Sondaki listenin istekleri aynı cevabı versin diye bir prova sonrasında
 # üyelikleri, rolleri, oda ayarlarını ve video sırasını geri alır; durumu ilerlemiş oturumun yerine
-# yenisini açar. Çalışan oturum sürerken (yaklaşık 12 saat), dokunulmamış veride hiçbir şey açmaz ve
-# değiştirmez; sonrasında biten oturumun yerine yenisini açar, geçmişte kalan planlı mülakatın tarihini
+# yenisini açar. Çalışan oturum sürerken (yaklaşık 12 saat), dokunulmamış veride yeni bir şey açmaz; yalnız
+# her odadaki bir mesajı aynı içerikle yeniden kaydeder (odanın 30 günlük süresi yeniden başlar). Sonrasında biten oturumun yerine yenisini açar, geçmişte kalan planlı mülakatın tarihini
 # ileri alır ve süresi dolan davet kodunun yerine yenisini üretir.
 # Ortam değişkenleri:
 #   BASE_URL              varsayılan http://localhost:8080
@@ -215,6 +215,19 @@ mesaj() {
     gerekli "$1" POST "/api/rooms/$2/messages" "$(jq -cn --arg c "$3" '{content:$c}')"
   fi
 }
+# tazele SAHIP ODA ICERIK  odanın 30 günlük süresi yeniden başlasın: mesaj yazmak da düzenlemek de etkinliktir.
+# Sahibin bu mesajı varsa aynı içerikle düzenlenir; yeni kayıt birikmez.
+tazele() {
+  local y="ID_$1" id
+  gerekli "$1" GET "/api/rooms/$2/messages?size=100"
+  id=$(jq -r --arg c "$3" --argjson y "${!y}" \
+    '[.content[] | select(.content == $c and .authorId == $y)][0].id // empty' <<<"$CEVAP")
+  if [[ -z "$id" ]]; then
+    gerekli "$1" POST "/api/rooms/$2/messages" "$(jq -cn --arg c "$3" '{content:$c}')"
+  else
+    gerekli "$1" PATCH "/api/rooms/$2/messages/$id" "$(jq -cn --arg c "$3" '{content:$c}')"
+  fi
+}
 durdur() { # durdur SAHIP ODA  odada çalışan oturum varsa bitirir (bir odada en çok bir oturum çalışır)
   local id
   gerekli "$1" GET "/api/study-sessions?roomId=$2&status=RUNNING&size=100"
@@ -352,6 +365,15 @@ echo "Sohbet"
 mesaj ayse "$BACKEND" "Selam, bu akşam JPA tekrarı yapalım mı?"
 mesaj mehmet "$BACKEND" "Olur. Transaction sorularını ben hazırlarım."
 mesaj defne "$BACKEND" "Ben de katılıyorum."
+# Bütün demo odaları her çalıştırmada etkin sayılır; yoksa dokunulmayan oda 30 gün sonra silinir.
+tazele ayse "$BACKEND" "Selam, bu akşam JPA tekrarı yapalım mı?"
+tazele ayse "$KAMP" "Final haftası programını burada toplayalım."
+tazele mehmet "$DERS" "Yeni ders kaydı kuyrukta."
+tazele defne "$FILM" "Bu haftanın filmi kuyrukta."
+tazele ayse "$JAVA" "Prova öncesi konuyu gözden geçir."
+tazele kaan "$IK" "Örnek bir olay hazırlayıp gel."
+tazele kaan "$SABAH" "Günaydın, herkes kitabını alsın."
+tazele burcu "$KONFERANS" "Önerdiğiniz konuşmaları buraya yazın."
 
 echo "Çalışma oturumları"
 # Sıra önemlidir: bir kullanıcı aynı anda tek oturumdadır, yeni oturuma katılınca eskisinden ayrılır.
@@ -437,5 +459,6 @@ API ile geri alınamayanlar:
   - Parolası değiştirilen, silinen ya da devre dışı bırakılan örnek hesap (betik girişte durur).
   - Provada açılan fazladan oda, oturum, video, mesaj ve davetler silinmez.
   - Çalışma geçmişi birikir; bitmiş çalışma oturumu ve tamamlanmış mülakat silinmez.
-30 gün etkinlik görmeyen oda gece silinir; gösterimden önce betiği yeniden çalıştırın.
+Her çalıştırma sekiz demo odasının 30 günlük süresini yeniden başlatır. 30 gün etkinlik görmeyen oda gece
+silinir; gösterime kadar 30 günden uzun süre varsa betiği arada yeniden çalıştırın.
 SON
