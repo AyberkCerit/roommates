@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "40948fa0-82fd-5cbc-8a7e-1741bdf1bbfe",
     "name": "RoomMates",
-    "description": "RoomMates final koleksiyonu (JWT, PLT-09).\n\n1. İki dosyayı da içe aktarın: RoomMates.postman_collection.json ve RoomMates-local.postman_environment.json.\n2. Ortam olarak \"RoomMates Local\" seçin.\n3. Uygulamayı `dev` profiliyle başlatın.\n4. Koleksiyonu baştan sona çalıştırın; klasörler birbirine bağlıdır. 00 Giriş token'ları doldurur, 13 Temizlik koşunun açtıklarını siler. Aynı veritabanında tekrar tekrar çalışır (SRD-05).\n\nOllama (`qwen3.5:4b` ve `bge-m3` modelleriyle) isteğe bağlıdır; yoksa koç istekleri atlanır. Bir koşu `ayse` kullanıcısının 20 günlük öneri hakkından 1 tanesini harcar.\n\nKomut: npx newman@6.2.3 run postman/RoomMates.postman_collection.json -e postman/RoomMates-local.postman_environment.json",
+    "description": "RoomMates final koleksiyonu (JWT, PLT-09).\n\n1. İki dosyayı da içe aktarın: RoomMates.postman_collection.json ve RoomMates-local.postman_environment.json.\n2. Ortam olarak \"RoomMates Local\" seçin.\n3. Uygulamayı `dev` profiliyle başlatın.\n4. Koleksiyonu baştan sona çalıştırın; klasörler birbirine bağlıdır. 00 Giriş token'ları doldurur, 17 Temizlik koşunun açtıklarını siler. Katılım, iki turlu mülakat, geçmiş ve hesap silme klasörleri (09, 11, 12) yalnız koşunun açtığı iki hesapla çalışır. Tamamlanmış mülakat ve odak süresi geçmişi API ile silinemez; hesaplar silindikten sonra veritabanında sahipsiz satır olarak kalır. Aynı veritabanında tekrar tekrar çalışır (SRD-05).\n\nOllama (`qwen3.5:4b` ve `bge-m3` modelleriyle) isteğe bağlıdır; yoksa koç istekleri atlanır. Bir koşu `ayse` kullanıcısının 20 günlük öneri hakkından 1 tanesini harcar.\n\nKomut: npx newman@6.2.3 run postman/RoomMates.postman_collection.json -e postman/RoomMates-local.postman_environment.json",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -167,6 +167,70 @@
     {
       "key": "earlyAt",
       "value": ""
+    },
+    {
+      "key": "peerUser",
+      "value": ""
+    },
+    {
+      "key": "peerPass",
+      "value": ""
+    },
+    {
+      "key": "peerId",
+      "value": ""
+    },
+    {
+      "key": "tokenPeer",
+      "value": ""
+    },
+    {
+      "key": "adminId",
+      "value": ""
+    },
+    {
+      "key": "onlyAdmin",
+      "value": ""
+    },
+    {
+      "key": "uzunMesaj",
+      "value": ""
+    },
+    {
+      "key": "messageId",
+      "value": ""
+    },
+    {
+      "key": "messageId2",
+      "value": ""
+    },
+    {
+      "key": "pairStudyRoomId",
+      "value": ""
+    },
+    {
+      "key": "pairStudyId",
+      "value": ""
+    },
+    {
+      "key": "pairStudyId2",
+      "value": ""
+    },
+    {
+      "key": "pairInterviewRoomId",
+      "value": ""
+    },
+    {
+      "key": "turId",
+      "value": ""
+    },
+    {
+      "key": "feedbackId",
+      "value": ""
+    },
+    {
+      "key": "feedbackId2",
+      "value": ""
     }
   ],
   "item": [
@@ -225,7 +289,9 @@
                   "pm.collectionVariables.set('newPass', 'Pm.' + rastgele() + '1');",
                   "pm.collectionVariables.set('newPassNext', 'Pm.' + rastgele() + '2');",
                   "pm.collectionVariables.set('adminMadePass', 'Pm.' + rastgele() + '3');",
-                  "['tokenAyse', 'tokenMehmet', 'tokenAdmin', 'tokenNew', 'inviteCode', 'revokedCode', 'coachState'].forEach(a => pm.collectionVariables.unset(a));"
+                  "pm.collectionVariables.set('peerUser', 'pmes-' + ek);",
+                  "pm.collectionVariables.set('peerPass', 'Pm.' + rastgele() + '4');",
+                  "['tokenAyse', 'tokenMehmet', 'tokenAdmin', 'tokenNew', 'tokenPeer', 'adminId', 'onlyAdmin', 'inviteCode', 'revokedCode', 'coachState'].forEach(a => pm.collectionVariables.unset(a));"
                 ]
               }
             },
@@ -1348,6 +1414,193 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('404 döner', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Etkin yöneticiler",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users?enabled=true&size=100&sort=createdAt,asc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "enabled",
+                  "value": "true"
+                },
+                {
+                  "key": "size",
+                  "value": "100"
+                },
+                {
+                  "key": "sort",
+                  "value": "createdAt,asc"
+                }
+              ]
+            },
+            "description": "Sonraki istek yalnız tek etkin yönetici varsa güvenlidir; bu önce denetlenir. HSP-02.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 döner', () => pm.response.to.have.status(200));",
+                  "const g = pm.response.json();",
+                  "const yoneticiler = g.content.filter(u => u.roles.includes('ROLE_ADMIN'));",
+                  "const tek = g.totalPages <= 1 && yoneticiler.length === 1 && yoneticiler[0].username === pm.environment.get('adminUser');",
+                  "pm.collectionVariables.set('onlyAdmin', tek ? 'yes' : 'no');",
+                  "if (tek) {",
+                  "    pm.collectionVariables.set('adminId', yoneticiler[0].id);",
+                  "} else {",
+                  "    pm.test.skip('ATLANDI: Son yönetici rolünü bırakamaz (başka etkin yönetici var ya da 100\\'den fazla hesap var)');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Son yönetici rolünü bırakamaz 400",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{adminId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{adminId}}"
+              ]
+            },
+            "description": "Etkin son ADMIN silinemez, devre dışı bırakılamaz, rolünü bırakamaz. §3.1 iş kuralı. Silme yerine geri alınabilir bir güncellemeyle gösterilir; admin hesabı değişmez.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roles\": [\"ROLE_USER\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.collectionVariables.get('onlyAdmin') !== 'yes') {",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 döner', () => pm.response.to.have.status(400));",
+                  "pm.test('Mesaj nedeni söyler', () => pm.expect(pm.response.json().message).to.include(\"son yönetici\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Yönetici rolü yerinde",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{adminId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{adminId}}"
+              ]
+            },
+            "description": "Reddedilen istek hiçbir şeyi değiştirmez.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.collectionVariables.get('onlyAdmin') !== 'yes') {",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 döner', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Rol ve etkinlik değişmedi\", () => {",
+                  "    const g = pm.response.json();",
+                  "    pm.expect(g.roles).to.include('ROLE_ADMIN');",
+                  "    pm.expect(g.enabled).to.be.true;",
+                  "});"
                 ]
               }
             }
@@ -3731,7 +3984,674 @@
       ]
     },
     {
-      "name": "07 Çalışma oturumu",
+      "name": "07 Sohbet",
+      "item": [
+        {
+          "name": "Üye mesaj yazar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/rooms/{{watchRoomId}}/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rooms",
+                "{{watchRoomId}}",
+                "messages"
+              ]
+            },
+            "description": "MSJ-01.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenMehmet}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Merhaba {{run}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 döner', () => pm.response.to.have.status(201));",
+                  "pm.test('Location başlığı yeni kaydı gösterir', () => pm.expect(pm.response.headers.get('Location')).to.match(new RegExp('/' + pm.response.json().id + '$')));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('messageId', pm.response.json().id);",
+                  "pm.test(\"Mesaj yazarıyla döner\", () => {",
+                  "    const g = pm.response.json();",
+                  "    pm.expect(g.authorId).to.eql(Number(pm.collectionVariables.get('mehmetId')));",
+                  "    pm.expect(g.content).to.eql('Merhaba ' + pm.collectionVariables.get('run'));",
+                  "    pm.expect(g.editedAt).to.be.null;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sahip cevap yazar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/rooms/{{watchRoomId}}/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rooms",
+                "{{watchRoomId}}",
+                "messages"
+              ]
+            },
+            "description": "MSJ-01.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Hoş geldin\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 döner', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('messageId2', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mesajlar en yeniden eskiye",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/rooms/{{watchRoomId}}/messages?page=0&size=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rooms",
+                "{{watchRoomId}}",
+                "messages"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "MSJ-02, PRF-02.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenMehmet}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 döner', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Sayfa nesnesi, yeni mesaj önce\", () => {",
+                  "    const g = pm.response.json();",
+                  "    pm.expect(g.content.map(m => m.id)).to.eql([Number(pm.collectionVariables.get('messageId2')), Number(pm.collectionVariables.get('messageId'))]);",
+                  "    pm.expect(g.totalElements).to.eql(2);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tek mesaj",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/rooms/{{watchRoomId}}/messages/{{messageId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rooms",
+                "{{watchRoomId}}",
+                "messages",
+                "{{messageId}}"
+              ]
+            },
+            "description": "Location başlığının gösterdiği yer. MSJ-02."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 döner', () => pm.response.to.have.status(200));",
+                  "pm.test(\"İstenen mesaj döner\", () => {",
+                  "    const g = pm.response.json();",
+                  "    pm.expect(g.id).to.eql(Number(pm.collectionVariables.get('messageId')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Yazar mesajını düzenler",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/rooms/{{watchRoomId}}/messages/{{messageId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rooms",
+                "{{watchRoomId}}",
+                "messages",
+                "{{messageId}}"
+              ]
+            },
+            "description": "Düzenlenme zamanı yazılır. MSJ-03.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenMehmet}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Merhaba, düzeltildi\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 döner', () => pm.response.to.have.status(200));",
+                  "pm.test(\"İçerik ve düzenlenme zamanı\", () => {",
+                  "    const g = pm.response.json();",
+                  "    pm.expect(g.content).to.eql('Merhaba, düzeltildi');",
+                  "    pm.expect(g.editedAt).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Başkasının mesajı düzenlenemez 403",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/rooms/{{watchRoomId}}/messages/{{messageId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rooms",
+                "{{watchRoomId}}",
+                "messages",
+                "{{messageId}}"
+              ]
+            },
+            "description": "Sahip bile düzenleyemez. MSJ-03.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Değiştirdim\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 döner', () => pm.response.to.have.status(403));",
+                  "pm.test('Mesaj nedeni söyler', () => pm.expect(pm.response.json().message).to.include(\"yalnız yazarı\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Boş mesaj 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/rooms/{{watchRoomId}}/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rooms",
+                "{{watchRoomId}}",
+                "messages"
+              ]
+            },
+            "description": "Mesaj 1-1000 karakterdir. §3.4.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"   \"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 döner', () => pm.response.to.have.status(400));",
+                  "pm.test('fieldErrors alanı gösterir', () => pm.expect(pm.response.json().fieldErrors.map(f => f.field)).to.include.members([\"content\"]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1001 karakter 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/rooms/{{watchRoomId}}/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rooms",
+                "{{watchRoomId}}",
+                "messages"
+              ]
+            },
+            "description": "Mesaj 1-1000 karakterdir. §3.4.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"{{uzunMesaj}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('uzunMesaj', 'a'.repeat(1001));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 döner', () => pm.response.to.have.status(400));",
+                  "pm.test('fieldErrors alanı gösterir', () => pm.expect(pm.response.json().fieldErrors.map(f => f.field)).to.include.members([\"content\"]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Üye olmayan okuyamaz 403",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/rooms/{{watchRoomId}}/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rooms",
+                "{{watchRoomId}}",
+                "messages"
+              ]
+            },
+            "description": "§3.4 iş kuralı, GUV-05.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 döner', () => pm.response.to.have.status(403));",
+                  "pm.test('Mesaj nedeni söyler', () => pm.expect(pm.response.json().message).to.include(\"yalnız oda üyeleri\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Üye olmayan yazamaz 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/rooms/{{watchRoomId}}/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rooms",
+                "{{watchRoomId}}",
+                "messages"
+              ]
+            },
+            "description": "§3.4 iş kuralı.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Selam\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 döner', () => pm.response.to.have.status(403));",
+                  "pm.test('Mesaj nedeni söyler', () => pm.expect(pm.response.json().message).to.include(\"yalnız oda üyeleri\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Başka odanın yolundan 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/rooms/{{studyRoomId}}/messages/{{messageId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rooms",
+                "{{studyRoomId}}",
+                "messages",
+                "{{messageId}}"
+              ]
+            },
+            "description": "Mesaj yalnız kendi odasının yolunda bulunur. §4.4."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 döner', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Üye başkasının mesajını silemez 403",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/rooms/{{watchRoomId}}/messages/{{messageId2}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rooms",
+                "{{watchRoomId}}",
+                "messages",
+                "{{messageId2}}"
+              ]
+            },
+            "description": "MSJ-04.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenMehmet}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 döner', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sahip üyenin mesajını siler",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/rooms/{{watchRoomId}}/messages/{{messageId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rooms",
+                "{{watchRoomId}}",
+                "messages",
+                "{{messageId}}"
+              ]
+            },
+            "description": "MSJ-04."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 döner', () => pm.response.to.have.status(204));",
+                  "pm.test('Gövde boş', () => pm.expect(pm.response.text()).to.eql(''));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Silinen mesaj yok 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/rooms/{{watchRoomId}}/messages/{{messageId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rooms",
+                "{{watchRoomId}}",
+                "messages",
+                "{{messageId}}"
+              ]
+            },
+            "description": "MSJ-04."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 döner', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": "Üyeler mesaj yazar, listeler, düzenler ve siler; izleme odasında. MSJ-01…MSJ-04."
+    },
+    {
+      "name": "08 Çalışma oturumu",
       "description": "PLANNED → RUNNING → FINISHED. CAL-01…CAL-05, CAL-10.",
       "item": [
         {
@@ -4216,7 +5136,1476 @@
       ]
     },
     {
-      "name": "08 Mülakat oturumu",
+      "name": "09 Ortak süre ve katılım",
+      "item": [
+        {
+          "name": "İkinci hesap açılır",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "description": "Silme ve geçmiş istekleri yalnız koşunun açtığı hesaplarla yapılır. HSP-03.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{peerUser}}\",\n  \"email\": \"{{peerUser}}@example.com\",\n  \"displayName\": \"Postman Eşi\",\n  \"password\": \"{{peerPass}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 döner', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('peerId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "İkinci hesap giriş yapar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "HSP-04.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{peerUser}}\",\n  \"password\": \"{{peerPass}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 döner', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('tokenPeer', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ortak çalışma odası açar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/rooms",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rooms"
+              ]
+            },
+            "description": "Koşunun açtığı hesabın odası. ODA-01.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"PM Ortak {{run}}\",\n  \"description\": \"Postman koşusu\",\n  \"type\": \"STUDY\",\n  \"visibility\": \"PUBLIC\",\n  \"maxMembers\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 döner', () => pm.response.to.have.status(201));",
+                  "pm.test('Location başlığı yeni kaydı gösterir', () => pm.expect(pm.response.headers.get('Location')).to.match(new RegExp('/' + pm.response.json().id + '$')));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('pairStudyRoomId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eş çalışma odasına katılır",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/rooms/{{pairStudyRoomId}}/members",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rooms",
+                "{{pairStudyRoomId}}",
+                "members"
+              ]
+            },
+            "description": "UYE-02.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPeer}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 döner', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ortak oturum açar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/study-sessions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "study-sessions"
+              ]
+            },
+            "description": "CAL-01.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Ortak süre {{run}}\",\n  \"roomId\": {{pairStudyRoomId}},\n  \"rounds\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 döner', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('pairStudyId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "İkinci planlı oturum",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/study-sessions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "study-sessions"
+              ]
+            },
+            "description": "CAL-01.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Sıradaki {{run}}\",\n  \"roomId\": {{pairStudyRoomId}},\n  \"rounds\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 döner', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('pairStudyId2', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Planlı oturuma katılır",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/study-sessions/{{pairStudyId}}/participants",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "study-sessions",
+                "{{pairStudyId}}",
+                "participants"
+              ]
+            },
+            "description": "CAL-07.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPeer}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 döner', () => pm.response.to.have.status(201));",
+                  "pm.test('Location başlığı yeni kaydı gösterir', () => pm.expect(pm.response.headers.get('Location')).to.match(new RegExp('/' + pm.response.json().userId + '$')));",
+                  "pm.test(\"Katılımcı ACTIVE\", () => {",
+                  "    const g = pm.response.json();",
+                  "    pm.expect(g.userId).to.eql(Number(pm.collectionVariables.get('peerId')));",
+                  "    pm.expect(g.status).to.eql('ACTIVE');",
+                  "    pm.expect(g.leftAt).to.be.null;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Yeniden katılmak aynı kaydı döndürür",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/study-sessions/{{pairStudyId}}/participants",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "study-sessions",
+                "{{pairStudyId}}",
+                "participants"
+              ]
+            },
+            "description": "CAL-07: 201 yerine 200.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPeer}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 döner', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Oturum sahibi de katılır",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/study-sessions/{{pairStudyId}}/participants",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "study-sessions",
+                "{{pairStudyId}}",
+                "participants"
+              ]
+            },
+            "description": "CAL-07.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 döner', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Başlamadan önce evre yok",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/study-sessions/{{pairStudyId}}/participants",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "study-sessions",
+                "{{pairStudyId}}",
+                "participants"
+              ]
+            },
+            "description": "CAL-08.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 döner', () => pm.response.to.have.status(200));",
+                  "pm.test(\"phase null, iki ACTIVE\", () => {",
+                  "    const g = pm.response.json();",
+                  "    pm.expect(g.phase).to.be.null;",
+                  "    pm.expect(g.participants.map(p => p.status)).to.eql(['ACTIVE', 'ACTIVE']);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ortak oturumu başlatır",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/study-sessions/{{pairStudyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "study-sessions",
+                "{{pairStudyId}}"
+              ]
+            },
+            "description": "CAL-03, CAL-10.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"RUNNING\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 döner', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Odada ikinci çalışan oturum olmaz 409",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/study-sessions/{{pairStudyId2}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "study-sessions",
+                "{{pairStudyId2}}"
+              ]
+            },
+            "description": "§3.6 iş kuralı.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"RUNNING\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 döner', () => pm.response.to.have.status(409));",
+                  "pm.test('Mesaj nedeni söyler', () => pm.expect(pm.response.json().message).to.include(\"zaten çalışan\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Başlayan oturumda süre değişmez 400",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/study-sessions/{{pairStudyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "study-sessions",
+                "{{pairStudyId}}"
+              ]
+            },
+            "description": "§3.6 iş kuralı.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"focusMinutes\": 50\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 döner', () => pm.response.to.have.status(400));",
+                  "pm.test('Mesaj nedeni söyler', () => pm.expect(pm.response.json().message).to.include(\"başlamamış\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Katılımcılar ve ortak evre",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/study-sessions/{{pairStudyId}}/participants",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "study-sessions",
+                "{{pairStudyId}}",
+                "participants"
+              ]
+            },
+            "description": "CAL-08, CAL-11.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPeer}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 döner', () => pm.response.to.have.status(200));",
+                  "pm.test(\"FOCUS, ilk tur, kalan süre\", () => {",
+                  "    const g = pm.response.json();",
+                  "    pm.expect(g.phase.kind).to.eql('FOCUS');",
+                  "    pm.expect(g.phase.round).to.eql(1);",
+                  "    pm.expect(g.phase.remainingSeconds).to.be.within(1, 1500);",
+                  "    pm.expect(g.participants).to.have.length(2);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tek katılımcı",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/study-sessions/{{pairStudyId}}/participants/{{peerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "study-sessions",
+                "{{pairStudyId}}",
+                "participants",
+                "{{peerId}}"
+              ]
+            },
+            "description": "CAL-08.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 döner', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Eş döner\", () => {",
+                  "    const g = pm.response.json();",
+                  "    pm.expect(g.username).to.eql(pm.collectionVariables.get('peerUser'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Katılmamış kişi 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/study-sessions/{{pairStudyId}}/participants/{{mehmetId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "study-sessions",
+                "{{pairStudyId}}",
+                "participants",
+                "{{mehmetId}}"
+              ]
+            },
+            "description": "§4.4.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 döner', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Üye olmayan göremez 403",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/study-sessions/{{pairStudyId}}/participants",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "study-sessions",
+                "{{pairStudyId}}",
+                "participants"
+              ]
+            },
+            "description": "§3.10.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenMehmet}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 döner', () => pm.response.to.have.status(403));",
+                  "pm.test('Mesaj nedeni söyler', () => pm.expect(pm.response.json().message).to.include(\"yalnız oda üyeleri\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Üye olmayan katılamaz 403",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/study-sessions/{{pairStudyId}}/participants",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "study-sessions",
+                "{{pairStudyId}}",
+                "participants"
+              ]
+            },
+            "description": "§3.10.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenMehmet}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 döner', () => pm.response.to.have.status(403));",
+                  "pm.test('Mesaj nedeni söyler', () => pm.expect(pm.response.json().message).to.include(\"yalnız oda üyeleri\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Başkası adına ayrılınmaz 403",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/study-sessions/{{pairStudyId}}/participants/{{newId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "study-sessions",
+                "{{pairStudyId}}",
+                "participants",
+                "{{newId}}"
+              ]
+            },
+            "description": "CAL-07.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPeer}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 döner', () => pm.response.to.have.status(403));",
+                  "pm.test('Mesaj nedeni söyler', () => pm.expect(pm.response.json().message).to.include(\"yalnız kendiniz\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eş oturumdan ayrılır",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/study-sessions/{{pairStudyId}}/participants/{{peerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "study-sessions",
+                "{{pairStudyId}}",
+                "participants",
+                "{{peerId}}"
+              ]
+            },
+            "description": "CAL-07.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPeer}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 döner', () => pm.response.to.have.status(204));",
+                  "pm.test('Gövde boş', () => pm.expect(pm.response.text()).to.eql(''));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ayrılmış kişi yeniden ayrılamaz 404",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/study-sessions/{{pairStudyId}}/participants/{{peerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "study-sessions",
+                "{{pairStudyId}}",
+                "participants",
+                "{{peerId}}"
+              ]
+            },
+            "description": "CAL-07.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPeer}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 döner', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ayrılan LEFT görünür",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/study-sessions/{{pairStudyId}}/participants/{{peerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "study-sessions",
+                "{{pairStudyId}}",
+                "participants",
+                "{{peerId}}"
+              ]
+            },
+            "description": "CAL-08.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 döner', () => pm.response.to.have.status(200));",
+                  "pm.test(\"LEFT ve ayrılma zamanı\", () => {",
+                  "    const g = pm.response.json();",
+                  "    pm.expect(g.status).to.eql('LEFT');",
+                  "    pm.expect(g.leftAt).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Yeniden katılır",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/study-sessions/{{pairStudyId}}/participants",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "study-sessions",
+                "{{pairStudyId}}",
+                "participants"
+              ]
+            },
+            "description": "§3.6: aralıklar ayrı sayılır.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPeer}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 döner', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Başka oturuma katılınca buradan ayrılır",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/study-sessions/{{pairStudyId2}}/participants",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "study-sessions",
+                "{{pairStudyId2}}",
+                "participants"
+              ]
+            },
+            "description": "Bir kullanıcı en çok bir oturumda ACTIVE olur. §3.6.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPeer}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 döner', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eski oturumda LEFT",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/study-sessions/{{pairStudyId}}/participants/{{peerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "study-sessions",
+                "{{pairStudyId}}",
+                "participants",
+                "{{peerId}}"
+              ]
+            },
+            "description": "§3.6.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 döner', () => pm.response.to.have.status(200));",
+                  "pm.test(\"LEFT\", () => {",
+                  "    const g = pm.response.json();",
+                  "    pm.expect(g.status).to.eql('LEFT');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Çalışan oturuma geri döner",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/study-sessions/{{pairStudyId}}/participants",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "study-sessions",
+                "{{pairStudyId}}",
+                "participants"
+              ]
+            },
+            "description": "CAL-07.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPeer}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 döner', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Olmayan oturum 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/study-sessions/999999999/participants",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "study-sessions",
+                "999999999",
+                "participants"
+              ]
+            },
+            "description": "§4.4.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 döner', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ortak oturumu bitirir",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/study-sessions/{{pairStudyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "study-sessions",
+                "{{pairStudyId}}"
+              ]
+            },
+            "description": "Açık katılımlar kapanır. CAL-09, CAL-10.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"FINISHED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 döner', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Bitiş zamanı yazılır\", () => {",
+                  "    const g = pm.response.json();",
+                  "    pm.expect(g.finishedAt).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Biten oturuma katılınmaz 400",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/study-sessions/{{pairStudyId}}/participants",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "study-sessions",
+                "{{pairStudyId}}",
+                "participants"
+              ]
+            },
+            "description": "§3.6 iş kuralı.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPeer}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 döner', () => pm.response.to.have.status(400));",
+                  "pm.test('Mesaj nedeni söyler', () => pm.expect(pm.response.json().message).to.include(\"Biten oturuma\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bitince herkes LEFT",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/study-sessions/{{pairStudyId}}/participants",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "study-sessions",
+                "{{pairStudyId}}",
+                "participants"
+              ]
+            },
+            "description": "CAL-08.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 döner', () => pm.response.to.have.status(200));",
+                  "pm.test(\"phase null, herkes LEFT\", () => {",
+                  "    const g = pm.response.json();",
+                  "    pm.expect(g.phase).to.be.null;",
+                  "    pm.expect(g.participants.map(p => p.status)).to.eql(['LEFT', 'LEFT']);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Biten oturum silinmez 400",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/study-sessions/{{pairStudyId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "study-sessions",
+                "{{pairStudyId}}"
+              ]
+            },
+            "description": "§3.6, HSP-08.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 döner', () => pm.response.to.have.status(400));",
+                  "pm.test('Mesaj nedeni söyler', () => pm.expect(pm.response.json().message).to.include(\"silinemez\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": "Koşunun açtığı iki hesap: katılma, ayrılma, ortak evre ve ikinci oturum kuralları. CAL-07…CAL-11."
+    },
+    {
+      "name": "10 Mülakat oturumu",
       "description": "Ayşe mülakatçı, Mehmet aday. MUL-01…MUL-03, MUL-09.",
       "item": [
         {
@@ -4272,7 +6661,7 @@
                   "pm.test('Mülakat oturumu döner', () => {",
                   "    const g = pm.response.json();",
                   "    pm.expect(g.status).to.eql('SCHEDULED');",
-                  "    pm.expect(g.question).to.be.a('string').and.not.empty;",
+                  "    pm.expect(g.questionRound1).to.be.a('string').and.not.empty;\n    pm.expect(g.questionRound2).to.be.null;",
                   "    pm.expect(g.interviewerUsername).to.eql(pm.environment.get('ayseUser'));",
                   "    pm.expect(g.candidateUsername).to.eql(pm.environment.get('mehmetUser'));",
                   "});"
@@ -4334,7 +6723,7 @@
                   "pm.test('Mülakat oturumu döner', () => {",
                   "    const g = pm.response.json();",
                   "    pm.expect(g.category).to.eql('BEHAVIORAL');",
-                  "    pm.expect(g.question).to.be.a('string').and.not.empty;",
+                  "    pm.expect(g.questionRound1).to.be.a('string').and.not.empty;",
                   "});"
                 ]
               }
@@ -4463,10 +6852,10 @@
                 "{{interviewId2}}"
               ]
             },
-            "description": "GNL-01.",
+            "description": "Mülakat başlamadan konu, kategori, zaman ve soru değişebilir. GNL-01, MUL-06.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"interviewerId\": {{ayseId}},\n  \"candidateId\": {{mehmetId}},\n  \"topic\": \"Ekip çalışması\",\n  \"category\": \"BEHAVIORAL\",\n  \"question\": \"Zor bir anınızı anlatın.\",\n  \"status\": \"IN_PROGRESS\",\n  \"scheduledAt\": \"{{scheduledAt}}\"\n}",
+              "raw": "{\n  \"interviewerId\": {{ayseId}},\n  \"candidateId\": {{mehmetId}},\n  \"topic\": \"Ekip çalışması\",\n  \"category\": \"BEHAVIORAL\",\n  \"questionRound1\": \"Zor bir anınızı anlatın.\",\n  \"status\": \"SCHEDULED\",\n  \"scheduledAt\": \"{{scheduledAt}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4484,8 +6873,8 @@
                   "pm.test('200 döner', () => pm.response.to.have.status(200));",
                   "pm.test('Mülakat oturumu döner', () => {",
                   "    const g = pm.response.json();",
-                  "    pm.expect(g.question).to.eql('Zor bir anınızı anlatın.');",
-                  "    pm.expect(g.status).to.eql('IN_PROGRESS');",
+                  "    pm.expect(g.questionRound1).to.eql('Zor bir anınızı anlatın.');",
+                  "    pm.expect(g.status).to.eql('SCHEDULED');",
                   "});"
                 ]
               }
@@ -4493,36 +6882,27 @@
           ]
         },
         {
-          "name": "Durumu tamamlandı yapar",
+          "name": "Eski durum adı reddedilir 400",
           "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "method": "GET",
+            "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/interview-sessions/{{interviewId2}}",
+              "raw": "{{baseUrl}}/api/interview-sessions?status=IN_PROGRESS",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "interview-sessions",
-                "{{interviewId2}}"
+                "interview-sessions"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "IN_PROGRESS"
+                }
               ]
             },
-            "description": "GNL-01, §3.7.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"status\": \"COMPLETED\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
+            "description": "Durumlar: SCHEDULED, ROUND_1, ROUND_2, COMPLETED. MUL-06."
           },
           "response": [],
           "event": [
@@ -4531,11 +6911,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('200 döner', () => pm.response.to.have.status(200));",
-                  "pm.test('Mülakat oturumu döner', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.status).to.eql('COMPLETED');",
-                  "});"
+                  "pm.test('400 döner', () => pm.response.to.have.status(400));"
                 ]
               }
             }
@@ -4683,7 +7059,2093 @@
       ]
     },
     {
-      "name": "09 Mülakat koçu",
+      "name": "11 İki turlu mülakat ve geri bildirim",
+      "item": [
+        {
+          "name": "Mülakat odası açar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/rooms",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rooms"
+              ]
+            },
+            "description": "Koşunun açtığı hesabın odası. ODA-01.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"PM Turlar {{run}}\",\n  \"description\": \"Postman koşusu\",\n  \"type\": \"INTERVIEW\",\n  \"visibility\": \"PUBLIC\",\n  \"maxMembers\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 döner', () => pm.response.to.have.status(201));",
+                  "pm.test('Location başlığı yeni kaydı gösterir', () => pm.expect(pm.response.headers.get('Location')).to.match(new RegExp('/' + pm.response.json().id + '$')));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('pairInterviewRoomId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eş mülakat odasına katılır",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/rooms/{{pairInterviewRoomId}}/members",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rooms",
+                "{{pairInterviewRoomId}}",
+                "members"
+              ]
+            },
+            "description": "UYE-02.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPeer}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 döner', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "İki turlu oturum açar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/interview-sessions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "interview-sessions"
+              ]
+            },
+            "description": "Birinci turun mülakatçısı odayı açandır. MUL-04.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomId\": {{pairInterviewRoomId}},\n  \"interviewerId\": {{newId}},\n  \"candidateId\": {{peerId}},\n  \"topic\": \"Java koleksiyonları\",\n  \"category\": \"TECHNICAL\",\n  \"scheduledAt\": \"{{scheduledAt}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('scheduledAt', new Date(Date.now() + 2 * 24 * 3600 * 1000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 döner', () => pm.response.to.have.status(201));",
+                  "pm.test('Location başlığı yeni kaydı gösterir', () => pm.expect(pm.response.headers.get('Location')).to.match(new RegExp('/' + pm.response.json().id + '$')));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('turId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bitmemiş mülakata geri bildirim 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/interview-sessions/{{turId}}/feedback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "interview-sessions",
+                "{{turId}}",
+                "feedback"
+              ]
+            },
+            "description": "MUL-07.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"technical\": 4,\n  \"communication\": 4,\n  \"problemSolving\": 4,\n  \"comment\": \"erken\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 döner', () => pm.response.to.have.status(400));",
+                  "pm.test('Mesaj nedeni söyler', () => pm.expect(pm.response.json().message).to.include(\"tamamlanmış\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Aday birinci turu başlatamaz 403",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/interview-sessions/{{turId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "interview-sessions",
+                "{{turId}}"
+              ]
+            },
+            "description": "Turu o turun mülakatçısı ilerletir. MUL-06.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPeer}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ROUND_1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 döner', () => pm.response.to.have.status(403));",
+                  "pm.test('Mesaj nedeni söyler', () => pm.expect(pm.response.json().message).to.include(\"o turun mülakatçısı\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tur atlanamaz 400",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/interview-sessions/{{turId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "interview-sessions",
+                "{{turId}}"
+              ]
+            },
+            "description": "MUL-06.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ROUND_2\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 döner', () => pm.response.to.have.status(400));",
+                  "pm.test('Mesaj nedeni söyler', () => pm.expect(pm.response.json().message).to.include(\"bir sonraki\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mülakatçı birinci turu başlatır",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/interview-sessions/{{turId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "interview-sessions",
+                "{{turId}}"
+              ]
+            },
+            "description": "MUL-04, MUL-06.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ROUND_1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 döner', () => pm.response.to.have.status(200));",
+                  "pm.test(\"İkinci turun sorusu henüz yok\", () => {",
+                  "    const g = pm.response.json();",
+                  "    pm.expect(g.status).to.eql('ROUND_1');",
+                  "    pm.expect(g.questionRound1).to.be.a('string').and.not.empty;",
+                  "    pm.expect(g.questionRound2).to.be.null;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Başlayan mülakatta konu değişmez 400",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/interview-sessions/{{turId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "interview-sessions",
+                "{{turId}}"
+              ]
+            },
+            "description": "§3.7.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"topic\": \"Başka konu\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 döner', () => pm.response.to.have.status(400));",
+                  "pm.test('Mesaj nedeni söyler', () => pm.expect(pm.response.json().message).to.include(\"başlamadan\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mülakatçı ikinci tura geçirir",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/interview-sessions/{{turId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "interview-sessions",
+                "{{turId}}"
+              ]
+            },
+            "description": "Roller yer değişir, yeni soru gelir. MUL-05, MUL-06.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ROUND_2\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 döner', () => pm.response.to.have.status(200));",
+                  "pm.test(\"İkinci soru birinciden farklı\", () => {",
+                  "    const g = pm.response.json();",
+                  "    pm.expect(g.status).to.eql('ROUND_2');",
+                  "    pm.expect(g.questionRound2).to.be.a('string').and.not.empty;",
+                  "    pm.expect(g.questionRound2).to.not.eql(g.questionRound1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Birinci mülakatçı ikinci turu bitiremez 403",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/interview-sessions/{{turId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "interview-sessions",
+                "{{turId}}"
+              ]
+            },
+            "description": "MUL-06.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"COMPLETED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 döner', () => pm.response.to.have.status(403));",
+                  "pm.test('Mesaj nedeni söyler', () => pm.expect(pm.response.json().message).to.include(\"o turun mülakatçısı\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "İkinci turun mülakatçısı tamamlar",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/interview-sessions/{{turId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "interview-sessions",
+                "{{turId}}"
+              ]
+            },
+            "description": "MUL-06.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPeer}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"COMPLETED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 döner', () => pm.response.to.have.status(200));",
+                  "pm.test(\"COMPLETED\", () => {",
+                  "    const g = pm.response.json();",
+                  "    pm.expect(g.status).to.eql('COMPLETED');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tamamlanmış mülakat değişmez 400",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/interview-sessions/{{turId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "interview-sessions",
+                "{{turId}}"
+              ]
+            },
+            "description": "§3.7.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPeer}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"COMPLETED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 döner', () => pm.response.to.have.status(400));",
+                  "pm.test('Mesaj nedeni söyler', () => pm.expect(pm.response.json().message).to.include(\"Tamamlanmış\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tamamlanmış mülakat silinmez 400",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/interview-sessions/{{turId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "interview-sessions",
+                "{{turId}}"
+              ]
+            },
+            "description": "§3.10, HSP-08.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 döner', () => pm.response.to.have.status(400));",
+                  "pm.test('Mesaj nedeni söyler', () => pm.expect(pm.response.json().message).to.include(\"silinemez\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tamamlanmış mülakatta koç kapalı 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/interview-sessions/{{turId}}/coach-suggestions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "interview-sessions",
+                "{{turId}}",
+                "coach-suggestions"
+              ]
+            },
+            "description": "§3.9. Model çağrılmaz.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"level\": \"BEGINNER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 döner', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Puan 1-5 dışında 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/interview-sessions/{{turId}}/feedback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "interview-sessions",
+                "{{turId}}",
+                "feedback"
+              ]
+            },
+            "description": "MUL-07.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"technical\": 6,\n  \"communication\": 4,\n  \"problemSolving\": 4,\n  \"comment\": \"yüksek\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 döner', () => pm.response.to.have.status(400));",
+                  "pm.test('fieldErrors alanı gösterir', () => pm.expect(pm.response.json().fieldErrors.map(f => f.field)).to.include.members([\"technical\"]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mülakatçı geri bildirim yazar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/interview-sessions/{{turId}}/feedback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "interview-sessions",
+                "{{turId}}",
+                "feedback"
+              ]
+            },
+            "description": "MUL-07.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"technical\": 4,\n  \"communication\": 5,\n  \"problemSolving\": 3,\n  \"comment\": \"Koleksiyonları iyi anlattı.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 döner', () => pm.response.to.have.status(201));",
+                  "pm.test('Location başlığı yeni kaydı gösterir', () => pm.expect(pm.response.headers.get('Location')).to.match(new RegExp('/' + pm.response.json().id + '$')));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('feedbackId', pm.response.json().id);",
+                  "pm.test(\"Alıcı öbür katılımcıdır\", () => {",
+                  "    const g = pm.response.json();",
+                  "    pm.expect(g.authorId).to.eql(Number(pm.collectionVariables.get('newId')));",
+                  "    pm.expect(g.receiverId).to.eql(Number(pm.collectionVariables.get('peerId')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Aday da geri bildirim yazar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/interview-sessions/{{turId}}/feedback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "interview-sessions",
+                "{{turId}}",
+                "feedback"
+              ]
+            },
+            "description": "MUL-07.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPeer}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"technical\": 5,\n  \"communication\": 4,\n  \"problemSolving\": 4,\n  \"comment\": \"Soruları açıktı.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 döner', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('feedbackId2', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "İkinci geri bildirim 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/interview-sessions/{{turId}}/feedback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "interview-sessions",
+                "{{turId}}",
+                "feedback"
+              ]
+            },
+            "description": "§3.7 iş kuralı.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"technical\": 3,\n  \"communication\": 3,\n  \"problemSolving\": 3,\n  \"comment\": \"yine\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 döner', () => pm.response.to.have.status(409));",
+                  "pm.test('Mesaj nedeni söyler', () => pm.expect(pm.response.json().message).to.include(\"zaten geri bildirim\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verilen ve alınan geri bildirim",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/interview-sessions/{{turId}}/feedback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "interview-sessions",
+                "{{turId}}",
+                "feedback"
+              ]
+            },
+            "description": "MUL-08.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPeer}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 döner', () => pm.response.to.have.status(200));",
+                  "pm.test(\"İki satır\", () => {",
+                  "    const g = pm.response.json();",
+                  "    pm.expect(g.map(f => f.id)).to.have.members([Number(pm.collectionVariables.get('feedbackId')), Number(pm.collectionVariables.get('feedbackId2'))]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tek geri bildirim",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/interview-sessions/{{turId}}/feedback/{{feedbackId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "interview-sessions",
+                "{{turId}}",
+                "feedback",
+                "{{feedbackId}}"
+              ]
+            },
+            "description": "Alan kişi okur. MUL-08.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPeer}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 döner', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Puanlar döner\", () => {",
+                  "    const g = pm.response.json();",
+                  "    pm.expect([g.technical, g.communication, g.problemSolving]).to.eql([4, 5, 3]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Olmayan geri bildirim 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/interview-sessions/{{turId}}/feedback/999999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "interview-sessions",
+                "{{turId}}",
+                "feedback",
+                "999999999"
+              ]
+            },
+            "description": "§4.4.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 döner', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Üçüncü kişi okuyamaz 403",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/interview-sessions/{{turId}}/feedback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "interview-sessions",
+                "{{turId}}",
+                "feedback"
+              ]
+            },
+            "description": "MUL-08, ETK-03.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenMehmet}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 döner', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Yönetici de okuyamaz 403",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/interview-sessions/{{turId}}/feedback/{{feedbackId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "interview-sessions",
+                "{{turId}}",
+                "feedback",
+                "{{feedbackId}}"
+              ]
+            },
+            "description": "MUL-08, ETK-03.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 döner', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Alan kişi düzenleyemez 403",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/interview-sessions/{{turId}}/feedback/{{feedbackId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "interview-sessions",
+                "{{turId}}",
+                "feedback",
+                "{{feedbackId}}"
+              ]
+            },
+            "description": "§3.7 iş kuralı.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPeer}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"technical\": 5,\n  \"communication\": 5,\n  \"problemSolving\": 5,\n  \"comment\": \"değiştirdim\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 döner', () => pm.response.to.have.status(403));",
+                  "pm.test('Mesaj nedeni söyler', () => pm.expect(pm.response.json().message).to.include(\"yalnız yazan\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Yazan 24 saat içinde düzenler",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/interview-sessions/{{turId}}/feedback/{{feedbackId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "interview-sessions",
+                "{{turId}}",
+                "feedback",
+                "{{feedbackId}}"
+              ]
+            },
+            "description": "§3.7 iş kuralı.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"technical\": 5,\n  \"communication\": 5,\n  \"problemSolving\": 3,\n  \"comment\": \"Koleksiyonları çok iyi anlattı.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 döner', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Puan ve düzenlenme zamanı\", () => {",
+                  "    const g = pm.response.json();",
+                  "    pm.expect(g.technical).to.eql(5);",
+                  "    pm.expect(g.editedAt).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": "Her adım o turun mülakatçısının token'ıyla; sonunda karşılıklı geri bildirim. MUL-04…MUL-08."
+    },
+    {
+      "name": "12 Geçmiş ve hesap silme",
+      "item": [
+        {
+          "name": "Geçmişim",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/history?page=0&size=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "history"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "HSP-08, CAL-12.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 döner', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Mülakat geçmişi: oda adı, rol, iki soru, geri bildirimler\", () => {",
+                  "    const g = pm.response.json();",
+                  "    const m = g.interviews.content.find(x => x.sessionId === Number(pm.collectionVariables.get('turId')));",
+                  "    pm.expect(m, 'mülakat geçmişte').to.exist;",
+                  "    pm.expect(m.roomName).to.eql('PM Turlar ' + pm.collectionVariables.get('run'));",
+                  "    pm.expect(m.role).to.eql('INTERVIEWER');",
+                  "    pm.expect(m.otherName).to.eql('Postman Eşi');",
+                  "    pm.expect(m.questionRound1).to.be.a('string');",
+                  "    pm.expect(m.questionRound2).to.be.a('string');",
+                  "    pm.expect(m.givenFeedback.technical).to.eql(5);",
+                  "    pm.expect(m.receivedFeedback.technical).to.eql(5);",
+                  "    pm.expect(Object.keys(m)).to.not.include.members(['expectedPoints', 'followUp']);",
+                  "});",
+                  "pm.test(\"Çalışma geçmişi ve toplam odak süresi\", () => {",
+                  "    const g = pm.response.json();",
+                  "    const s = g.studySessions.content.find(x => x.title === 'Ortak süre ' + pm.collectionVariables.get('run'));",
+                  "    pm.expect(s, 'oturum geçmişte').to.exist;",
+                  "    pm.expect(s.roomName).to.eql('PM Ortak ' + pm.collectionVariables.get('run'));",
+                  "    pm.expect(s.focusMinutes).to.be.a('number');",
+                  "    pm.expect(s.leftAt).to.be.a('string');",
+                  "    pm.expect(g.totalFocusMinutes).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sayfa boyu en çok 100 (400)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/history?size=101",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "history"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "101"
+                }
+              ]
+            },
+            "description": "PRF-02.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 döner', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Geçmiş girişsiz 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "history"
+              ]
+            },
+            "description": "YTK-01.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 döner', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mülakat odasını siler",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/rooms/{{pairInterviewRoomId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rooms",
+                "{{pairInterviewRoomId}}"
+              ]
+            },
+            "description": "ODA-07, ODA-11.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 döner', () => pm.response.to.have.status(204));",
+                  "pm.test('Gövde boş', () => pm.expect(pm.response.text()).to.eql(''));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Çalışma odasını siler",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/rooms/{{pairStudyRoomId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rooms",
+                "{{pairStudyRoomId}}"
+              ]
+            },
+            "description": "ODA-07, ODA-11.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 döner', () => pm.response.to.have.status(204));",
+                  "pm.test('Gövde boş', () => pm.expect(pm.response.text()).to.eql(''));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Odasız oturum artık açılmaz 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/interview-sessions/{{turId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "interview-sessions",
+                "{{turId}}"
+              ]
+            },
+            "description": "Geçmiş dışında görünmez. ODA-11.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 döner', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Odasız oturumun geri bildirimi 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/interview-sessions/{{turId}}/feedback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "interview-sessions",
+                "{{turId}}",
+                "feedback"
+              ]
+            },
+            "description": "ODA-11.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 döner', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Oda silinse de geçmiş kalır",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/history?page=0&size=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "history"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Saklanan oda adıyla. ODA-11.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 döner', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Mülakat geçmişi: oda adı, rol, iki soru, geri bildirimler\", () => {",
+                  "    const g = pm.response.json();",
+                  "    const m = g.interviews.content.find(x => x.sessionId === Number(pm.collectionVariables.get('turId')));",
+                  "    pm.expect(m, 'mülakat geçmişte').to.exist;",
+                  "    pm.expect(m.roomName).to.eql('PM Turlar ' + pm.collectionVariables.get('run'));",
+                  "    pm.expect(m.role).to.eql('INTERVIEWER');",
+                  "    pm.expect(m.otherName).to.eql('Postman Eşi');",
+                  "    pm.expect(m.questionRound1).to.be.a('string');",
+                  "    pm.expect(m.questionRound2).to.be.a('string');",
+                  "    pm.expect(m.givenFeedback.technical).to.eql(5);",
+                  "    pm.expect(m.receivedFeedback.technical).to.eql(5);",
+                  "    pm.expect(Object.keys(m)).to.not.include.members(['expectedPoints', 'followUp']);",
+                  "});",
+                  "pm.test(\"Çalışma geçmişi ve toplam odak süresi\", () => {",
+                  "    const g = pm.response.json();",
+                  "    const s = g.studySessions.content.find(x => x.title === 'Ortak süre ' + pm.collectionVariables.get('run'));",
+                  "    pm.expect(s, 'oturum geçmişte').to.exist;",
+                  "    pm.expect(s.roomName).to.eql('PM Ortak ' + pm.collectionVariables.get('run'));",
+                  "    pm.expect(s.focusMinutes).to.be.a('number');",
+                  "    pm.expect(s.leftAt).to.be.a('string');",
+                  "    pm.expect(g.totalFocusMinutes).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Yanlış parolayla silinmez 400",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me"
+              ]
+            },
+            "description": "HSP-07, §3.1.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPeer}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"{{wrongPass}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 döner', () => pm.response.to.have.status(400));",
+                  "pm.test('Mesaj nedeni söyler', () => pm.expect(pm.response.json().message).to.include(\"parola hatalı\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Parolasız istek 400",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me"
+              ]
+            },
+            "description": "HSP-07.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPeer}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 döner', () => pm.response.to.have.status(400));",
+                  "pm.test('fieldErrors alanı gösterir', () => pm.expect(pm.response.json().fieldErrors.map(f => f.field)).to.include.members([\"password\"]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Hesabını siler",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me"
+              ]
+            },
+            "description": "HSP-07, HSP-10, ETK-02.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPeer}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"{{peerPass}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 döner', () => pm.response.to.have.status(204));",
+                  "pm.test('Gövde boş', () => pm.expect(pm.response.text()).to.eql(''));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Silinen hesabın token'ı geçmez 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me"
+              ]
+            },
+            "description": "HSP-10.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenPeer}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 döner', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Silinen hesap giriş yapamaz 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "HSP-10.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{peerUser}}\",\n  \"password\": \"{{peerPass}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 döner', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Karşı taraf Silinmiş kullanıcı olur",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/me/history?page=0&size=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "me",
+                "history"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Geri bildirimler kalır. HSP-10.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 döner', () => pm.response.to.have.status(200));",
+                  "pm.test(\"Mülakat geçmişi: oda adı, rol, iki soru, geri bildirimler\", () => {",
+                  "    const g = pm.response.json();",
+                  "    const m = g.interviews.content.find(x => x.sessionId === Number(pm.collectionVariables.get('turId')));",
+                  "    pm.expect(m, 'mülakat geçmişte').to.exist;",
+                  "    pm.expect(m.roomName).to.eql('PM Turlar ' + pm.collectionVariables.get('run'));",
+                  "    pm.expect(m.role).to.eql('INTERVIEWER');",
+                  "    pm.expect(m.otherName).to.eql('Silinmiş kullanıcı');",
+                  "    pm.expect(m.questionRound1).to.be.a('string');",
+                  "    pm.expect(m.questionRound2).to.be.a('string');",
+                  "    pm.expect(m.givenFeedback.technical).to.eql(5);",
+                  "    pm.expect(m.receivedFeedback.technical).to.eql(5);",
+                  "    pm.expect(Object.keys(m)).to.not.include.members(['expectedPoints', 'followUp']);",
+                  "});",
+                  "pm.test(\"Çalışma geçmişi ve toplam odak süresi\", () => {",
+                  "    const g = pm.response.json();",
+                  "    const s = g.studySessions.content.find(x => x.title === 'Ortak süre ' + pm.collectionVariables.get('run'));",
+                  "    pm.expect(s, 'oturum geçmişte').to.exist;",
+                  "    pm.expect(s.roomName).to.eql('PM Ortak ' + pm.collectionVariables.get('run'));",
+                  "    pm.expect(s.focusMinutes).to.be.a('number');",
+                  "    pm.expect(s.leftAt).to.be.a('string');",
+                  "    pm.expect(g.totalFocusMinutes).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": "Geçmiş, oda silindikten ve karşı taraf hesabını sildikten sonra da kalır. HSP-07, HSP-08, HSP-10, ODA-11."
+    },
+    {
+      "name": "13 Mülakat koçu",
       "description": "Yerel modelle (Ollama) çalışır. Model veya indeks hazır değilse (503) koç istekleri, günlük sınır dolduysa (429) yalnız gerçek öneri atlanır; atlananlar çıktıda 'ATLANDI' olarak görünür. Bir koşu günlük haktan (kullanıcı başına 20) 1 öneri harcar: yalnız başarılı öneri sayılır. YZ-01…YZ-08.",
       "item": [
         {
@@ -5071,7 +9533,7 @@
       ]
     },
     {
-      "name": "10 Sayfalama ve sıralama",
+      "name": "14 Sayfalama ve sıralama",
       "description": "page, size (en çok 100) ve sort=alan,asc|desc. ODA-03, PRF-02. Aramalar koşu ekiyle yapıldığı için sonuçlar eski kayıtlardan etkilenmez.",
       "item": [
         {
@@ -5543,7 +10005,7 @@
       ]
     },
     {
-      "name": "11 Hata senaryoları",
+      "name": "15 Hata senaryoları",
       "description": "Bütün hatalar ortak gövdeyle döner (§4.4). Diğer klasörlerde de iş kuralı hataları vardır; 429 koç klasöründedir.",
       "item": [
         {
@@ -6345,114 +10807,6 @@
           ]
         },
         {
-          "name": "Yeni kullanıcı bir oda açar",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/rooms",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "rooms"
-              ]
-            },
-            "description": "Sonraki istek için hazırlık. ODA-01.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{tokenNew}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"PM Sahipli {{run}}\",\n  \"description\": \"Postman koşusu\",\n  \"type\": \"WATCH\",\n  \"visibility\": \"PRIVATE\",\n  \"maxMembers\": 3\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('201 döner', () => pm.response.to.have.status(201));",
-                  "pm.test('Location başlığı yeni kaydı gösterir', () => pm.expect(pm.response.headers.get('Location')).to.match(new RegExp('/' + pm.response.json().id + '$')));",
-                  "if (pm.response.code < 300) pm.collectionVariables.set('ownedRoomId', pm.response.json().id);",
-                  "pm.test('Sahibi isteği yapandır ve ilk üyedir', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.myRole).to.eql('OWNER');",
-                  "    pm.expect(g.memberCount).to.eql(1);",
-                  "    pm.expect(g.type).to.eql('WATCH');",
-                  "    pm.expect(g.visibility).to.eql('PRIVATE');",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "409 odası olan kullanıcı silinemez",
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/users/{{newId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "users",
-                "{{newId}}"
-              ]
-            },
-            "description": "§3.1 iş kuralı.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{tokenAdmin}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": [],
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('409 döner', () => pm.response.to.have.status(409));",
-                  "pm.test('Mesaj nedeni söyler', () => {",
-                  "    const g = pm.response.json();",
-                  "    pm.expect(g.message).to.include('silinemez');",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
           "name": "415 desteklenmeyen gövde türü",
           "request": {
             "method": "POST",
@@ -6494,7 +10848,7 @@
       ]
     },
     {
-      "name": "12 Actuator ve belgeleme",
+      "name": "16 Actuator ve belgeleme",
       "description": "health, info ve OpenAPI herkese açık (belgeleme dev profilinde); diğerleri ADMIN. PLT-01, PLT-02, YTK-04.",
       "item": [
         {
@@ -6798,7 +11152,7 @@
       ]
     },
     {
-      "name": "13 Temizlik",
+      "name": "17 Temizlik",
       "description": "Koşunun açtığı odalar ve hesap silinir (SRD-05). Odalar silinince üyelik, davet, video ve oturumlar da gider.",
       "item": [
         {
@@ -6898,22 +11252,26 @@
           ]
         },
         {
-          "name": "Yeni kullanıcı odasını siler",
+          "name": "Yeni kullanıcı bir oda açar",
           "request": {
-            "method": "DELETE",
-            "header": [],
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": {
-              "raw": "{{baseUrl}}/api/rooms/{{ownedRoomId}}",
+              "raw": "{{baseUrl}}/api/rooms",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "rooms",
-                "{{ownedRoomId}}"
+                "rooms"
               ]
             },
-            "description": "ODA-07.",
+            "description": "Sonraki istek için hazırlık. ODA-01.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -6923,6 +11281,15 @@
                   "type": "string"
                 }
               ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"PM Sahipli {{run}}\",\n  \"description\": \"Postman koşusu\",\n  \"type\": \"WATCH\",\n  \"visibility\": \"PRIVATE\",\n  \"maxMembers\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "response": [],
@@ -6932,15 +11299,23 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('204 döner', () => pm.response.to.have.status(204));",
-                  "pm.test('Gövde boş', () => pm.expect(pm.response.text()).to.eql(''));"
+                  "pm.test('201 döner', () => pm.response.to.have.status(201));",
+                  "pm.test('Location başlığı yeni kaydı gösterir', () => pm.expect(pm.response.headers.get('Location')).to.match(new RegExp('/' + pm.response.json().id + '$')));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set('ownedRoomId', pm.response.json().id);",
+                  "pm.test('Sahibi isteği yapandır ve ilk üyedir', () => {",
+                  "    const g = pm.response.json();",
+                  "    pm.expect(g.myRole).to.eql('OWNER');",
+                  "    pm.expect(g.memberCount).to.eql(1);",
+                  "    pm.expect(g.type).to.eql('WATCH');",
+                  "    pm.expect(g.visibility).to.eql('PRIVATE');",
+                  "});"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Yönetici yeni hesabı siler",
+          "name": "Yönetici odası olan yeni hesabı siler",
           "request": {
             "method": "DELETE",
             "header": [],
@@ -6955,7 +11330,7 @@
                 "{{newId}}"
               ]
             },
-            "description": "HSP-02.",
+            "description": "Sahip olunan odalar hesapla birlikte silinir. HSP-02, HSP-10.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -6976,6 +11351,47 @@
                 "exec": [
                   "pm.test('204 döner', () => pm.response.to.have.status(204));",
                   "pm.test('Gövde boş', () => pm.expect(pm.response.text()).to.eql(''));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Hesabın odası da silindi",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/rooms/{{ownedRoomId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rooms",
+                "{{ownedRoomId}}"
+              ]
+            },
+            "description": "HSP-10.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 döner', () => pm.response.to.have.status(404));"
                 ]
               }
             }
