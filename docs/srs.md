@@ -567,7 +567,8 @@ Uç noktaların ayrıntılı şeması Swagger'da tutulur; bu tablo yalnız kayna
 | Veri | Süre |
 |---|---|
 | Oda ve içeriği | Sahip silene veya etkinlik olmadan geçen süre dolana kadar (yapılandırılabilir, varsayılan 30 gün) |
-| Mülakat, geri bildirim ve odak süresi geçmişi | Kullanıcı hesabını silene kadar (ODA-11, HSP-10) |
+| Mülakat ve geri bildirim geçmişi | Katılımcılardan en az birinin hesabı durdukça (ODA-11, HSP-10) |
+| Odak süresi geçmişi | Kullanıcı hesabını silene kadar (ODA-11, HSP-10) |
 | Mesajlar | Oda silinene kadar |
 | Kullanıcı hesabı | Kullanıcı veya yönetici silene kadar |
 | Davet kodu | Oda silinene kadar (süresi geçmiş olsa da kayıt kalır) |
