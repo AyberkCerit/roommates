@@ -472,6 +472,8 @@ Gereksinimlerde açıkça yazmayan ama kullanıcıyı en olası biçimde etkiley
 
 **Denetimden eklenenler (25 Aralık)**
 - COMPLETED oturum silinemez (400): SRS §5.3 geçmişi hesap silinene kadar saklar.
+- Durum kuralları PUT ve PATCH için aynıdır; bugün her yöne geçilebiliyor, COMPLETED'dan SCHEDULED'a bile.
+- Kategori değişince ve soru gönderilmemişse yeni kategoriye uygun soru üretilir (MUL-02); yalnız SCHEDULED iken.
 
 ### Task F17: Ortak çalışma zamanlayıcısı
 

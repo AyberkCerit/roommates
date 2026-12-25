@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Sürüm** | 1.2 |
-| **Tarih** | 2026-12-24 |
+| **Sürüm** | 1.3 |
+| **Tarih** | 2026-12-25 |
 | **Ders** | YZMSEC319 Sunucu Uygulama Geliştirme (Dr. Öğr. Üyesi Samet Tonyalı) |
 | **Ekip** | Şevval (A), Pınar (B), Adem (C), Ayberk (D) |
 | **Yapı** | IEEE Std 830-1998 bölümlerine göre |
@@ -190,7 +190,9 @@ Gereksinimler `MODÜL-NN` biçiminde numaralanır. "Sistem ... -malıdır" ifade
 - [F] Parola değiştirme veya hesap silmede mevcut parola yanlışsa 400 döner (401 değil; istemcinin oturumu düşmesin diye).
 - [F] JWT'nin geçerlilik süresi yapılandırılabilir; varsayılan 60 dakikadır.
 - [F] Devre dışı bırakılan hesabın mevcut token'ı da sonraki istekte reddedilir (401).
-- [V] Bir kullanıcının odası veya oturumu varsa silinmesi 409 döner. Finalde HSP-10 geçerlidir.
+- [V] Bir kullanıcının odası, oturumu veya eklediği videosu varsa silinmesi 409 döner. Finalde HSP-10 geçerlidir.
+- [F] Parola değişince eski token süresi dolana kadar geçerli kalır; token'lar sunucuda tutulmaz.
+- [F] Sistem son yöneticiyi korumaz: bir ADMIN kendi hesabını kapatabilir veya rolünü bırakabilir.
 
 ### 3.2 Odalar (ODA)
 
@@ -198,14 +200,14 @@ Gereksinimler `MODÜL-NN` biçiminde numaralanır. "Sistem ... -malıdır" ifade
 |---|---|---|
 | ODA-01 | Kullanıcı ad, açıklama, tip (WATCH, STUDY, INTERVIEW), görünürlük (PUBLIC, PRIVATE) ve en fazla üye sayısı vererek oda oluşturabilmelidir. Odanın sahibi isteği yapan kullanıcıdır; gövdeden alınmaz. Vizede isteğe bağlı bir kapanış zamanı (`closesAt`, gelecekte olmalı) da alınır; finalde bu alan kaldırılır, yerini ODA-08 ve ODA-09 alır. | [V] |
 | ODA-02 | Sistem odaları listeleyebilmeli; tip ve görünürlüğe göre filtreleyebilmelidir. | [V] |
-| ODA-03 | Oda listesi sayfalı ve sıralanabilir olmalıdır (`page`, `size`, `sort`). Ada göre arama yapılabilmelidir. | [F] |
+| ODA-03 | Oda listesi sayfalı ve sıralanabilir olmalıdır (`page`, `size`, `sort`). Ada göre arama yapılabilmelidir; büyük/küçük harf fark etmez, yalnız `ı` ile `I` ayrı harf sayılır. | [F] |
 | ODA-04 | Liste, kullanıcıya yalnız açık odaları ve üyesi olduğu özel odaları göstermelidir. | [F] |
 | ODA-05 | Tek bir odanın ayrıntısı id ile getirilebilmelidir. **Vizede:** her kimliği doğrulanmış kullanıcı görür. **Finalde:** özel odanın ayrıntısını yalnız üyeleri görür. | [V→F] |
 | ODA-06 | Odanın adı, açıklaması, görünürlüğü ve en fazla üye sayısı tamamen (PUT) veya kısmen (PATCH) güncellenebilmelidir. **Vizede:** EDITOR/ADMIN günceller; tip de değiştirilebilir. **Finalde:** yalnız sahip günceller; tip oluşturulduktan sonra değiştirilemez (400). | [V→F] |
 | ODA-07 | Oda silinebilmelidir. Silme; odanın üyeliklerini, davetlerini, mesajlarını, video kuyruğunu, çalışma ve mülakat oturumlarını tek bir transaction içinde siler. Herhangi bir adım başarısız olursa hiçbir şey silinmez. Kullanıcı geçmişine giren kayıtlar için ODA-11 geçerlidir. **Vizede:** silen ADMIN'dir; silinenler video kuyruğu ve oturumlardır. **Finalde:** sahip veya ADMIN siler. | [V→F] |
-| ODA-08 | Sistem her odanın son etkinlik zamanını tutmalıdır. Etkinlik sayılan işlemler: üyenin katılması, mesaj yazılması veya düzenlenmesi, video eklenmesi veya sıranın değişmesi, oynatma olayı (oynat, duraklat, atla), oturum oluşturulması veya durum değişikliği, geri bildirim bırakılması. | [F] |
+| ODA-08 | Sistem her odanın son etkinlik zamanını tutmalıdır. Etkinlik sayılan işlemler: üyenin katılması, mesaj yazılması veya düzenlenmesi, video eklenmesi veya sıranın değişmesi, oynatma olayı (oynat, duraklat, atla), oturum oluşturulması veya durum değişikliği, geri bildirim bırakılması. Video silinmesi etkinlik sayılmaz. | [F] |
 | ODA-09 | Son etkinliğinin üzerinden yapılandırılabilir süre (varsayılan 30 gün) geçmiş odalar sistem tarafından günde bir kez çalışan bir görevle, ODA-07'deki gibi silinmelidir. Silinen oda sayısı log'a yazılır. | [F] |
-| ODA-10 | Platform yöneticisi herhangi bir odayı silebilmelidir. | [F] |
+| ODA-10 | Platform yöneticisi numarasını bildiği herhangi bir odayı silebilmelidir. Özel odalar yöneticiye listelenmez; numara örneğin bir şikâyetten gelir. | [F] |
 | ODA-11 | Oda silindiğinde kullanıcı geçmişi (HSP-08) korunmalıdır: tamamlanmış mülakat oturumları, geri bildirimleri ve çalışma katılımlarının odak süresi silinmez; yalnız odayla bağlantıları boşaltılır ve oda adı kayıtta metin olarak kalır (A8). | [F] |
 
 **İş kuralları**
@@ -220,11 +222,11 @@ Gereksinimler `MODÜL-NN` biçiminde numaralanır. "Sistem ... -malıdır" ifade
 |---|---|---|
 | UYE-01 | Oda oluşturulduğunda sahip, OWNER rolüyle otomatik olarak üye olmalıdır. | [F] |
 | UYE-02 | Kullanıcı açık bir odaya serbestçe katılabilmelidir. Katılma, odanın üyeler kaynağına kayıt eklemektir (`POST /api/rooms/{roomId}/members`). | [F] |
-| UYE-03 | Sahip veya moderatör özel oda için davet kodu üretebilmelidir. Kodun son kullanma zamanı isteğe bağlıdır. | [F] |
+| UYE-03 | Sahip veya moderatör özel oda için davet kodu üretebilmelidir. Açık oda için kod istenirse 400 döner. Kodun son kullanma zamanı isteğe bağlıdır. | [F] |
 | UYE-04 | Kullanıcı geçerli bir davet koduyla özel odaya katılabilmelidir; kod katılma isteğinin gövdesinde (`inviteCode`) gönderilir. Kodsuz, süresi geçmiş veya iptal edilmiş kod reddedilir. | [F] |
 | UYE-05 | Sahip veya moderatör odanın davet kodlarını listeleyebilmeli ve iptal edebilmelidir. | [F] |
 | UYE-06 | Üyeler odanın üye listesini rolleriyle birlikte görebilmelidir. | [F] |
-| UYE-07 | Üye odadan ayrılabilmelidir. Sahip ayrılamaz; odayı silmesi gerekir. | [F] |
+| UYE-07 | Üye odadan ayrılabilmelidir. Sahip ayrılamaz (400); odayı silmesi gerekir. | [F] |
 | UYE-08 | Sahip bir üyeyi moderatör yapabilmeli ve moderatörlüğü geri alabilmelidir. | [F] |
 | UYE-09 | Sahip veya moderatör bir üyeyi odadan çıkarabilmelidir. Moderatör sahibi veya başka bir moderatörü çıkaramaz. | [F] |
 
@@ -233,7 +235,7 @@ Gereksinimler `MODÜL-NN` biçiminde numaralanır. "Sistem ... -malıdır" ifade
 - Aynı kullanıcı bir odaya iki kez üye olamaz; zaten üyeyse katılım isteği mevcut üyeliği döndürür (idempotent).
 - Davet kodu en az 128 bit rastgelelikle üretilir ve tahmin edilemez. Kod URL'de taşınabilir biçimdedir.
 - Süresi geçmiş veya iptal edilmiş kodla katılma 400, kodsuz özel odaya katılma 403 döner.
-- Odadan çıkarılan kullanıcı o odaya bir daha katılamaz (403); sahip veya moderatör bu engeli kaldırabilir. Kendi isteğiyle ayrılan kullanıcı yeniden katılabilir.
+- Odadan çıkarılan kullanıcı o odaya bir daha katılamaz (403); sahip veya moderatör bu engeli kaldırabilir. Engel yalnız katılmayı önler; açık oda engellenen kişiye de listelenir. Kendi isteğiyle ayrılan kullanıcı yeniden katılabilir.
 
 ### 3.4 Sohbet (MSJ)
 
@@ -329,7 +331,7 @@ Gereksinimler `MODÜL-NN` biçiminde numaralanır. "Sistem ... -malıdır" ifade
 
 ### 3.9 Yapay zekâ destekli özellik (YZ)
 
-Özellik **mülakat koçudur**: o turun mülakatçısı, oturumun konusu ve kategorisi için bir soru, beklenen cevap maddeleri ve bir devam sorusu önerisi ister. Öneri, yapay zekâ desteğiyle yazılıp ekibin onayladığı bilgi notlarından bulunan parçalara dayanır ve kaynaklarını gösterir. Beklenen cevabı içerdiği için öneriyi yalnız o turun mülakatçısı görür. Uç nokta `POST /api/interview-sessions/{id}/coach-suggestions`'tır. Özellik şu gereksinimleri karşılamalıdır:
+Özellik **mülakat koçudur**: o turun mülakatçısı, oturumun konusu ve kategorisi için bir soru, beklenen cevap maddeleri ve bir devam sorusu önerisi ister. Öneri, yapay zekâ desteğiyle yazılıp ekipten Ayberk'in onayladığı bilgi notlarından bulunan parçalara dayanır ve kaynaklarını gösterir. Beklenen cevabı içerdiği için öneriyi yalnız o turun mülakatçısı görür. Uç nokta `POST /api/interview-sessions/{id}/coach-suggestions`'tır. Özellik şu gereksinimleri karşılamalıdır:
 
 | No | Gereksinim | Etiket |
 |---|---|---|
@@ -339,7 +341,7 @@ Gereksinimler `MODÜL-NN` biçiminde numaralanır. "Sistem ... -malıdır" ifade
 | YZ-04 | Kaynak desteği, önceden hazırlanmış bir test soru setiyle ölçülmeli ve sonuç raporlanmalıdır. | [F] |
 | YZ-05 | Kullanıcı girdisi sistem talimatından ayrılmalı; istem enjeksiyonuna karşı önlem alınmalı ve test edilmelidir. | [F] |
 | YZ-06 | Dil modeline kişisel veri (e-posta, kullanıcı adı) gönderilmemelidir. | [F] |
-| YZ-07 | Kullanıcı başına günlük istek sınırı olmalı (yapılandırılabilir, varsayılan 20); sınır aşılırsa 429 dönmelidir. | [F] |
+| YZ-07 | Kullanıcı başına günlük öneri sınırı olmalı (yapılandırılabilir, varsayılan 20); sınır aşılırsa 429 dönmelidir. Yalnız başarılı ve sürmekte olan istekler sayılır; notlarda bulunmayan konu ve başarısız çağrı haktan düşmez. | [F] |
 | YZ-09 | Her dil modeli çağrısının süresi ve kullanılan token sayısı log'a yazılmalı; ortalama gecikme ve tahmini maliyet final raporunda verilmelidir. | [F] |
 | YZ-08 | Dil modeli sağlayıcısı yanıt vermezse veya zaman aşımına uğrarsa uç nokta anlaşılır bir hata (503) dönmeli, uygulamanın geri kalanı etkilenmemelidir. | [F] |
 
@@ -370,6 +372,22 @@ Konu bilgi notlarında yoksa dil modeli çağrılmaz ve 400 döner. Beklenen cev
 | `/error` | ✓ | ✓ | ✓ | ✓ |
 | Diğer her yol | reddedilir | | | |
 
+**Final yol matrisi**
+
+Vizedeki tablo vize sürümü içindir. Finalde yollar şöyle açılır; oda içi yetki bir sonraki tabloda:
+
+| Yol | Girişsiz | USER | ADMIN |
+|---|---|---|---|
+| `POST /api/auth/register`, `POST /api/auth/login` | ✓ | ✓ | ✓ |
+| `/api/me/**`, `/api/rooms/**`, `/api/study-sessions/**`, `/api/interview-sessions/**` | 401 | ✓ | ✓ |
+| `/api/users/**` | 401 | 403 | ✓ |
+| `/actuator/health`, `/actuator/info` | ✓ | ✓ | ✓ |
+| Diğer `/actuator/**` | 401 | 403 | ✓ |
+| Swagger ve `/v3/api-docs` (yalnız geliştirme profilinde açık) | ✓ | ✓ | ✓ |
+| `/api` altında olmayan bilinmeyen yol | 401 | 403 | 403 |
+
+Giriş ve kayıt uçları `Authorization` başlığına bakmaz. Öteki bütün yollarda geçersiz bir token 401 alır, herkese açık olanlarda da.
+
 **Final oda yetki matrisi**
 
 | İşlem | Üye olmayan | MEMBER | MODERATOR | OWNER |
@@ -378,21 +396,21 @@ Konu bilgi notlarında yoksa dil modeli çağrılmaz ve 400 döner. Beklenen cev
 | Özel odayı görme | 403 | ✓ | ✓ | ✓ |
 | Üye listesini görme, odadan ayrılma | 403 | ✓ | ✓ | ✓ (ayrılamaz) |
 | Mesaj okuma/yazma, video ekleme, oynatma durumunu okuma | 403 | ✓ | ✓ | ✓ |
-| Kendi mesajını düzenleme/silme, kendi videosunu silme | — | ✓ | ✓ | ✓ |
-| Başkasının mesajını/videosunu silme, sırayı değiştirme | 403 | 403 | ✓ | ✓ |
+| Kendi mesajını düzenleme/silme, kendi videosunu silme, videosunun başlığını ve kimliğini değiştirme | — | ✓ | ✓ | ✓ |
+| Başkasının mesajını/videosunu silme, başkasının videosunu düzenleme, sırayı değiştirme | 403 | 403 | ✓ | ✓ |
 | Oynatma kontrolü (oynat, duraklat, atla) | 403 | 403 | ✓ | ✓ |
 | Çalışma oturumu: görme, katılımcıları görme, katılma/ayrılma | 403 | ✓ | ✓ | ✓ |
-| Çalışma oturumu: oluşturma, güncelleme, başlatma, bitirme, silme | 403 | 403 | ✓ | ✓ |
+| Çalışma oturumu: oluşturma, güncelleme, başlatma, bitirme, silme (bitmiş oturum silinmez) | 403 | 403 | ✓ | ✓ |
 | Mülakat oturumu: oluşturma, görme | 403 | ✓ | ✓ | ✓ |
 | Mülakat oturumu: tur geçişi | 403 | yalnız o turun mülakatçısı | | |
-| Mülakat oturumu: güncelleme, silme | 403 | oturumun iki katılımcısı | | |
+| Mülakat oturumu: güncelleme, silme (tamamlanmış oturum silinmez) | 403 | oturumun iki katılımcısı | | |
 | Mülakat oturumu: mülakatçıyı ve adayı değiştirme | 403 | yalnız o anki mülakatçı, mülakat başlamadan | | |
 | Geri bildirim yazma, okuma, düzenleme | 403 | MUL-07, MUL-08 ve iş kurallarına göre | | |
 | Davet kodu üretme, listeleme, iptal; üye çıkarma; engelleri listeleme, engel kaldırma | 403 | 403 | ✓ | ✓ |
 | Moderatör atama, oda ayarları | 403 | 403 | 403 | ✓ |
 | Odayı silme | 403 | 403 | 403 | ✓ |
 
-Mülakat odasında yalnız iki üye olduğundan mülakat satırları oda rolüne değil, oturumdaki role bakar. "—" o işlemin o kullanıcı için anlamlı olmadığını gösterir.
+Mülakat odasında yalnız iki üye olduğundan mülakat satırları oda rolüne değil, oturumdaki role bakar. Mülakatçı odadan ayrılır veya çıkarılırsa yerine başkası atanamaz; yeni oturum açılır. Bir oturum başka odaya taşınamaz (400). "—" o işlemin o kullanıcı için anlamlı olmadığını gösterir.
 
 **Platform yöneticisi (ADMIN) [F]:** Oda içeriğine karışmaz; mesaj, video ve oturumları yönetmez, özel odaların içeriğini görmez. Yapabildikleri: `/api/users` ile kullanıcı yönetimi (HSP-02), hesabı devre dışı bırakma (HSP-09), herhangi bir odayı silme (ODA-10), yönetim Actuator uçları (YTK-04).
 
@@ -436,7 +454,7 @@ Sistemin kendi kullanıcı arayüzü yoktur. API, Swagger UI (`/swagger-ui.html`
 
 ### 4.4 Ortak hata modeli
 
-Her hata, durum kodundan bağımsız olarak aynı gövdeyle döner:
+Her hata, durum kodundan bağımsız olarak aynı gövdeyle döner. Tek istisna, izin verilmeyen bir kaynaktan (CORS) gelen isteğin 403 cevabıdır; onu Spring düz metin olarak yazar.
 
 ```json
 {
@@ -456,19 +474,21 @@ Her hata, durum kodundan bağımsız olarak aynı gövdeyle döner:
 | 400 | Doğrulama hatası, okunamayan gövde, geçersiz parametre, iş kuralı ihlali, PATCH ile id değiştirme denemesi |
 | 401 | Kimlik yok, yanlış parola, devre dışı hesap, geçersiz veya süresi dolmuş token |
 | 403 | Kimlik doğru ama yetki yok |
-| 404 | Kayıt veya yol yok |
+| 404 | Kayıt veya `/api` altında yol yok |
 | 405 / 406 / 415 | Desteklenmeyen metot, kabul türü, gövde türü |
 | 409 | Benzersizlik çakışması, dolu oda, ikinci geri bildirim, silinemeyen kayıt, kaydın aynı anda başka bir istekle değiştirilmesi |
 | 429 | Yapay zekâ istek sınırı aşıldı [F] |
 | 500 | Beklenmeyen hata (ayrıntı yalnız log'da) |
 | 503 | Dil modeli sağlayıcısına ulaşılamadı [F] |
 
+Bir istekte birden çok hata varsa sıra şudur: 401, okunamayan veya alan kuralına uymayan gövde (400), oda veya kayıt yok (404), yetki yok (403), alt kayıt yok (404), iş kuralı (400), çakışma (409). `/api/users` altında 403, gövdeden önce gelir.
+
 ### 4.5 REST kuralları
 
 - Kaynaklar çoğul isimle, fiilsiz adlandırılır.
-- GET listeler (200), GET `/{id}` tek kaydı getirir (200/404), POST oluşturur (201 + `Location` başlığı + oluşan kayıt), PUT tamamen günceller (200), PATCH kısmen günceller (200), DELETE siler (204).
+- GET listeler (200), GET `/{id}` tek kaydı getirir (200/404), POST oluşturur (201 + `Location` başlığı + oluşan kayıt), PUT tamamen günceller (200), PATCH kısmen günceller (200), DELETE siler (204). İki istisna: `POST /api/auth/login` 200, `PUT /api/me/password` 204 döner.
 - POST gövdesinde gönderilen `id` yok sayılır ve var olan bir kaydı asla değiştirmez.
-- PATCH yalnız gönderilen alanları değiştirir; gövdede `id` varsa 400 döner.
+- PATCH yalnız gönderilen alanları değiştirir; gövdede `id` varsa 400 döner. `null` "gönderilmedi" demektir, bu yüzden bir alanı boşaltmak için PUT kullanılır.
 - Katılma, ayrılma, tur geçişi gibi durum değiştiren işlemler mümkünse alt kaynak oluşturma/silme veya durum alanının PATCH'i olarak modellenir.
 
 ### 4.6 Uç nokta özeti
@@ -558,7 +578,7 @@ Uç noktaların ayrıntılı şeması Swagger'da tutulur; bu tablo yalnız kayna
 | No | Gereksinim | Etiket |
 |---|---|---|
 | PRF-01 | Tekil kayıt ve sayfalı liste isteklerinin %95'i 300 ms altında yanıtlanır (50 eşzamanlı kullanıcı, 5 dakika, dil modeli hariç). | [F] |
-| PRF-02 | Sayfalı listeler (odalar, mesajlar, kullanıcılar, çalışma ve mülakat oturumları, geçmiş) tek istekte en fazla 100 kayıt döndürür; varsayılan sayfa boyu 20'dir. Video kuyruğu en fazla 200 videoyla sınırlıdır ve tek parça döner. | [F] |
+| PRF-02 | Sayfalı listeler (odalar, üyeler, engeller, davetler, mesajlar, kullanıcılar, çalışma ve mülakat oturumları, geçmiş) tek istekte en fazla 100 kayıt döndürür; varsayılan sayfa boyu 20'dir. Video kuyruğu en fazla 200 videoyla sınırlıdır ve tek parça döner. | [F] |
 | PRF-03 | WebSocket olayının aynı odadaki abonelere iletilmesi yerel ağda 500 ms'yi aşmaz. | [F] |
 | PRF-04 | Bir oda en az 50 eşzamanlı WebSocket bağlantısını kaldırır. | [F] |
 
@@ -698,3 +718,4 @@ Kontrol listesindeki 38 maddenin her biri vize tasarım belgesinin 12. bölümü
 | 1.0 | 2026-11-08 | İlk taslak: proje önerisi, vize tasarımı ve ekip kararlarından (oda rolleri, davet, sohbet, iki turlu mülakat, 30 gün etkinlik kuralı, final senkron) derlendi. |
 | 1.1 | 2026-12-24 | Final kararları işlendi: mülakat koçu, yerel dil modeli, rol geçişi, düz oturum yolları. A3 dışındaki açık konular kapandı. Kararların gerekçesi [final tasarım belgesinde](superpowers/specs/2026-12-24-roommates-final-design.md). |
 | 1.2 | 2026-12-25 | Mülakatçıyı ve adayı değiştirme yetkisi daraltıldı (§3.10): aday kendini mülakatçı yapıp koçun önerisini okuyamaz. Bilgi notlarının nasıl yazıldığı açıklandı (§3.9). |
+| 1.3 | 2026-12-25 | Metin, Faz 1–4 denetimindeki farklara göre netleştirildi: final yol matrisi, hata sırası, öneri sınırının nasıl sayıldığı, engellenen kişinin gördükleri, bitmiş oturumların silinmemesi ve küçük istisnalar. Yeni özellik eklenmedi. |
