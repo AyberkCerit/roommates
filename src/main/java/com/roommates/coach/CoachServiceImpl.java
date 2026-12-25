@@ -26,14 +26,14 @@ import com.roommates.common.error.ResourceNotFoundException;
 import com.roommates.interview.InterviewCategory;
 import com.roommates.interview.InterviewSession;
 import com.roommates.interview.InterviewSessionRepository;
-import com.roommates.interview.InterviewStatus;
 import com.roommates.room.RoomAccess;
 import com.roommates.user.User;
 import com.roommates.user.UserRepository;
 
 /**
- * Bir istek üç kısa transaction'dır: yetki, günlük sınır ve sonucun yazılması. Model bunların arasında, hiçbir
- * transaction açık değilken çalışır; yoksa cevabını bekleyen her istek bir veritabanı bağlantısı tutardı.
+ * Bir istek dört kısa transaction'dır: yetki, günlük sınır, model cevap verince yetkinin yinelenmesi ve
+ * sonucun yazılması. Model ilk ikisinden sonra, hiçbir transaction açık değilken çalışır; yoksa cevabını bekleyen
+ * her istek bir veritabanı bağlantısı tutardı.
  */
 @Service
 public class CoachServiceImpl implements CoachService {
@@ -90,10 +90,25 @@ public class CoachServiceImpl implements CoachService {
 
         CagriOzeti ozet = new CagriOzeti();
         try {
-            return oner(konu, request, ozet);
+            CoachSuggestionResponse oneri = oner(konu, request, ozet);
+            halaMulakatciMi(interviewId, userId, ozet);
+            return oneri;
         } finally {
             // Beklenmeyen hatada da yazılır; PENDING kalan satır bir süre haktan düşerdi.
             sonucuYaz(cagriId, ozet);
+        }
+    }
+
+    /**
+     * Model çalışırken tur veya mülakatçı değişmiş olabilir; artık soran kişiye beklenen cevap verilmez (D14).
+     * Verilmeyen öneri haktan da düşmez.
+     */
+    private void halaMulakatciMi(Long mulakatId, Long userId, CagriOzeti ozet) {
+        try {
+            okumaIslemi.executeWithoutResult(durum -> mulakatciIcinOku(mulakatId, userId));
+        } catch (RuntimeException hata) {
+            ozet.sonuc = AiCallOutcome.FAILED;
+            throw hata;
         }
     }
 
@@ -112,11 +127,12 @@ public class CoachServiceImpl implements CoachService {
         InterviewSession mulakat = mulakatDeposu.findById(mulakatId)
                 .orElseThrow(() -> new ResourceNotFoundException("Mülakat oturumu", mulakatId));
         odaErisimi.requireMember(mulakat.getRoom().getId(), userId);
-        if (!userId.equals(mulakat.currentInterviewer().getId())) {
-            throw new ForbiddenOperationException("Koçtan yalnız oturumun mülakatçısı öneri isteyebilir");
-        }
-        if (mulakat.getStatus() == InterviewStatus.COMPLETED) {
+        User turunMulakatcisi = mulakat.currentInterviewer();
+        if (turunMulakatcisi == null) {
             throw new ForbiddenOperationException("Tamamlanmış mülakat için öneri istenemez");
+        }
+        if (!userId.equals(turunMulakatcisi.getId())) {
+            throw new ForbiddenOperationException("Koçtan yalnız o turun mülakatçısı öneri isteyebilir");
         }
         return new Konu(UserText.clean(mulakat.getTopic()), mulakat.getCategory());
     }

@@ -37,6 +37,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import com.roommates.coach.CoachTestBeans.TestClock;
 import com.roommates.common.error.CoachUnavailableException;
+import com.roommates.interview.InterviewStatus;
 import com.roommates.room.RoomRole;
 import com.roommates.room.RoomType;
 import com.roommates.room.RoomVisibility;
@@ -153,13 +154,60 @@ class CoachIT extends AbstractIT {
     }
 
     @ParameterizedTest
-    @CsvSource({"SCHEDULED, 200", "IN_PROGRESS, 200", "COMPLETED, 403"})
-    void suggestion_dependsOnTheStatus(String durum, int beklenen) {
+    @CsvSource({"SCHEDULED, 200, 403", "ROUND_1, 200, 403", "ROUND_2, 403, 200", "COMPLETED, 403, 403"})
+    void suggestion_followsTheRound(InterviewStatus durum, int mulakatciya, int adaya) {
         Long oturum = oturum("HashMap");
-        assertThat(send(PATCH, aday, "/api/interview-sessions/" + oturum, "{\"status\": \"" + durum + "\"}"))
-                .hasStatus(HttpStatus.OK);
+        ilerlet(oturum, durum);
 
-        assertThat(iste(mulakatci, oturum, GOVDE)).hasStatus(beklenen);
+        assertThat(iste(mulakatci, oturum, GOVDE)).hasStatus(mulakatciya);
+        assertThat(iste(aday, oturum, GOVDE)).hasStatus(adaya);
+    }
+
+    /** Tur, model çalışırken değişirse öneri verilmez: eski mülakatçı artık beklenen cevabı görmemeli (D14). */
+    @ParameterizedTest
+    @CsvSource({"SCHEDULED, ROUND_1, 200", "ROUND_1, ROUND_2, 403", "ROUND_2, COMPLETED, 403"})
+    void suggestion_whenTheRoundChangesWhileTheModelWorks(InterviewStatus once, InterviewStatus sonra, int beklenen)
+            throws Exception {
+        Long oturum = oturum("HashMap");
+        ilerlet(oturum, once);
+        TestUser soran = once == InterviewStatus.ROUND_2 ? aday : mulakatci;
+        CountDownLatch modelde = new CountDownLatch(1);
+        CountDownLatch birak = new CountDownLatch(1);
+        model.behaves(istem -> {
+            modelde.countDown();
+            bekle(birak);
+            return FakeCoachModel.answer(1, 2, 3);
+        });
+
+        var suren = CompletableFuture.supplyAsync(() -> iste(soran, oturum, GOVDE));
+        bekle(modelde);
+        try {
+            ilerlet(oturum, sonra);
+        } finally {
+            birak.countDown();
+        }
+
+        MvcTestResult cevap = suren.get(30, TimeUnit.SECONDS);
+        assertThat(cevap).hasStatus(beklenen);
+        if (beklenen == 403) {
+            assertThat(cevap).bodyText().doesNotContain("expectedPoints", "kova");
+        }
+        assertThat(tekCagri(soran)).containsEntry("outcome", beklenen == 200 ? "OK" : "FAILED");
+    }
+
+    /** Oturumu istenen duruma kadar, her adımı o turun mülakatçısıyla ilerletir. */
+    private void ilerlet(Long oturum, InterviewStatus hedef) {
+        int simdiki = InterviewStatus.valueOf(read(send(GET, mulakatci, "/api/interview-sessions/" + oturum, null),
+                "$.status")).ordinal();
+        for (InterviewStatus durum : InterviewStatus.values()) {
+            if (durum.ordinal() <= simdiki || durum.ordinal() > hedef.ordinal()) {
+                continue;
+            }
+            TestUser ilerleten = durum == InterviewStatus.COMPLETED ? aday : mulakatci;
+            MvcTestResult cevap = send(PATCH, ilerleten, "/api/interview-sessions/" + oturum,
+                    "{\"status\": \"" + durum + "\"}");
+            assertThat(cevap).hasStatus(HttpStatus.OK);
+        }
     }
 
     @Test

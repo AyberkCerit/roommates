@@ -18,7 +18,7 @@ public record InterviewSessionUpdateRequest(
         @NotNull Long candidateId,
         @NotBlank @Size(max = 100) String topic,
         @NotNull InterviewCategory category,
-        @NotBlank @Size(max = 500) String question,
+        @NotBlank @Size(max = 500) String questionRound1,
         @NotNull InterviewStatus status,
         @NotNull Instant scheduledAt
 ) {

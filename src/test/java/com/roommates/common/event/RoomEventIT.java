@@ -6,6 +6,7 @@ import static org.springframework.http.HttpMethod.PATCH;
 import static org.springframework.http.HttpMethod.POST;
 import static org.springframework.http.HttpMethod.PUT;
 
+import java.util.concurrent.CyclicBarrier;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -244,7 +245,7 @@ class RoomEventIT extends AbstractIT {
         Long oda = oda(RoomType.INTERVIEW);
         String govde = "{\"roomId\": " + oda + ", \"interviewerId\": " + sahip.id() + ", \"candidateId\": " + uye.id()
                 + ", \"topic\": \"Java\", \"category\": \"TECHNICAL\", \"scheduledAt\": \"2027-01-05T10:00:00Z\"";
-        String tam = govde + ", \"question\": \"Soru?\", \"status\": \"SCHEDULED\"}";
+        String tam = govde + ", \"questionRound1\": \"Soru?\", \"status\": \"SCHEDULED\"}";
 
         Long oturum = id(tekOlay(oda, RoomEventType.SESSION_CHANGED,
                 () -> send(POST, sahip, "/api/interview-sessions", govde + "}"),
@@ -256,8 +257,26 @@ class RoomEventIT extends AbstractIT {
                 olay -> assertThat(olay.payload()).isEqualTo(beklenen));
         olaysiz(oda, () -> send(PUT, sahip, yol, tam));
         olaysiz(oda, () -> send(PATCH, sahip, yol, "{\"topic\": \"Java\"}"));
-        tekOlay(oda, RoomEventType.SESSION_CHANGED, () -> send(PATCH, sahip, yol, "{\"status\": \"IN_PROGRESS\"}"),
+        tekOlay(oda, RoomEventType.SESSION_CHANGED, () -> send(PATCH, sahip, yol, "{\"status\": \"ROUND_1\"}"),
                 olay -> assertThat(olay.payload()).isEqualTo(beklenen));
+        // Eşzamanlı iki isteğin yalnız biri adımı atar: tek olay ve iki cevapta aynı soru.
+        tekOlay(oda, RoomEventType.SESSION_CHANGED, () -> {
+            CyclicBarrier kapi = new CyclicBarrier(2);
+            Supplier<MvcTestResult> istek = () -> {
+                try {
+                    kapi.await(10, TimeUnit.SECONDS);
+                } catch (Exception hata) {
+                    throw new IllegalStateException(hata);
+                }
+                return send(PATCH, sahip, yol, "{\"status\": \"ROUND_2\"}");
+            };
+            var ikinci = CompletableFuture.supplyAsync(istek);
+            MvcTestResult biri = istek.get();
+            MvcTestResult digeri = ikinci.join();
+            assertThat(digeri).hasStatus(HttpStatus.OK);
+            assertThat((String) read(digeri, "$.questionRound2")).isEqualTo(read(biri, "$.questionRound2"));
+            return biri;
+        }, olay -> assertThat(olay.payload()).isEqualTo(beklenen));
         tekOlay(oda, RoomEventType.SESSION_CHANGED, () -> send(DELETE, sahip, yol, null),
                 olay -> assertThat(olay.payload()).isEqualTo(beklenen));
     }

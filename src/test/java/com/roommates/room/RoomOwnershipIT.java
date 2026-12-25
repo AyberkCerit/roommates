@@ -457,8 +457,12 @@ class RoomOwnershipIT extends AbstractIT {
             veritabani.update("INSERT INTO messages (room_id, author_id, content, sent_at) "
                     + "VALUES (?, ?, 'Merhaba', UTC_TIMESTAMP(6))", oda, uye.id());
             baglam.getBean(StudySessionRepository.class).save(new StudySession("Çalışma", 25, 5, 4, kayit));
-            baglam.getBean(InterviewSessionRepository.class).save(new InterviewSession("Java",
-                    InterviewCategory.TECHNICAL, "Soru?", InterviewStatus.SCHEDULED, simdi, kayit, birinci, ikinci));
+            InterviewSession mulakat = baglam.getBean(InterviewSessionRepository.class).save(new InterviewSession(
+                    "Java", InterviewCategory.TECHNICAL, "Soru?", InterviewStatus.COMPLETED, simdi, kayit, birinci,
+                    ikinci));
+            veritabani.update("INSERT INTO interview_feedbacks (session_id, author_id, receiver_id, technical, "
+                    + "communication, problem_solving, created_at) VALUES (?, ?, ?, 3, 3, 3, UTC_TIMESTAMP(6))",
+                    mulakat.getId(), sahip.id(), uye.id());
         });
         return oda;
     }

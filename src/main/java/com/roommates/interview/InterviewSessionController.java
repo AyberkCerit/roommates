@@ -113,11 +113,12 @@ public class InterviewSessionController {
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Mülakat oturumunu tamamen güncelle (yalnız oturumun iki katılımcısı; katılımcıları yalnız "
-            + "mülakatçı değiştirir, oda değişmez)")
+    @Operation(summary = "Mülakat oturumunu tamamen güncelle (yalnız oturumun iki katılımcısı; durum yalnız bir "
+            + "adım ilerler ve onu o turun mülakatçısı ilerletir, oda değişmez)")
     @ApiResponse(responseCode = "200", description = "Güncellendi")
     @ApiResponse(responseCode = "400", description = "Geçersiz istek, başka bir roomId, odanın üyesi olmayan yeni "
-            + "katılımcı veya başlamış mülakatta katılımcı değişikliği",
+            + "katılımcı, durumda geri dönüş veya atlama, başlamış mülakatta alan değişikliği veya tamamlanmış "
+            + "mülakat",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "404", description = "Oturum veya yeni katılımcı yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
@@ -134,11 +135,12 @@ public class InterviewSessionController {
     }
 
     @PatchMapping("/{id}")
-    @Operation(summary = "Mülakat oturumunu kısmen güncelle (yalnız oturumun iki katılımcısı; ör. sadece durumunu "
-            + "değiştir; katılımcıları yalnız mülakatçı değiştirir, oda değişmez)")
+    @Operation(summary = "Mülakat oturumunu kısmen güncelle (yalnız oturumun iki katılımcısı; ör. turu ilerlet; "
+            + "durum yalnız bir adım ilerler ve onu o turun mülakatçısı ilerletir, oda değişmez)")
     @ApiResponse(responseCode = "200", description = "Güncellendi")
     @ApiResponse(responseCode = "400", description = "Geçersiz istek, başka bir roomId, odanın üyesi olmayan yeni "
-            + "katılımcı, başlamış mülakatta katılımcı değişikliği veya gövdede id var",
+            + "katılımcı, durumda geri dönüş veya atlama, başlamış mülakatta alan değişikliği, tamamlanmış mülakat "
+            + "veya gövdede id var",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "404", description = "Oturum veya yeni katılımcı yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
@@ -155,7 +157,7 @@ public class InterviewSessionController {
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Mülakat oturumunu sil (yalnız oturumun iki katılımcısı)")
+    @Operation(summary = "Mülakat oturumunu sil (yalnız oturumun iki katılımcısı; tamamlanmış oturum silinmez)")
     @ApiResponse(responseCode = "204", description = "Silindi")
     @ApiResponse(responseCode = "404", description = "Oturum yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
@@ -163,7 +165,7 @@ public class InterviewSessionController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "403", description = "Yetki yok",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
-    @ApiResponse(responseCode = "400", description = "Geçersiz numara",
+    @ApiResponse(responseCode = "400", description = "Geçersiz numara veya tamamlanmış mülakat",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(responseCode = "409", description = "Kayıt aynı anda değişiyor",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))

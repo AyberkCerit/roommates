@@ -105,7 +105,7 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
         User mulakatci = odaUyesiniBul(oda, istek.interviewerId());
         User aday = odaUyesiniBul(oda, istek.candidateId());
 
-        String soru = soruSec(istek.category(), istek.topic());
+        String soru = soruSec(istek.category(), istek.topic(), null);
 
         InterviewSession yeniMulakat = new InterviewSession(istek.topic(), istek.category(), soru,
                 InterviewStatus.SCHEDULED, DatabaseInstants.toStorable(istek.scheduledAt(), "scheduledAt"),
@@ -121,39 +121,73 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public InterviewSessionResponse update(Long id, InterviewSessionUpdateRequest istek, Long userId) {
         InterviewSession mulakat = odayiKilitleyipBul(id, userId);
-
-        RoomAccess.requireSameRoom(mulakat.getRoom().getId(), istek.roomId());
-        InterviewSessionResponse onceki = InterviewSessionResponse.from(mulakat);
-        katilimcilariDegistir(mulakat, istek.interviewerId(), istek.candidateId(), userId);
-        durumuDegistir(mulakat, istek.status());
-        mulakat.setTopic(istek.topic());
-        mulakat.setCategory(istek.category());
-        mulakat.setQuestion(istek.question());
-        mulakat.setScheduledAt(DatabaseInstants.toStorable(istek.scheduledAt(), "scheduledAt"));
-
-        return kaydet(onceki, mulakat);
+        // PUT bütün alanları gönderen bir PATCH'tir; kurallar tek yerdedir.
+        return degistir(mulakat, new InterviewSessionPatchRequest(null, istek.roomId(), istek.interviewerId(),
+                istek.candidateId(), istek.topic(), istek.category(), istek.questionRound1(), istek.status(),
+                istek.scheduledAt()), userId);
     }
 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public InterviewSessionResponse patch(Long id, InterviewSessionPatchRequest istek, Long userId) {
         InterviewSession mulakat = odayiKilitleyipBul(id, userId);
+        return degistir(mulakat, istek, userId);
+    }
 
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void delete(Long id, Long userId) {
+        InterviewSession mulakat = odayiKilitleyipBul(id, userId);
+        if (mulakat.getStatus() == InterviewStatus.COMPLETED) {
+            throw new InvalidRequestException("Tamamlanmış mülakat silinemez");
+        }
+        Long roomId = mulakat.getRoom().getId();
+        mulakatDeposu.delete(mulakat);
+        oturumDegisti(roomId, id);
+    }
+
+    /** Gönderilmeyen alan {@code null}'dır. Önce bütün yetki (403), sonra iş kuralları (400) denetlenir. */
+    private InterviewSessionResponse degistir(InterviewSession mulakat, InterviewSessionPatchRequest istek,
+                                              Long userId) {
+        InterviewSessionResponse onceki = InterviewSessionResponse.from(mulakat);
+        InterviewStatus durum = mulakat.getStatus();
+        Long mulakatciId = istek.interviewerId() == null ? onceki.interviewerId() : istek.interviewerId();
+        Long adayId = istek.candidateId() == null ? onceki.candidateId() : istek.candidateId();
+        boolean katilimciDegisti = !mulakatciId.equals(onceki.interviewerId())
+                || !adayId.equals(onceki.candidateId());
+        boolean durumDegisti = istek.status() != null && istek.status() != durum;
+
+        yetkiyiDenetle(mulakat, katilimciDegisti, durumDegisti, userId);
         if (istek.id() != null) {
             throw new InvalidRequestException("Birincil anahtar (id) PATCH ile değiştirilemez");
         }
+        RoomAccess.requireSameRoom(onceki.roomId(), istek.roomId());
+        if (durum == InterviewStatus.COMPLETED) {
+            throw new InvalidRequestException("Tamamlanmış mülakat değiştirilemez");
+        }
 
-        RoomAccess.requireSameRoom(mulakat.getRoom().getId(), istek.roomId());
-        Long mulakatciId = mulakat.getInterviewer().getId();
-        if (istek.interviewerId() != null) {
-            mulakatciId = istek.interviewerId();
+        Instant zaman = istek.scheduledAt() == null
+                ? mulakat.getScheduledAt()
+                : DatabaseInstants.toStorable(istek.scheduledAt(), "scheduledAt");
+        boolean kategoriDegisti = istek.category() != null && istek.category() != mulakat.getCategory();
+        if (durum != InterviewStatus.SCHEDULED) {
+            if (katilimciDegisti) {
+                throw new InvalidRequestException("Mülakatçı ve aday yalnız mülakat başlamadan değiştirilebilir");
+            }
+            // Koçun önerisi ve geri bildirim bu alanlara dayanır.
+            if (kategoriDegisti || !zaman.equals(mulakat.getScheduledAt())
+                    || farkli(istek.topic(), mulakat.getTopic())
+                    || farkli(istek.questionRound1(), mulakat.getQuestionRound1())) {
+                throw new InvalidRequestException(
+                        "Konu, kategori, zaman ve soru yalnız mülakat başlamadan değiştirilebilir");
+            }
+        } else if (katilimciDegisti) {
+            katilimcilariDegistir(mulakat, mulakatciId, adayId);
         }
-        Long adayId = mulakat.getCandidate().getId();
-        if (istek.candidateId() != null) {
-            adayId = istek.candidateId();
+        if (durumDegisti && !durum.canTransitionTo(istek.status())) {
+            throw new InvalidRequestException("Mülakat durumu yalnız bir sonraki adıma geçebilir: "
+                    + "SCHEDULED, ROUND_1, ROUND_2, COMPLETED");
         }
-        InterviewSessionResponse onceki = InterviewSessionResponse.from(mulakat);
-        katilimcilariDegistir(mulakat, mulakatciId, adayId, userId);
 
         if (istek.topic() != null) {
             mulakat.setTopic(istek.topic());
@@ -161,26 +195,62 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
         if (istek.category() != null) {
             mulakat.setCategory(istek.category());
         }
-        if (istek.question() != null) {
-            mulakat.setQuestion(istek.question());
+        if (istek.questionRound1() != null) {
+            mulakat.setQuestionRound1(istek.questionRound1());
+        } else if (kategoriDegisti) {
+            mulakat.setQuestionRound1(soruSec(mulakat.getCategory(), mulakat.getTopic(), null));
         }
-        if (istek.status() != null) {
-            durumuDegistir(mulakat, istek.status());
-        }
-        if (istek.scheduledAt() != null) {
-            mulakat.setScheduledAt(DatabaseInstants.toStorable(istek.scheduledAt(), "scheduledAt"));
+        mulakat.setScheduledAt(zaman);
+        if (durumDegisti) {
+            durumuIlerlet(mulakat, istek.status());
         }
 
         return kaydet(onceki, mulakat);
     }
 
-    @Override
-    @Transactional(isolation = Isolation.READ_COMMITTED)
-    public void delete(Long id, Long userId) {
-        InterviewSession mulakat = odayiKilitleyipBul(id, userId);
-        Long roomId = mulakat.getRoom().getId();
-        mulakatDeposu.delete(mulakat);
-        oturumDegisti(roomId, id);
+    /**
+     * Turu o turun mülakatçısı ilerletir; katılımcıları o anki mülakatçı değiştirir. Yoksa aday bu oturumda kendini
+     * mülakatçı yapıp koçun verdiği beklenen cevabı okurdu. Koruma yalnız bu oturum içindir: aday, rolleri değişmiş
+     * yeni bir oturum açıp benzer bir öneri alabilir (bilinen sınır). Tamamlanmış oturumda mülakatçı yoktur; her
+     * değişiklik iş kuralıyla reddedilir.
+     */
+    private void yetkiyiDenetle(InterviewSession mulakat, boolean katilimciDegisti, boolean durumDegisti,
+                                Long userId) {
+        User turunMulakatcisi = mulakat.currentInterviewer();
+        if (turunMulakatcisi == null || userId.equals(turunMulakatcisi.getId())) {
+            return;
+        }
+        if (katilimciDegisti) {
+            throw new ForbiddenOperationException("Mülakatçıyı ve adayı yalnız oturumun mülakatçısı değiştirebilir");
+        }
+        if (durumDegisti) {
+            throw new ForbiddenOperationException("Turu yalnız o turun mülakatçısı ilerletebilir");
+        }
+    }
+
+    // Yalnız değişen kişinin üyeliği aranır: biri odadan ayrılınca diğeri oturumu yine düzenleyebilir.
+    private void katilimcilariDegistir(InterviewSession mulakat, Long mulakatciId, Long adayId) {
+        ayniKisiOlamaz(mulakatciId, adayId);
+        if (!mulakatciId.equals(mulakat.getInterviewer().getId())) {
+            mulakat.setInterviewer(odaUyesiniBul(mulakat.getRoom(), mulakatciId));
+        }
+        if (!adayId.equals(mulakat.getCandidate().getId())) {
+            mulakat.setCandidate(odaUyesiniBul(mulakat.getRoom(), adayId));
+        }
+    }
+
+    // İkinci turun sorusu, tur başlarken aynı kategoriden ve ilk sorudan farklı seçilir (MUL-05).
+    private void durumuIlerlet(InterviewSession mulakat, InterviewStatus yeniDurum) {
+        mulakat.setStatus(yeniDurum);
+        if (yeniDurum == InterviewStatus.ROUND_2) {
+            mulakat.setQuestionRound2(
+                    soruSec(mulakat.getCategory(), mulakat.getTopic(), mulakat.getQuestionRound1()));
+        }
+        mulakat.getRoom().touch(Instant.now(saat));
+    }
+
+    private static boolean farkli(String gonderilen, String saklanan) {
+        return gonderilen != null && !gonderilen.equals(saklanan);
     }
 
     // Aynı değerleri yineleyen güncelleme bir değişiklik değildir; olay yayınlanmaz.
@@ -197,47 +267,11 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
                 new SessionChanged(oturumId, SessionChanged.Kind.INTERVIEW)));
     }
 
-    private String soruSec(InterviewCategory kategori, String konu) {
+    private String soruSec(InterviewCategory kategori, String konu, String haricSoru) {
         if (kategori == InterviewCategory.BEHAVIORAL) {
-            return davranissalSoruSaglayici.nextQuestion(konu);
+            return davranissalSoruSaglayici.nextQuestion(konu, haricSoru);
         }
-        return teknikSoruSaglayici.nextQuestion(konu);
-    }
-
-    /**
-     * Katılımcıları yalnız o anki mülakatçı, mülakat başlamadan değiştirir; yoksa aday bu oturumda kendini
-     * mülakatçı yapıp koçun verdiği beklenen cevabı okurdu. Koruma yalnız bu oturum içindir: aday, rolleri değişmiş
-     * yeni bir oturum açıp benzer bir öneri alabilir (bilinen sınır). Aynı kişileri yineleyen istek değişiklik
-     * sayılmaz.
-     */
-    private void katilimcilariDegistir(InterviewSession mulakat, Long mulakatciId, Long adayId, Long userId) {
-        boolean mulakatciDegisti = !mulakatciId.equals(mulakat.getInterviewer().getId());
-        boolean adayDegisti = !adayId.equals(mulakat.getCandidate().getId());
-        if (!mulakatciDegisti && !adayDegisti) {
-            return;
-        }
-        if (!userId.equals(mulakat.currentInterviewer().getId())) {
-            throw new ForbiddenOperationException("Mülakatçıyı ve adayı yalnız oturumun mülakatçısı değiştirebilir");
-        }
-        if (mulakat.getStatus() != InterviewStatus.SCHEDULED) {
-            throw new InvalidRequestException("Mülakatçı ve aday yalnız mülakat başlamadan değiştirilebilir");
-        }
-        ayniKisiOlamaz(mulakatciId, adayId);
-        // Yalnız değişen kişinin üyeliği aranır: biri odadan ayrılınca diğeri oturumu yine düzenleyebilir.
-        if (mulakatciDegisti) {
-            mulakat.setInterviewer(odaUyesiniBul(mulakat.getRoom(), mulakatciId));
-        }
-        if (adayDegisti) {
-            mulakat.setCandidate(odaUyesiniBul(mulakat.getRoom(), adayId));
-        }
-    }
-
-    private void durumuDegistir(InterviewSession mulakat, InterviewStatus yeniDurum) {
-        if (mulakat.getStatus() == yeniDurum) {
-            return;
-        }
-        mulakat.setStatus(yeniDurum);
-        mulakat.getRoom().touch(Instant.now(saat));
+        return teknikSoruSaglayici.nextQuestion(konu, haricSoru);
     }
 
     private void ayniKisiOlamaz(Long mulakatciId, Long adayId) {
@@ -258,7 +292,7 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
         odaErisimi.requireMember(roomId, userId);
 
         InterviewSession mulakat = mulakatiBul(id);
-        if (!userId.equals(mulakat.getInterviewer().getId()) && !userId.equals(mulakat.getCandidate().getId())) {
+        if (!mulakat.isParticipant(userId)) {
             throw new ForbiddenOperationException("Bu işlemi yalnız oturumun mülakatçısı veya adayı yapabilir");
         }
         return mulakat;

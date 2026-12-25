@@ -32,6 +32,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.jdbc.datasource.init.ScriptUtils;
 
+import com.roommates.interview.InterviewSession;
 import com.roommates.room.Room;
 import com.roommates.room.RoomMembership;
 import com.roommates.support.AbstractIT;
@@ -235,6 +236,44 @@ class MigrationIT extends AbstractIT {
         sema.update("DELETE FROM user_roles WHERE user_id = 2");
         sema.update("DELETE FROM users WHERE id = 2");
         assertThat(sema.queryForList(davetler, String.class)).containsExactly("2/ABC/-");
+    }
+
+    @Test
+    void interviews_keepEveryStatusAndGetTwoRounds() throws SQLException {
+        JdbcTemplate sema = vizeSemasi();
+        tasi(sema, "3");
+        kullaniciEkle(sema, 1, "bir");
+        kullaniciEkle(sema, 2, "iki");
+        eskiOdaEkle(sema, 1, "INTERVIEW", 2, 1);
+        for (String durum : List.of("SCHEDULED", "IN_PROGRESS", "COMPLETED")) {
+            sema.update("INSERT INTO interview_sessions (category, question, scheduled_at, status, topic, "
+                    + "candidate_id, interviewer_id, room_id) "
+                    + "VALUES ('TECHNICAL', ?, '2026-11-10 09:00:00', ?, 'Java', 2, 1, 1)", "Soru " + durum, durum);
+        }
+
+        tasi(sema);
+
+        assertThat(sema.queryForList("SELECT CONCAT(question_round1, '/', status, '/', "
+                + "COALESCE(question_round2, '-')) FROM interview_sessions ORDER BY id", String.class))
+                .containsExactly("Soru SCHEDULED/SCHEDULED/-", "Soru IN_PROGRESS/ROUND_1/-",
+                        "Soru COMPLETED/COMPLETED/-");
+        uygulamaGibiOku(sema, oturum -> assertThat(
+                oturum.createSelectionQuery("FROM InterviewSession", InterviewSession.class).getResultList())
+                .hasSize(3));
+    }
+
+    /** Geri bildirim oturumuyla silinir; hesabı silinen tarafın kimliği boşalır, satır kalır (HSP-10). */
+    @Test
+    void feedback_isUniquePerAuthorAndSurvivesDeletedPeople() {
+        assertThat(veritabani.queryForList("SELECT CONCAT(constraint_name, ' ', delete_rule) "
+                + "FROM information_schema.referential_constraints WHERE constraint_schema = DATABASE() "
+                + "AND table_name = 'interview_feedbacks'", String.class))
+                .containsExactlyInAnyOrder("fk_interview_feedbacks_session CASCADE",
+                        "fk_interview_feedbacks_author SET NULL", "fk_interview_feedbacks_receiver SET NULL");
+        assertThat(veritabani.queryForList("SELECT column_name FROM information_schema.statistics "
+                + "WHERE table_schema = DATABASE() AND index_name = 'uk_interview_feedbacks_session_author' "
+                + "AND non_unique = 0 ORDER BY seq_in_index", String.class))
+                .containsExactly("session_id", "author_id");
     }
 
     private static JdbcTemplate vizeSemasi() throws SQLException {

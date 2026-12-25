@@ -38,8 +38,12 @@ public class InterviewSession {
     @Column(name = "category", nullable = false, length = 20)
     private InterviewCategory category;
 
-    @Column(name = "question", nullable = false, length = 500)
-    private String question;
+    @Column(name = "question_round1", nullable = false, length = 500)
+    private String questionRound1;
+
+    /** İkinci tur başlayana kadar {@code null}. */
+    @Column(name = "question_round2", length = 500)
+    private String questionRound2;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
@@ -68,7 +72,7 @@ public class InterviewSession {
                             Instant scheduledAt, Room room, User interviewer, User candidate) {
         this.topic = topic;
         this.category = category;
-        this.question = question;
+        this.questionRound1 = question;
         this.status = status;
         this.scheduledAt = scheduledAt;
         this.room = room;
@@ -96,12 +100,20 @@ public class InterviewSession {
         this.category = category;
     }
 
-    public String getQuestion() {
-        return question;
+    public String getQuestionRound1() {
+        return questionRound1;
     }
 
-    public void setQuestion(String question) {
-        this.question = question;
+    public void setQuestionRound1(String questionRound1) {
+        this.questionRound1 = questionRound1;
+    }
+
+    public String getQuestionRound2() {
+        return questionRound2;
+    }
+
+    public void setQuestionRound2(String questionRound2) {
+        this.questionRound2 = questionRound2;
     }
 
     public InterviewStatus getStatus() {
@@ -144,8 +156,19 @@ public class InterviewSession {
         this.candidate = candidate;
     }
 
-    /** O anda soruyu soran katılımcı. */
+    /**
+     * O anki turda soruyu soran katılımcı; ikinci turda roller değişir, tamamlanmış oturumda {@code null}. Turu
+     * ilerletme ve koç önerisini görme hakkı buna bağlıdır.
+     */
     public User currentInterviewer() {
-        return interviewer;
+        return switch (status) {
+            case SCHEDULED, ROUND_1 -> interviewer;
+            case ROUND_2 -> candidate;
+            case COMPLETED -> null;
+        };
+    }
+
+    public boolean isParticipant(Long userId) {
+        return userId.equals(interviewer.getId()) || userId.equals(candidate.getId());
     }
 }

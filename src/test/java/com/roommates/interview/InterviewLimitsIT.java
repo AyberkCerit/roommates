@@ -36,7 +36,7 @@ class InterviewLimitsIT extends AbstractIT {
         Long oda = rooms.create(mulakatci, RoomType.INTERVIEW, RoomVisibility.PUBLIC, 2);
         rooms.addMember(oda, aday, RoomRole.MEMBER);
         gecerli = Map.of("roomId", oda, "interviewerId", mulakatci.id(), "candidateId", aday.id(),
-                "topic", "Java", "category", "TECHNICAL", "question", "Soru", "status", "SCHEDULED",
+                "topic", "Java", "category", "TECHNICAL", "questionRound1", "Soru", "status", "SCHEDULED",
                 "scheduledAt", "2027-01-15T10:00:00Z");
         MvcTestResult yeni = send(POST, mulakatci, "/api/interview-sessions", json(gecerli));
         assertThat(yeni).hasStatus(HttpStatus.CREATED);
@@ -52,10 +52,10 @@ class InterviewLimitsIT extends AbstractIT {
                         Arguments.of("topic", "a".repeat(100), true),
                         Arguments.of("topic", "a".repeat(101), false)),
                 yontemlerle(Stream.of("PUT", "PATCH"),
-                        Arguments.of("question", "", false),
-                        Arguments.of("question", "   ", false),
-                        Arguments.of("question", "a".repeat(500), true),
-                        Arguments.of("question", "a".repeat(501), false)));
+                        Arguments.of("questionRound1", "", false),
+                        Arguments.of("questionRound1", "   ", false),
+                        Arguments.of("questionRound1", "a".repeat(500), true),
+                        Arguments.of("questionRound1", "a".repeat(501), false)));
     }
 
     @ParameterizedTest(name = "{0} {1}=\"{2}\" geçerli={3}")

@@ -4,13 +4,17 @@ import org.springframework.stereotype.Component;
 
 import com.roommates.room.RoomContentRemover;
 
-/** Silinen odanın mülakat oturumları. */
+/** Silinen odanın mülakat oturumları ve geri bildirimleri. */
 @Component
 public class InterviewRoomContentRemover implements RoomContentRemover {
     private final InterviewSessionRepository mulakatDeposu;
 
-    public InterviewRoomContentRemover(InterviewSessionRepository mulakatDeposu) {
+    private final FeedbackRepository geriBildirimDeposu;
+
+    public InterviewRoomContentRemover(InterviewSessionRepository mulakatDeposu,
+                                       FeedbackRepository geriBildirimDeposu) {
         this.mulakatDeposu = mulakatDeposu;
+        this.geriBildirimDeposu = geriBildirimDeposu;
     }
 
     @Override
@@ -20,6 +24,7 @@ public class InterviewRoomContentRemover implements RoomContentRemover {
 
     @Override
     public void removeByRoomId(Long roomId) {
+        geriBildirimDeposu.deleteByRoomId(roomId);
         mulakatDeposu.deleteByRoomId(roomId);
     }
 }

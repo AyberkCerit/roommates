@@ -15,7 +15,8 @@ public record InterviewSessionResponse(
         String candidateUsername,
         String topic,
         InterviewCategory category,
-        String question,
+        String questionRound1,
+        String questionRound2,
         InterviewStatus status,
         Instant scheduledAt
 ) {
@@ -29,7 +30,8 @@ public record InterviewSessionResponse(
                 mulakat.getCandidate().getUsername(),
                 mulakat.getTopic(),
                 mulakat.getCategory(),
-                mulakat.getQuestion(),
+                mulakat.getQuestionRound1(),
+                mulakat.getQuestionRound2(),
                 mulakat.getStatus(),
                 mulakat.getScheduledAt());
     }

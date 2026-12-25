@@ -11,9 +11,16 @@ public class TechnicalQuestionProvider implements QuestionProvider {
         "NoSQL veri tabanları ile ilgili deneyiminiz nedir?"
     );
     @Override
-    public String nextQuestion(String topic) {
-        int randomIndex = ThreadLocalRandom.current().nextInt(QUESTIONS.size());
-        String question = QUESTIONS.get(randomIndex);
+    public String nextQuestion(String topic, String excludedQuestion) {
+        List<String> adaylar = QUESTIONS.stream()
+                .filter(soru -> !ayniSoru(excludedQuestion, soru))
+                .toList();
+        String question = adaylar.get(ThreadLocalRandom.current().nextInt(adaylar.size()));
         return topic + " bağlamında: " + question;
+    }
+
+    // Boşluk aranır: "SQL ..." sorusu "NoSQL ..." sorusunun sonunda da geçer.
+    private static boolean ayniSoru(String sorulan, String soru) {
+        return sorulan != null && (sorulan.equals(soru) || sorulan.endsWith(" " + soru));
     }
 }

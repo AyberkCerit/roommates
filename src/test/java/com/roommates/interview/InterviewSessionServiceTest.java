@@ -52,7 +52,7 @@ class InterviewSessionServiceTest {
         aday = uye(3L);
         servis = new InterviewSessionServiceImpl(mulakatDeposu, uyelikDeposu, mock(UserRepository.class),
                 odaErisimi, mock(ApplicationEventPublisher.class), Clock.fixed(SIMDI, ZoneOffset.UTC),
-                konu -> "teknik: " + konu, konu -> "davranışsal: " + konu);
+                (konu, haric) -> "teknik: " + konu, (konu, haric) -> "davranışsal: " + konu);
     }
 
     @ParameterizedTest
@@ -60,7 +60,7 @@ class InterviewSessionServiceTest {
     void create_takesTheQuestionFromTheProviderOfTheCategory(InterviewCategory kategori, String soru) {
         InterviewSessionCreateRequest istek = new InterviewSessionCreateRequest(ODA, 2L, 3L, "Java", kategori, SIMDI);
 
-        assertThat(servis.create(istek, 2L).question()).isEqualTo(soru);
+        assertThat(servis.create(istek, 2L).questionRound1()).isEqualTo(soru);
     }
 
     /** Etkinlik zamanı sistem saatinden değil enjekte edilen saatten gelir. */
@@ -72,7 +72,7 @@ class InterviewSessionServiceTest {
         when(mulakatDeposu.findById(4L)).thenReturn(Optional.of(mulakat));
 
         servis.patch(4L, new InterviewSessionPatchRequest(null, null, null, null, null, null, null,
-                InterviewStatus.IN_PROGRESS, null), 3L);
+                InterviewStatus.ROUND_1, null), 2L);
 
         verify(oda).touch(SIMDI);
     }

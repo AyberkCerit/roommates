@@ -89,7 +89,7 @@ class ScheduledAtIT extends AbstractIT {
 
     private String tamGovde(String an) {
         return "{\"interviewerId\": " + mulakatci.id() + ", \"candidateId\": " + aday.id() + ", "
-                + "\"topic\": \"Java\", \"category\": \"TECHNICAL\", \"question\": \"Soru\", "
+                + "\"topic\": \"Java\", \"category\": \"TECHNICAL\", \"questionRound1\": \"Soru\", "
                 + "\"status\": \"SCHEDULED\", \"scheduledAt\": \"" + an + "\"}";
     }
 
