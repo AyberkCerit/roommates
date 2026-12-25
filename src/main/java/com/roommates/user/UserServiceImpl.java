@@ -170,7 +170,7 @@ public class UserServiceImpl implements UserService {
             kullaniciDeposu.flush();
         } catch (DataIntegrityViolationException | PersistenceException hata) {
             logYazici.warn("Kullanıcı silinemedi: id=" + id + " " + DatabaseErrorSummary.of(hata));
-            throw new ConflictException("Kullanıcının odaları veya oturumları olduğu için silinemez");
+            throw new ConflictException("Kullanıcının odası, oturumu veya eklediği video olduğu için silinemez");
         }
     }
 

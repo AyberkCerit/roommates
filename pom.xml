@@ -162,6 +162,12 @@
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-failsafe-plugin</artifactId>
+				<configuration>
+					<!-- Tomcat bozuk istek hatasının yalnız ilkini INFO yazar. Log testi test sırasına bağlı kalmasın. -->
+					<systemPropertyVariables>
+						<org.apache.juli.logging.UserDataHelper.CONFIG>INFO_ALL</org.apache.juli.logging.UserDataHelper.CONFIG>
+					</systemPropertyVariables>
+				</configuration>
 			</plugin>
 		</plugins>
 	</build>

@@ -7,6 +7,16 @@ spring:
     # Doğrulama mesajları istemcinin Accept-Language'ine ve makinenin diline bağlı olmasın (SRS §4.4).
     locale: tr_TR
     locale-resolver: fixed
+  jackson:
+    # Yanlış türdeki değer sessizce çevrilmez, 400 döner (SRS §4.4): yoksa "visibility": 0 özel odayı açar,
+    # "expiresAt": "" süresiz davet kodu üretir, 2.9 tam sayı alanına 2 yazılır.
+    mapper:
+      allow-coercion-of-scalars: false
+    deserialization:
+      accept-float-as-int: false
+    datatype:
+      enum:
+        fail-on-numbers-for-enums: true
   datasource:
     url: ${DB_URL:jdbc:mysql://localhost:3306/roommates}
     username: ${DB_USERNAME:roommates}
@@ -65,6 +75,9 @@ logging:
     org.hibernate.orm.jdbc.error: "off"
     # Açılışta veritabanı adresini olduğu gibi yazar; adresin içinde parola olabilir.
     org.hibernate.orm.connections.pooling: warn
+    # Tomcat reddettiği istek satırını, başlığı veya çerezi olduğu gibi yazar; içinde token olabilir.
+    org.apache.coyote.http11.Http11Processor: warn
+    org.apache.tomcat.util.http.parser.Cookie: warn
     # Doğrulama hatası nesnesi reddedilen değerleri (parola, e-posta) taşır. Onu çözücü DEBUG'da
     # ("Resolved [...]"), HandlerMethod ise TRACE'te ("Arguments: [...]") yazar.
     org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver: info
