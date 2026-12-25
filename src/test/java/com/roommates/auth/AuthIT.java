@@ -132,6 +132,55 @@ class AuthIT extends AbstractIT {
                 .containsExactlyInAnyOrder("username", "password");
     }
 
+    // İstemci sakladığı eski token'ı her isteğe ekleyebilir; giriş ve kayıt bu yüzden kilitlenmemeli (HSP-04).
+    @Test
+    void loginAndRegister_ignoreOldOrBrokenToken() {
+        TestUser kullanici = users.create();
+        Clock altmisBirDakikaOnce = Clock.offset(Clock.systemUTC(), Duration.ofMinutes(-61));
+        TokenService eskiServis = new TokenService(baglam.getBean(JwtEncoder.class), altmisBirDakikaOnce, 60);
+        String eski = "Bearer " + eskiServis.issue(kullanici.id()).accessToken();
+        String ad = "eski-" + kullanici.username();
+
+        for (String yetki : List.of(eski, "Bearer bozuk", "Bearer iki parça")) {
+            assertThat(mvc.post().uri("/api/auth/login").header(HttpHeaders.AUTHORIZATION, yetki)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"username\": \"" + kullanici.username() + "\", \"password\": \""
+                            + TestUsers.PASSWORD + "\"}"))
+                    .as(yetki).hasStatus(HttpStatus.OK);
+        }
+        assertThat(mvc.post().uri("/api/auth/register").header(HttpHeaders.AUTHORIZATION, "Bearer bozuk")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"username\": \"" + ad + "\", \"email\": \"" + ad + "@example.com\", "
+                        + "\"displayName\": \"Eski Token\", \"password\": \"" + TestUsers.PASSWORD + "\"}"))
+                .hasStatus(HttpStatus.CREATED);
+        // Başka her yolda token denetlenir; adı /api/auth ile başlamak yetmez.
+        assertTokenReddedilirYol("/api/me");
+        assertTokenReddedilirYol("/api/authX");
+        assertTokenReddedilirYol("/actuator/health");
+    }
+
+    @Test
+    void healthAndInfo_openForGetAndHead_notForWriting() {
+        for (String yol : List.of("/actuator/health", "/actuator/info")) {
+            assertThat(mvc.get().uri(yol)).as("GET " + yol).hasStatus(HttpStatus.OK);
+            assertThat(mvc.method(HttpMethod.HEAD).uri(yol)).as("HEAD " + yol).hasStatus(HttpStatus.OK);
+            assertThat(mvc.post().uri(yol)).as("POST " + yol).hasStatus(HttpStatus.UNAUTHORIZED);
+            assertThat(mvc.delete().uri(yol)).as("DELETE " + yol).hasStatus(HttpStatus.UNAUTHORIZED);
+        }
+    }
+
+    @Test
+    void noSessionCookie_isSet() {
+        TestUser kullanici = users.create();
+
+        for (MvcTestResult cevap : List.of(girisYap(kullanici.username(), TestUsers.PASSWORD),
+                getir("/api/rooms", kullanici.bearer()), getir("/api/rooms", null))) {
+            assertThat(cevap).doesNotContainHeader(HttpHeaders.SET_COOKIE);
+            assertThat(cevap.getResponse().getCookies()).isEmpty();
+            assertThat(cevap.getRequest().getSession(false)).isNull();
+        }
+    }
+
     @Test
     void withoutToken_returns401() {
         assertHata(getir("/api/rooms", null),
@@ -345,6 +394,10 @@ class AuthIT extends AbstractIT {
 
     private void assertTokenReddedilir(String yetki) {
         assertHata(getir("/api/rooms", yetki), HttpStatus.UNAUTHORIZED, GECERSIZ_TOKEN, "/api/rooms");
+    }
+
+    private void assertTokenReddedilirYol(String yol) {
+        assertHata(getir(yol, "Bearer bozuk"), HttpStatus.UNAUTHORIZED, GECERSIZ_TOKEN, yol);
     }
 
     private static void assertHata(MvcTestResult sonuc, HttpStatus durum, String mesaj, String yol) {
