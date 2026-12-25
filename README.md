@@ -97,7 +97,7 @@ Uygulama açıkken ikinci bir terminalde:
 scripts/demo-data.sh
 ```
 
-Betik API üzerinden üç kullanıcı (`zeynep`, `mert`, `elif`, parola `Demo.2026!`), sekiz oda, üyeler, davet kodu, video kuyruğu, çalışma ve mülakat oturumları açar; sonunda kiminle neyin gösterilebileceğini yazar. Tekrar çalıştırılabilir. Başka portta `BASE_URL=http://localhost:8081 scripts/demo-data.sh` kullanın. Parolası herkesçe bilinen hesaplar açtığı için localhost dışındaki bir adrese `DEMO_ALLOW_REMOTE=1` verilmeden yazmaz.
+Betik API üzerinden üç kullanıcı (`defne`, `kaan`, `burcu`, parola `Demo.2026!`), sekiz oda, üyeler, davet kodu, video kuyruğu, çalışma ve mülakat oturumları açar; sonunda kiminle neyin gösterilebileceğini yazar. Tekrar çalıştırılabilir. Başka portta `BASE_URL=http://localhost:8081 scripts/demo-data.sh` kullanın. Parolası herkesçe bilinen hesaplar açtığı için localhost dışındaki bir adrese `DEMO_ALLOW_REMOTE=1` verilmeden yazmaz.
 
 ## Ortam değişkenleri
 
@@ -158,7 +158,7 @@ Cevaptaki `accessToken` 60 dakika geçerlidir ve sonraki isteklerde `Authorizati
 
 1. *Import* ile [koleksiyonu](postman/RoomMates.postman_collection.json) ve [ortam dosyasını](postman/RoomMates-local.postman_environment.json) seçin.
 2. Sağ üstten **RoomMates Local** ortamını seçin. Port farklıysa `baseUrl` değerini değiştirin.
-3. Koleksiyonda *Run* deyin; klasörler sırayla çalışır. İlk klasör giriş yapıp token değişkenlerini doldurur, son klasör koşunun açtıklarını siler. Mülakat koçu klasörü Ollama yoksa atlanır.
+3. Koleksiyonda *Run* deyin; klasörler sırayla çalışır. İlk klasör giriş yapıp token değişkenlerini doldurur, son klasör koşunun açtıklarını siler. Ollama yoksa mülakat koçu istekleri atlanır.
 
 Koleksiyon `dev` profilini ve varsayılan örnek parolaları bekler. Kendi isteklerinizde *Authorization → Bearer Token* alanına `{{tokenAyse}}` yazabilirsiniz.
 
@@ -301,6 +301,6 @@ Vize sürümünün dolu veritabanı açılışta Flyway ile yeni şemaya taşın
 | `Unknown database 'roommates'` | 1. adımdaki SQL betiği çalıştırılmamış |
 | `Port 8080 was already in use` | Uygulama zaten açık; kapatın ya da `SERVER_PORT` verin |
 | Her istekte 401 | Token yok, süresi dolmuş ya da `JWT_SECRET` değişmiş; yeniden giriş yapın. `pasif` hesabı giremez |
-| Swagger 401 veriyor | Uygulama `dev` profilinde açılmamış |
+| Swagger 404 veriyor | Uygulama `dev` profilinde açılmamış |
 | `.env.local` değerleri okunmuyor ya da sonunda görünmez karakter var | IDE dosyayı okumaz; betikler Windows satır sonunu (CRLF) temizler, başka araç için LF ile kaydedin |
 | Koç 503 dönüyor | Ollama kapalı, model indirilmemiş ya da yavaş |
