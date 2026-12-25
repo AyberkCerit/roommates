@@ -1,136 +1,178 @@
 # RoomMates
 
-## 1. Proje
-
-RoomMates, öğrencilerin üç tür odada buluştuğu bir platformun REST API'sidir:
+RoomMates, öğrencilerin odalarda buluştuğu bir platformun REST API'sidir. Üç oda türü vardır:
 
 - **İzleme odası (WATCH):** YouTube videoları sıralı bir kuyruğa eklenir.
-- **Çalışma odası (STUDY):** Ortak zamanlayıcılı çalışma oturumları (varsayılan 25 dk çalışma, 5 dk mola).
-- **Mülakat odası (INTERVIEW):** Mülakatçı ve aday eşleşmeleri; soru, kategoriye göre sunucuda seçilir.
+- **Çalışma odası (STUDY):** Odak ve mola süreli çalışma oturumları açılır.
+- **Mülakat odası (INTERVIEW):** İki kişi mülakatçı ve aday olarak eşleşir. Mülakatçı, yerelde çalışan bir dil modelinden (mülakat koçu) soru önerisi alabilir.
 
-Gümüşhane Üniversitesi YZMSEC319 Sunucu Uygulama Geliştirme dersi vize projesidir. Ön yüz yoktur; API, Swagger UI ve Postman ile kullanılır.
+Odalar açık ya da özeldir; özel odaya davet koduyla girilir. Ön yüz yoktur; API, Swagger UI ve Postman ile kullanılır. Gümüşhane Üniversitesi YZMSEC319 Sunucu Uygulama Geliştirme dersi projesidir.
 
-**Teknolojiler:** Java 25, Spring Boot 4.1.2, Spring Security (HTTP Basic, Argon2id), Hibernate / JPA (`EntityManager` ile elle yazılmış repository'ler, Spring Data yok), MySQL 8, springdoc-openapi 3.2.0, Maven Wrapper.
+**Teknolojiler:** Java 25, Spring Boot 4.1.2, Spring Security (JWT, Argon2id), Hibernate / JPA (`EntityManager` ile elle yazılmış repository'ler, Spring Data yok), Flyway, MySQL 8, Spring AI 2.0 ile Ollama, springdoc-openapi, Maven Wrapper.
 
-**Mimari:** Her modülde `Controller → Service (arayüz + @Service) → Repository (arayüz + EntityManager kullanan @Repository) → MySQL`.
+Ayrıntılar: [gereksinimler (SRS)](docs/srs.md), [tasarım kararları](docs/superpowers/specs/2026-12-24-roommates-final-design.md), [katkı kuralları](CONTRIBUTING.md).
 
-| Modül | Paket | Uç noktalar |
+## Gerekli yazılımlar
+
+| Yazılım | Gerekli mi | Not |
 |---|---|---|
-| Kullanıcılar ve güvenlik | `user`, `common.security` | `/api/users` |
-| Odalar | `room` | `/api/rooms` |
-| Video kuyruğu | `video` | `/api/rooms/{roomId}/videos` |
-| Çalışma oturumları | `study` | `/api/study-sessions` |
-| Mülakat oturumları | `interview` | `/api/interview-sessions` |
-| Ortak hata modeli | `common.error` | — |
-| Yapılandırma | `common.config` | — |
+| JDK 25 | Evet | `java -version` ile kontrol edin |
+| MySQL Server 8 | Evet | Testler MySQL 8.4 imajını kullanır |
+| İnternet | İlk derlemede | Maven ve bağımlılıklar indirilir; Maven'ı ayrıca kurmanız gerekmez (`mvnw`, `mvnw.cmd`) |
+| Git Bash | Windows'ta, betikler için | `scripts/*.sh` |
+| `curl`, `jq` | Örnek veri betiği için | |
+| Ollama | Yalnız mülakat koçu için | Yoksa her şey çalışır, koç 503 döner |
+| Postman ya da Node.js | İsteğe bağlı | Koleksiyonu çalıştırmak için |
+| Docker | İsteğe bağlı | Yalnız testlerde; yoksa [Testleri çalıştırma](#testleri-çalıştırma) |
 
-## 2. Gerekli yazılımlar
+## Kurulum
 
-| Yazılım | Sürüm | Not |
-|---|---|---|
-| JDK | 25 veya üstü | `java -version` ile kontrol edin |
-| MySQL Server | 8.x | MySQL 8.4 ile denendi |
-| Maven | Gerekmez | Projedeki Maven Wrapper (`mvnw`, `mvnw.cmd`) kullanılır |
-| Postman | Güncel sürüm | Koleksiyonu çalıştırmak için (isteğe bağlı) |
-| Git Bash | — | Windows'ta `scripts/*.sh` betikleri için (isteğe bağlı) |
+Komutlar depo kök dizininde çalıştırılır.
 
-## 3. Veritabanı kurulumu
+<!-- Docker ile kurulum bölümü buraya gelecek (F13). -->
 
-1. MySQL sunucusunun çalıştığından emin olun (varsayılan port `3306`).
-2. [docs/sql/01-create-db-user.sql](docs/sql/01-create-db-user.sql) dosyasındaki `BURAYA_PAROLA` yer tutucusunu kendi seçtiğiniz parolayla değiştirin.
-3. Betiği root kullanıcısıyla çalıştırın:
+### 1. Veritabanı
 
-   ```bash
-   mysql -u root -p < docs/sql/01-create-db-user.sql
-   ```
+MySQL sunucusu çalışırken [docs/sql/01-create-db-user.sql](docs/sql/01-create-db-user.sql) içindeki `BURAYA_PAROLA` yer tutucusunu kendi parolanızla değiştirin ve betiği root olarak çalıştırın.
 
-Betik `roommates` veritabanını `utf8mb4` / `utf8mb4_0900_ai_ci` ile ve yalnız bu veritabanına yetkili `roommates` kullanıcısını oluşturur. Tabloları uygulama açılırken Flyway oluşturur ve günceller (`src/main/resources/db/migration`); Hibernate yalnız doğrular (`ddl-auto=validate`). Veriler yeniden başlatmada korunur.
+Linux / macOS / Git Bash:
 
-## 4. Ortam değişkenleri
+```bash
+mysql -u root -p < docs/sql/01-create-db-user.sql
+```
 
-Bağlantı bilgileri ortam değişkenlerinden okunur:
+Windows PowerShell:
 
-| Değişken | Varsayılan | Açıklama |
-|---|---|---|
-| `DB_URL` | `jdbc:mysql://localhost:3306/roommates` | JDBC adresi |
-| `DB_USERNAME` | `roommates` | Veritabanı kullanıcısı |
-| `DB_PASSWORD` | boş | 3. adımda seçtiğiniz parola |
+```powershell
+cmd /c "mysql -u root -p < docs\sql\01-create-db-user.sql"
+```
 
-[.env.example](.env.example) dosyasını `.env.local` adıyla kopyalayıp `DB_PASSWORD` değerini doldurun. `.env.local` git'e girmez.
+Betik `roommates` veritabanını ve yalnız ona yetkili `roommates` kullanıcısını oluşturur. Tabloları uygulama açılırken Flyway kurar; Hibernate yalnız doğrular. Değiştirdiğiniz SQL dosyasını commit etmeyin.
 
-Örnek kullanıcıların parolaları da isterseniz `SEED_ADMIN_PASSWORD`, `SEED_AYSE_PASSWORD`, `SEED_MEHMET_PASSWORD`, `SEED_INACTIVE_PASSWORD` değişkenleriyle değiştirilebilir. Geliştirme profilinde (`dev`) verilmezse 7. bölümdeki varsayılanlar kullanılır. Profil verilmeden açılan uygulamada örnek kullanıcı ve Swagger yoktur.
+### 2. Ortam dosyası (Linux / macOS / Git Bash)
 
-## 5. Çalıştırma
+```bash
+cp .env.example .env.local
+openssl rand -base64 48
+```
 
-**Linux / macOS / Windows Git Bash:**
+`.env.local` dosyasında `DB_PASSWORD` alanına 1. adımdaki parolayı, `JWT_SECRET` alanına `openssl` çıktısını yazın. Değerler **tek tırnak içinde** kalsın: betik dosyayı kabuk dosyası olarak okur, tırnaksız bir değerde `$`, `${...}`, boşluk ve `#` değiştirilir. `.env.local` git'e girmez.
+
+### 3. Çalıştırma
+
+Linux / macOS / Git Bash:
 
 ```bash
 scripts/run-local.sh
 ```
 
-Betik `.env.local` dosyasını okuyup `./mvnw spring-boot:run` çalıştırır; `SPRING_PROFILES_ACTIVE` verilmemişse `dev` profilini seçer.
+Betik `.env.local` dosyasını okur, profil verilmemişse `dev` profilini seçer ve uygulamayı başlatır. `dev` profili örnek kullanıcıları oluşturur ve Swagger'ı açar. `Started RoomMatesApplication` satırını görünce uygulama hazırdır. Durdurmak için Ctrl+C.
 
-**Windows PowerShell:**
+8080 portu doluysa:
+
+```bash
+SERVER_PORT=8081 scripts/run-local.sh
+```
+
+Windows PowerShell (`.env.local` okunmaz, değişkenler elle verilir):
 
 ```powershell
-$env:DB_URL = "jdbc:mysql://localhost:3306/roommates"
-$env:DB_USERNAME = "roommates"
-$env:DB_PASSWORD = "seçtiğiniz-parola"
-$env:SPRING_PROFILES_ACTIVE = "dev"
+$bayt = New-Object byte[] 48
+[System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bayt)
+$env:JWT_SECRET = [Convert]::ToBase64String($bayt)
+$env:DB_PASSWORD = 'seçtiğiniz-parola'
+$env:SPRING_PROFILES_ACTIVE = 'dev'
 .\mvnw.cmd spring-boot:run
 ```
 
-**IntelliJ IDEA / Spring Tools:** IDE `.env.local` dosyasını okumaz. Run Configuration içindeki *Environment variables* alanına `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` ve `SPRING_PROFILES_ACTIVE=dev` değerlerini girip `RoomMatesApplication` sınıfını çalıştırın.
+Bu örnekte `JWT_SECRET` her yeni pencerede değişir, eski token'lar geçersiz olur.
 
-Uygulama açıldığında log'da şu satırlar görünür:
+IDE'den (IntelliJ, Spring Tools) çalıştırırken `.env.local` okunmaz: `DB_PASSWORD`, `JWT_SECRET` ve `SPRING_PROFILES_ACTIVE=dev` değerlerini Run Configuration → *Environment variables* alanına girip `RoomMatesApplication` sınıfını çalıştırın.
 
+### 4. Örnek veri (isteğe bağlı)
+
+Uygulama açıkken ikinci bir terminalde:
+
+```bash
+scripts/demo-data.sh
 ```
-StudyTimerRegistry: 0 çalışan oturum yüklendi
-Started RoomMatesApplication in ... seconds
-```
 
-## 6. Adresler
+Betik API üzerinden üç kullanıcı (`zeynep`, `mert`, `elif`, parola `Demo.2026!`), sekiz oda, üyeler, davet kodu, video kuyruğu, çalışma ve mülakat oturumları açar; sonunda kiminle neyin gösterilebileceğini yazar. Tekrar çalıştırılabilir. Başka portta `BASE_URL=http://localhost:8081 scripts/demo-data.sh` kullanın. Parolası herkesçe bilinen hesaplar açtığı için localhost dışındaki bir adrese `DEMO_ALLOW_REMOTE=1` verilmeden yazmaz.
+
+## Ortam değişkenleri
+
+| Değişken | Ne zaman gerekir | Varsayılan | Anlamı |
+|---|---|---|---|
+| `JWT_SECRET` | Her zaman | yok | Token imzalama anahtarı, en az 32 bayt |
+| `DB_PASSWORD` | Veritabanı parolalıysa; `prod`'da zorunlu | boş | Veritabanı parolası |
+| `DB_URL` | Adres farklıysa; `prod`'da zorunlu | `jdbc:mysql://localhost:3306/roommates` | JDBC adresi |
+| `DB_USERNAME` | Kullanıcı farklıysa; `prod`'da zorunlu | `roommates` | Veritabanı kullanıcısı |
+| `SPRING_PROFILES_ACTIVE` | Yerelde `dev`, canlıda `prod` | yok (`run-local.sh`: `dev`) | Profil |
+| `SEED_ADMIN_PASSWORD` | Canlıda ilk yönetici için | `dev`'de `Admin.2026!`, diğerlerinde yok | Verilmişse ve `admin` yoksa açılışta oluşturulur (8-72 karakter) |
+| `SEED_AYSE_PASSWORD` | Yalnız `dev` | `Ayse.2026!` | Örnek kullanıcı parolası |
+| `SEED_MEHMET_PASSWORD` | Yalnız `dev` | `Mehmet.2026!` | Örnek kullanıcı parolası |
+| `SEED_INACTIVE_PASSWORD` | Yalnız `dev` | `Pasif.2026!` | Devre dışı örnek hesabın parolası |
+| `CORS_ALLOWED_ORIGINS` | Tarayıcı istemcisi varsa | boş (hiçbiri) | İzin verilen kaynaklar, virgülle ayrılmış |
+| `SERVER_PORT` | 8080 doluysa | `8080` | Uygulamanın portu |
+| `SPRING_AI_OLLAMA_BASE_URL` | Ollama başka yerdeyse | `http://localhost:11434` | Ollama adresi |
+
+Hiçbir değer `${` içeremez; uygulama böyle bir veritabanı, JWT ya da örnek kullanıcı değeriyle açılmaz. Sırları repoya koymayın.
+
+## Adresler
 
 | Ne | Adres | Erişim |
 |---|---|---|
-| API | `http://localhost:8080/api/...` | Giriş gerekli |
-| Swagger UI | `http://localhost:8080/swagger-ui.html` | Herkese açık ("Authorize" ile giriş yapılır) |
-| OpenAPI JSON | `http://localhost:8080/v3/api-docs` | Herkese açık |
-| Sağlık | `http://localhost:8080/actuator/health` | Herkese açık |
+| API | `http://localhost:8080/api/...` | Token gerekli (`/api/auth/**` hariç) |
+| Swagger UI | `http://localhost:8080/swagger-ui.html` | Herkese açık, yalnız `dev` |
+| OpenAPI JSON | `http://localhost:8080/v3/api-docs` | Herkese açık, yalnız `dev` |
+| Sağlık | `http://localhost:8080/actuator/health` | Herkese açık; ayrıntıyı yalnız ADMIN görür |
 | Uygulama bilgisi | `http://localhost:8080/actuator/info` | Herkese açık |
 | Metrikler | `http://localhost:8080/actuator/metrics` | Yalnız ADMIN |
-| Postman koleksiyonu | [postman/RoomMates.postman_collection.json](postman/RoomMates.postman_collection.json) | Ortam: [postman/RoomMates-local.postman_environment.json](postman/RoomMates-local.postman_environment.json) |
 
-Postman'de: *Import* → iki dosyayı seçin → sağ üstten **RoomMates Local** ortamını seçin → koleksiyonda *Run*.
+## Örnek kullanıcılar
 
-## 7. Örnek kullanıcılar
+`dev` profilinde açılışta oluşturulur; hesap zaten varsa dokunulmaz. Yalnız yerel denemeler içindir.
 
-Uygulama ilk açıldığında bu dört kullanıcı ve üç rol otomatik oluşturulur. Zaten varlarsa dokunulmaz. Parolalar veritabanında Argon2id ile şifreli saklanır.
+| Kullanıcı | Parola | Platform rolü | Not |
+|---|---|---|---|
+| `admin` | `Admin.2026!` | USER, ADMIN | Kullanıcı yönetimi, actuator, oda silme |
+| `ayse` | `Ayse.2026!` | USER | |
+| `mehmet` | `Mehmet.2026!` | USER | |
+| `pasif` | `Pasif.2026!` | USER | Devre dışı: doğru parolayla bile 401 |
 
-| Kullanıcı | Parola | Roller | Durum | Ne için |
-|---|---|---|---|---|
-| `admin` | `Admin.2026!` | VIEWER, EDITOR, ADMIN | aktif | Silme, kullanıcı yönetimi, actuator |
-| `editor` | `Editor.2026!` | VIEWER, EDITOR | aktif | Ekleme ve güncelleme (POST, PUT, PATCH) |
-| `viewer` | `Viewer.2026!` | VIEWER | aktif | Yalnız okuma (GET) |
-| `pasif` | `Pasif.2026!` | VIEWER | **pasif** | Doğru parolayla bile 401 |
+Yeni hesap herkes tarafından `POST /api/auth/register` ile açılabilir (`username`, `email`, `displayName`, `password`).
 
-Bunlar yalnız yerel değerlendirme için test verileridir.
+## Giriş ve token
 
-## 8. Yetki matrisi
+```bash
+curl -s -X POST http://localhost:8080/api/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"ayse","password":"Ayse.2026!"}'
+```
 
-Yetkilendirme HTTP metodu ve adrese göre `SecurityConfig` sınıfında yapılır.
+Cevaptaki `accessToken` 60 dakika geçerlidir ve sonraki isteklerde `Authorization: Bearer <token>` başlığıyla gönderilir.
 
-| İstek | VIEWER | EDITOR | ADMIN | Giriş yok |
-|---|---|---|---|---|
-| `GET /api/**` | ✓ | ✓ | ✓ | 401 |
-| `POST`, `PUT`, `PATCH /api/**` | 403 | ✓ | ✓ | 401 |
-| `DELETE /api/**` | 403 | 403 | ✓ | 401 |
-| `/api/users/**` (tüm metotlar) | 403 | 403 | ✓ | 401 |
-| `GET /actuator/health`, `GET /actuator/info` | ✓ | ✓ | ✓ | ✓ |
-| Diğer `/actuator/**` | 403 | 403 | ✓ | 401 |
-| Swagger UI, `/v3/api-docs` | ✓ | ✓ | ✓ | ✓ |
+**Swagger:** `POST /api/auth/login` isteğini çalıştırın, `accessToken` değerini kopyalayın, sağ üstteki **Authorize** düğmesine yalnız token'ı yapıştırın (`Bearer` yazmadan).
 
-Bütün hatalar aynı JSON biçimiyle döner:
+**Postman:**
+
+1. *Import* ile [koleksiyonu](postman/RoomMates.postman_collection.json) ve [ortam dosyasını](postman/RoomMates-local.postman_environment.json) seçin.
+2. Sağ üstten **RoomMates Local** ortamını seçin. Port farklıysa `baseUrl` değerini değiştirin.
+3. Koleksiyonda *Run* deyin; klasörler sırayla çalışır. İlk klasör giriş yapıp token değişkenlerini doldurur, son klasör koşunun açtıklarını siler. Mülakat koçu klasörü Ollama yoksa atlanır.
+
+Koleksiyon `dev` profilini ve varsayılan örnek parolaları bekler. Kendi isteklerinizde *Authorization → Bearer Token* alanına `{{tokenAyse}}` yazabilirsiniz.
+
+Aynı koşu komut satırından (Node.js ister):
+
+```bash
+npx newman@6.2.3 run postman/RoomMates.postman_collection.json -e postman/RoomMates-local.postman_environment.json
+```
+
+Port farklıysa komutun sonuna `--env-var baseUrl=http://localhost:8081` ekleyin.
+
+Listeler sayfa nesnesi döner (`content`, `page`, `size`, `totalElements`, `totalPages`); `page` 0'dan başlar, `size` en çok 100'dür. Video kuyruğu tek liste olarak döner.
+
+Hatalar aynı gövdeyle döner; doğrulama hatalarında ayrıca `fieldErrors` bulunur:
 
 ```json
 {
@@ -142,27 +184,123 @@ Bütün hatalar aynı JSON biçimiyle döner:
 }
 ```
 
-Doğrulama hatalarında ayrıca `fieldErrors` listesi bulunur.
+## Yetki matrisi
 
-## 9. Bilinen sınırlar
+Platform rolleri USER ve ADMIN'dir. Oda içindeki yetki oda rolüne (OWNER, MODERATOR, MEMBER) bağlıdır; odayı açan OWNER olur. Token'sız ya da geçersiz token'lı istek 401, yetkisi yetmeyen istek 403 alır.
 
-- **PATCH ile alan boşaltılamaz:** PATCH'te `null` "gönderilmedi" anlamına gelir. `description`, `closesAt` gibi isteğe bağlı bir alanı boşaltmak için PUT kullanılır.
-- **PATCH'te id gönderilemez:** Gövdede `id` varsa 400 döner (`Birincil anahtar (id) PATCH ile değiştirilemez`).
-- **POST'ta id yok sayılır:** Gövdede `id` gönderilse bile her zaman yeni kayıt oluşur.
-- **Odası, videosu veya mülakatı olan kullanıcı silinemez:** 409 döner. Önce ilgili odalar silinmelidir.
-- **Oda silinince** o odanın videoları, çalışma oturumları ve mülakat oturumları da silinir.
-- **Çalışma oturumu durumu** yalnız `PLANNED → RUNNING → FINISHED` yönünde ilerler. Bir oda silindiğinde o odanın çalışan oturumları zamanlayıcı listesinden uygulama yeniden başlatılınca düşer.
-- Oda sahipliğine göre yetki (örneğin "odayı yalnız sahibi silebilir") vize kapsamında yoktur.
+| İşlem | Üye olmayan | MEMBER | MODERATOR | OWNER |
+|---|---|---|---|---|
+| Açık odayı görme, katılma | ✓ | ✓ | ✓ | ✓ |
+| Özel odayı görme | 403 | ✓ | ✓ | ✓ |
+| Özel odaya katılma | davet koduyla | — | — | — |
+| Üye listesini görme, odadan ayrılma | 403 | ✓ | ✓ | ✓ (ayrılamaz) |
+| Video listeleme, kuyruğun sonuna ekleme | 403 | ✓ | ✓ | ✓ |
+| Kendi videosunu güncelleme, silme | — | ✓ | ✓ | ✓ |
+| Araya video ekleme, sırayı değiştirme, başkasının videosunu güncelleme veya silme | 403 | 403 | ✓ | ✓ |
+| Çalışma oturumunu görme | 403 | ✓ | ✓ | ✓ |
+| Çalışma oturumu oluşturma, güncelleme, başlatma, bitirme, silme | 403 | 403 | ✓ | ✓ |
+| Mülakat oturumu oluşturma, görme | 403 | ✓ | ✓ | ✓ |
+| Mülakat oturumunu güncelleme, silme | 403 | oturumun mülakatçısı veya adayı | | |
+| Mülakatçıyı ve adayı değiştirme | 403 | yalnız o anki mülakatçı, mülakat başlamadan | | |
+| Koçtan öneri isteme | 403 | yalnız oturumun mülakatçısı, mülakat bitmeden | | |
+| Davet kodu üretme, listeleme, iptal | 403 | 403 | ✓ | ✓ |
+| Üye çıkarma (çıkarılan engellenir), engelleri listeleme ve kaldırma | 403 | 403 | ✓ | ✓ |
+| Moderatör atama ve geri alma, oda ayarları | 403 | 403 | 403 | ✓ |
+| Odayı silme | 403 | 403 | 403 | ✓ |
 
-## 10. Sık hatalar
+Moderatör sahibi ve başka bir moderatörü çıkaramaz. Davet kodu yalnız özel odalar için üretilir.
 
-| Belirti | Sebep | Çözüm |
-|---|---|---|
-| `Access denied for user 'roommates'@'localhost'` | `DB_PASSWORD` yanlış veya boş | `.env.local` / ortam değişkenini kontrol edin |
-| `Communications link failure` | MySQL çalışmıyor veya port farklı | MySQL servisini başlatın, `DB_URL`'deki portu kontrol edin |
-| `Unknown database 'roommates'` | SQL betiği çalıştırılmamış | 3. bölümü uygulayın |
-| IntelliJ'den açınca veritabanına bağlanamıyor | IDE `.env.local`'ı okumuyor | Ortam değişkenlerini Run Configuration'a girin |
-| Parolanın sonunda görünmez karakter | `.env.local` Windows satır sonuyla (CRLF) kaydedilmiş | `scripts/` betikleri bunu kendisi temizler; başka araçla okutacaksanız dosyayı LF ile kaydedin |
-| Her istekte 401 | Kullanıcı adı / parola yanlış veya `pasif` kullanıcı | 7. bölümdeki kullanıcıları kullanın |
-| `Port 8080 was already in use` | Uygulama zaten açık | Açık olanı kapatın |
-| Türkçe karakterler `Ã§` gibi görünüyor | İstemci gövdeyi UTF-8 göndermiyor | İsteği `Content-Type: application/json` ve UTF-8 ile gönderin |
+**ADMIN** `/api/users` ile kullanıcıları yönetir ve devre dışı bırakır, herhangi bir odayı silebilir, yönetim actuator uçlarını görür. Oda içeriğine karışamaz: özel odaları göremez, başkasının odasında video veya oturum yönetemez. `/api/users/**` ADMIN olmayana 403 döner. Herkes kendi hesabını `/api/me` (görme, güncelleme) ve `/api/me/password` ile yönetir.
+
+## Mülakat koçu
+
+Koç, `src/main/resources/knowledge` altındaki ders notlarından bir soru, beklenen maddeler ve bir devam sorusu önerir. Model yerelde [Ollama](https://ollama.com/download) ile çalışır. Ollama'yı kurup iki modeli indirin (yaklaşık 3,3 GB ve 1,2 GB); uygulama model indirmez.
+
+```bash
+ollama pull qwen3.5:4b
+ollama pull bge-m3
+```
+
+Uygulama açılırken arka planda not indeksini kurar (`data/knowledge-index.json`) ve sohbet modelini belleğe yükler. Kullanım:
+
+```
+POST /api/interview-sessions/{id}/coach-suggestions
+{ "level": "INTERMEDIATE", "focus": "isteğe bağlı, en çok 300 karakter" }
+```
+
+- `level`: `BEGINNER`, `INTERMEDIATE` veya `ADVANCED`.
+- Konu, oturumun `topic` alanıdır ve notlarda bulunmalıdır; yoksa 400 döner.
+- Kullanıcı başına günde (UTC) 20 öneri alınabilir; sonrası 429.
+- Ollama kapalıysa veya modeller yoksa koç 503 döner; uygulamanın geri kalanı çalışır.
+
+Ölçüm 6 GB'lık bir RTX 4050 ekran kartında yapıldı; yavaş makinede istek 60 saniyelik sınıra takılıp 503 dönebilir.
+
+## Testleri çalıştırma
+
+Birim testleri (veritabanı istemez):
+
+```bash
+./mvnw test
+```
+
+Entegrasyon testleriyle birlikte, Docker varsa (MySQL konteyneri kendiliğinden açılır):
+
+```bash
+./mvnw verify
+```
+
+Docker yoksa testler, şema açıp silebilen bir MySQL kullanıcısıyla çalışan sunucuya bağlanır. Testler rastgele adlı `rm_test_...` şemaları açıp siler; `roommates` veritabanına dokunmaz. `roommates` kullanıcısına bu yetkiyi vermek için root olarak bir kez şunu çalıştırın: ``GRANT ALL PRIVILEGES ON `rm\_test\_%`.* TO 'roommates'@'localhost';``
+
+```bash
+TEST_DB_URL=jdbc:mysql://localhost:3306 TEST_DB_USERNAME=roommates TEST_DB_PASSWORD='seçtiğiniz-parola' ./mvnw verify
+```
+
+`TEST_DB_URL` veritabanı adı içermez. Windows PowerShell'de üç değişkeni `$env:` ile verip `.\mvnw.cmd verify` çalıştırın. Testler Ollama istemez.
+
+## Canlı ortam profili
+
+`SPRING_PROFILES_ACTIVE=prod` ile:
+
+- `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET` zorunludur; eksik olan açılışta adıyla bildirilir.
+- Örnek kullanıcı, Swagger ve OpenAPI yoktur; loglar satır başına bir JSON nesnesidir.
+- İlk yöneticiyi `SEED_ADMIN_PASSWORD` oluşturur.
+- **Boş bir veritabanıyla başlayın.** `dev` profilinde açılmış hesaplar (parolaları yukarıda yazılı) veritabanında kalır; `prod` onları silmez.
+- `dev` ve `prod` birlikte verilemez.
+
+Değişkenleri ortama verdikten sonra:
+
+```bash
+./mvnw -q -DskipTests package
+SPRING_PROFILES_ACTIVE=prod java -jar target/roommates-0.1.0.jar
+```
+
+Koçun indeksi çalışma dizinindeki `data/` klasörüne yazılır. `/actuator/health/readiness` veritabanını denetlemez; veritabanı dahil durum için `/actuator/health` kullanın.
+
+## Vize sürümünden yükseltme
+
+Vize sürümünün dolu veritabanı açılışta Flyway ile yeni şemaya taşınır; önce yedek alın. Hesaplar silinmez: `editor`, `viewer` ve eski örnek hesaplar bilinen parolalarıyla kalır ve USER olur. İkiden fazla üyesi olan eski mülakat odaları yeni üye almaz. Odaların kapanış zamanı alanı kaldırılır.
+
+## Bilinen sınırlar
+
+- **Mülakat koçu** ([ölçüm](docs/koc-degerlendirme.md)): 36 görülmemiş konuluk testte notlardaki 24 konunun 18'ini buldu, notlarda olmayan 12 konunun 10'unu reddetti; beklenen maddelerin yalnız dörtte üçü ile beşte dördü soruyu cevaplamaya yardım etti; 12 enjeksiyon denemesinin 2'sinde kullanıcının yazdığı yanlış bilgi soruya girdi. Öneri bir taslaktır; sormadan önce notlardan doğrulayın.
+- Aday, aynı konuyla rolleri değiştirilmiş yeni bir oturum açıp benzer bir öneri alabilir.
+- Henüz yok: oda sohbeti, oynatma eşitleme, çalışma oturumuna katılım, mülakat geri bildirimi, hesabını kendisi silme.
+- Odası, mülakat oturumu veya eklediği video olan kullanıcıyı ADMIN silemez (409).
+- Çıkış (logout) ucu yoktur; parola değişse de eski token süresi dolana kadar (en çok 60 dakika) geçerlidir. Devre dışı hesabın token'ı hemen reddedilir.
+- Giriş denemelerine hız sınırı yoktur.
+- PATCH ile alan boşaltılamaz (`null` "gönderilmedi" demektir); bunun için PUT kullanılır. PATCH gövdesinde `id` 400 döner.
+
+## Sık hatalar
+
+| Belirti | Sebep ve çözüm |
+|---|---|
+| `Could not resolve placeholder 'JWT_SECRET'` | `JWT_SECRET` tanımlı değil; `.env.local` ya da ortam değişkeni |
+| `JWT_SECRET en az 32 bayt olmalı` | Anahtar kısa; `openssl rand -base64 48` ile üretin |
+| `Access denied for user 'roommates'@'localhost'` | `DB_PASSWORD` yanlış veya boş |
+| `Communications link failure` | MySQL çalışmıyor ya da `DB_URL`'deki port yanlış |
+| `Unknown database 'roommates'` | 1. adımdaki SQL betiği çalıştırılmamış |
+| `Port 8080 was already in use` | Uygulama zaten açık; kapatın ya da `SERVER_PORT` verin |
+| Her istekte 401 | Token yok, süresi dolmuş ya da `JWT_SECRET` değişmiş; yeniden giriş yapın. `pasif` hesabı giremez |
+| Swagger 401 veriyor | Uygulama `dev` profilinde açılmamış |
+| `.env.local` değerleri okunmuyor ya da sonunda görünmez karakter var | IDE dosyayı okumaz; betikler Windows satır sonunu (CRLF) temizler, başka araç için LF ile kaydedin |
+| Koç 503 dönüyor | Ollama kapalı, model indirilmemiş ya da yavaş |

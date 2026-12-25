@@ -1,3 +1,5 @@
+> Bu belge **vize aşamasını** anlatır ve kayıt olarak saklanır. Geçerli belgeler: [README](../README.md), [SRS](srs.md), [final tasarımı](superpowers/specs/2026-12-24-roommates-final-design.md).
+
 # RoomMates — Vize Görev Dağılımı
 
 Bu belge kimin neyi yapacağını, neyi kimden beklediğini, neyi kime teslim ettiğini ve sunumda neyi anlatacağını kişi kişi anlatır. Ayrıntılı adımlar uygulama planındadır: [`superpowers/plans/2026-11-03-roommates-vize.md`](superpowers/plans/2026-11-03-roommates-vize.md). Neyin neden böyle olduğu tasarım belgesindedir: [`superpowers/specs/2026-11-03-roommates-vize-design.md`](superpowers/specs/2026-11-03-roommates-vize-design.md). "Görev N" planın görev numarası, "§N" tasarımın bölümü, "MN" kontrol listesi maddesidir.

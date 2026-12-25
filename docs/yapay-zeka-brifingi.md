@@ -1,3 +1,5 @@
+> Bu belge **vize aşamasını** anlatır ve kayıt olarak saklanır. Geçerli belgeler: [README](../README.md), [SRS](srs.md), [final tasarımı](superpowers/specs/2026-12-24-roommates-final-design.md).
+
 # RoomMates — Ekip Üyelerinin Yapay Zekâ Asistanları İçin Brifing
 
 **Ekip üyesine not:** Bu belgenin "Ortak brifing" bölümünü **ve** kendi harfinin bölümünü (A, B, C ya da D) birlikte kopyalayıp kullandığın yapay zekâya (Claude, ChatGPT, Copilot, Cursor…) ilk mesaj olarak yapıştır. Asistanın depoya erişimi varsa, belgeleri kendisi okuyabilmesi için depo kökünde açılmış olsun. Erişimi yoksa aşağıdaki üç belgeyi de ekle.
