@@ -55,7 +55,7 @@ class RoomOwnershipIT extends AbstractIT {
     private static final long OLMAYAN_ODA = 999_999_999L;
     private static final List<String> ODAYA_BAGLI_TABLOLAR = List.of(
             "room_memberships", "room_bans", "room_invites", "video_queue_items", "study_sessions", "interview_sessions",
-            "messages");
+            "messages", "playback_states");
 
     private ApplicationContext baglam;
     private RoomRepository odaDeposu;
@@ -351,7 +351,7 @@ class RoomOwnershipIT extends AbstractIT {
 
         assertThat(siliciler).extracting(RoomContentRemover::order).doesNotHaveDuplicates();
         assertThat(siliciler).extracting(silici -> AopUtils.getTargetClass(silici).getSimpleName())
-                .containsExactly("VideoRoomContentRemover", "StudyRoomContentRemover",
+                .containsExactly("PlaybackRoomContentRemover", "VideoRoomContentRemover", "StudyRoomContentRemover",
                         "InterviewRoomContentRemover", "MessageRoomContentRemover");
     }
 
@@ -454,6 +454,8 @@ class RoomOwnershipIT extends AbstractIT {
                     + "VALUES (?, ?, 0, UTC_TIMESTAMP(6))", oda, UUID.randomUUID().toString().substring(0, 22));
             baglam.getBean(VideoQueueItemRepository.class)
                     .save(new VideoQueueItem("dQw4w9WgXcQ", "Video", 1, kayit, ikinci, simdi));
+            veritabani.update("INSERT INTO playback_states (room_id, playing, position_seconds, measured_at) "
+                    + "VALUES (?, 0, 0, UTC_TIMESTAMP(6))", oda);
             veritabani.update("INSERT INTO messages (room_id, author_id, content, sent_at) "
                     + "VALUES (?, ?, 'Merhaba', UTC_TIMESTAMP(6))", oda, uye.id());
             baglam.getBean(StudySessionRepository.class).save(new StudySession("Çalışma", 25, 5, 4, kayit));

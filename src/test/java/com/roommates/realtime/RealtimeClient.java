@@ -24,14 +24,14 @@ import org.springframework.web.socket.client.standard.StandardWebSocketClient;
 import org.springframework.web.socket.messaging.WebSocketStompClient;
 
 /** Testlerin gerçek STOMP istemcisi: gelen kareleri, ERROR karelerini ve bağlantının kapanışını toplar. */
-final class RealtimeClient implements AutoCloseable {
+public final class RealtimeClient implements AutoCloseable {
     static final long BEKLEME_SANIYE = 10;
 
     private final WebSocketStompClient istemci;
     private final String adres;
     private final List<Connection> baglantilar = new ArrayList<>();
 
-    RealtimeClient(int port) {
+    public RealtimeClient(int port) {
         WebSocketContainer kap = ContainerProvider.getWebSocketContainer();
         kap.setDefaultMaxTextMessageBufferSize(1024 * 1024);
         istemci = new WebSocketStompClient(new StandardWebSocketClient(kap));
@@ -41,7 +41,7 @@ final class RealtimeClient implements AutoCloseable {
     }
 
     /** CONNECT gönderir; {@code authorization} {@code null} ise başlıksız. Sonucu beklemez. */
-    Connection open(String authorization) {
+    public Connection open(String authorization) {
         return open(authorization, new WebSocketHttpHeaders(), adres);
     }
 
@@ -57,7 +57,7 @@ final class RealtimeClient implements AutoCloseable {
     }
 
     /** Kabul edilmiş bağlantı. */
-    Connection connect(String authorization) {
+    public Connection connect(String authorization) {
         Connection baglanti = open(authorization);
         baglanti.awaitConnected();
         letTheServerFinishWriting();
@@ -69,7 +69,7 @@ final class RealtimeClient implements AutoCloseable {
      * bağlantıyı yine kapatır ({@code ConcurrentWebSocketSessionDecorator}). İstemci kareyi, yazan iş parçacığı
      * henüz bitmeden alabilir; reddi bekleyen testler bu yüzden bir an durur.
      */
-    static void letTheServerFinishWriting() {
+    public static void letTheServerFinishWriting() {
         try {
             Thread.sleep(50);
         } catch (InterruptedException kesildi) {
@@ -90,12 +90,12 @@ final class RealtimeClient implements AutoCloseable {
         istemci.stop();
     }
 
-    static final class Connection extends StompSessionHandlerAdapter {
+    public static final class Connection extends StompSessionHandlerAdapter {
         private CompletableFuture<StompSession> oturum;
-        final BlockingQueue<String> errors = new LinkedBlockingQueue<>();
+        public final BlockingQueue<String> errors = new LinkedBlockingQueue<>();
         final CompletableFuture<Void> closed = new CompletableFuture<>();
 
-        StompSession awaitConnected() {
+        public StompSession awaitConnected() {
             try {
                 return oturum.get(BEKLEME_SANIYE, TimeUnit.SECONDS);
             } catch (Exception hata) {
@@ -104,13 +104,13 @@ final class RealtimeClient implements AutoCloseable {
         }
 
         /** Sunucunun ERROR karesindeki metin. */
-        String awaitError() {
+        public String awaitError() {
             String hata = poll(errors);
             assertThat(hata).as("ERROR karesi").isNotNull();
             return hata;
         }
 
-        void awaitClosed() {
+        public void awaitClosed() {
             try {
                 closed.get(BEKLEME_SANIYE, TimeUnit.SECONDS);
             } catch (Exception hata) {
@@ -118,12 +118,12 @@ final class RealtimeClient implements AutoCloseable {
             }
         }
 
-        boolean isOpen() {
+        public boolean isOpen() {
             return awaitConnected().isConnected() && !closed.isDone();
         }
 
         /** Gelen gövdeler sırayla kuyruğa yazılır. */
-        BlockingQueue<String> subscribe(String destination) {
+        public BlockingQueue<String> subscribe(String destination) {
             BlockingQueue<String> gelenler = new LinkedBlockingQueue<>();
             awaitConnected().subscribe(destination, new StompFrameHandler() {
                 @Override
@@ -143,13 +143,13 @@ final class RealtimeClient implements AutoCloseable {
          * Odanın olaylarını dinlemeye başlar ve durum cevabını bekler: sunucu kareleri sırayla işlediği için
          * cevap geldiğinde olay aboneliği de kayıtlıdır (istemcilerin izleyeceği sıra da budur).
          */
-        BlockingQueue<String> join(Long roomId) {
+        public BlockingQueue<String> join(Long roomId) {
             BlockingQueue<String> olaylar = subscribe("/topic/rooms/" + roomId + "/events");
             awaitState(roomId);
             return olaylar;
         }
 
-        String awaitState(Long roomId) {
+        public String awaitState(Long roomId) {
             String durum = poll(subscribe("/app/rooms/" + roomId + "/state"));
             assertThat(durum).as("durum cevabı, hatalar: %s", errors).isNotNull();
             letTheServerFinishWriting();
@@ -182,7 +182,7 @@ final class RealtimeClient implements AutoCloseable {
         }
     }
 
-    static String poll(BlockingQueue<String> kuyruk) {
+    public static String poll(BlockingQueue<String> kuyruk) {
         try {
             return kuyruk.poll(BEKLEME_SANIYE, TimeUnit.SECONDS);
         } catch (InterruptedException kesildi) {

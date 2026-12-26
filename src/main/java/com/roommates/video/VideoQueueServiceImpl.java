@@ -15,6 +15,7 @@ import com.roommates.common.error.ResourceNotFoundException;
 import com.roommates.common.event.QueueChanged;
 import com.roommates.common.event.RoomEvent;
 import com.roommates.common.event.RoomEventType;
+import com.roommates.common.event.VideoWithdrawn;
 import com.roommates.room.Room;
 import com.roommates.room.RoomAccess;
 import com.roommates.room.RoomMembership;
@@ -156,6 +157,8 @@ public class VideoQueueServiceImpl implements VideoQueueService {
         int eskiSira = video.getPosition();
         int videoSayisi = videoDeposu.countByRoomId(roomId);
 
+        // Silmeden önce: sonrasında veritabanı yüklü videoyu kendisi boşaltır ve dinleyici bunu göremez.
+        olayYayinci.publishEvent(new VideoWithdrawn(roomId, videoId));
         videoDeposu.delete(video);
         videoDeposu.shiftPositions(roomId, eskiSira + 1, videoSayisi, -1);
         kuyrukDegisti(roomId, videoId);
@@ -166,6 +169,10 @@ public class VideoQueueServiceImpl implements VideoQueueService {
         VideoResponse sonraki = VideoResponse.from(videoDeposu.update(video));
         if (!sonraki.equals(onceki)) {
             kuyrukDegisti(sonraki.roomId(), sonraki.id());
+        }
+        // Ekleyen kendi videosunu değiştirebilir, ama çalanı değiştirememeli.
+        if (!sonraki.youtubeVideoId().equals(onceki.youtubeVideoId())) {
+            olayYayinci.publishEvent(new VideoWithdrawn(sonraki.roomId(), sonraki.id()));
         }
         return sonraki;
     }

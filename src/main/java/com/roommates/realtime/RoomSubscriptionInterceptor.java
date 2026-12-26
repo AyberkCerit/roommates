@@ -21,14 +21,16 @@ import com.roommates.room.RoomAccess;
 
 /**
  * Adı geçmeyen her şey reddedilir. Abonelik yalnız aşağıdaki üç hedefedir (joker yok); oda hedefleri o anki
- * üyelik ister. İstemciden SEND şimdilik hiçbir adrese kabul edilmez: aracı adresine ({@code /topic},
- * {@code /queue}, {@code /user}) gönderilen kare sahte olay olurdu, {@code /app} altında da henüz eşleme yok.
+ * üyelik ister. İstemciden SEND yalnız {@code /app/rooms/{id}/playback} adresine kabul edilir (yetkiyi servis oda
+ * kilidi altında denetler; ret bağlantıyı kapatmaz): aracı adresine ({@code /topic}, {@code /queue},
+ * {@code /user}) gönderilen kare sahte olay olurdu.
  */
 @Component
 public class RoomSubscriptionInterceptor implements ChannelInterceptor {
     private static final String KENDI_HATA_KUYRUGU = "/user/queue/errors";
     private static final Pattern ODA_HEDEFI =
             Pattern.compile("(?:/topic/rooms/([1-9]\\d{0,17})/events|/app/rooms/([1-9]\\d{0,17})/state)");
+    private static final Pattern OYNATMA_KOMUTU = Pattern.compile("/app/rooms/[1-9]\\d{0,17}/playback");
 
     private final RoomAccess odaErisimi;
     private final TransactionTemplate okuma;
@@ -54,11 +56,19 @@ public class RoomSubscriptionInterceptor implements ChannelInterceptor {
             aboneligiDenetle(basliklar, abonelik);
         } else if (tur == SimpMessageType.UNSUBSCRIBE) {
             baglantilar.unsubscribe(basliklar.getSessionId(), abonelikNumarasi(basliklar));
+        } else if (tur == SimpMessageType.MESSAGE) {
+            gonderimiDenetle(basliklar.getDestination());
         } else if (tur != SimpMessageType.CONNECT && tur != SimpMessageType.DISCONNECT
                 && tur != SimpMessageType.HEARTBEAT) {
             throw new StompRefusedException(StompRefusedException.IZIN_YOK);
         }
         return kare;
+    }
+
+    private static void gonderimiDenetle(String hedef) {
+        if (hedef == null || !OYNATMA_KOMUTU.matcher(hedef).matches()) {
+            throw new StompRefusedException(StompRefusedException.IZIN_YOK);
+        }
     }
 
     // Spring id'siz kareyi cevapsız bırakır ve bütün başlıklarıyla ERROR olarak günlüğe yazar.
