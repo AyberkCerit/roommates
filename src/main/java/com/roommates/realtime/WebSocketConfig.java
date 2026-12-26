@@ -12,6 +12,7 @@ import org.springframework.core.task.SyncTaskExecutor;
 import org.springframework.messaging.simp.config.ChannelRegistration;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;
 import org.springframework.scheduling.TaskScheduler;
+import org.springframework.util.unit.DataSize;
 import org.springframework.web.socket.config.annotation.EnableWebSocketMessageBroker;
 import org.springframework.web.socket.config.annotation.StompEndpointRegistry;
 import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerConfigurer;
@@ -31,6 +32,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     private final RoomSubscriptionInterceptor abonelikKesicisi;
     private final WebSocketSessions baglantilar;
     private final HandshakeCheckInterceptor elSikismaDenetimi;
+    private final DataSize gonderimArabellegi;
 
     public WebSocketConfig(@Value("${roommates.cors.allowed-origins}") List<String> izinliKaynaklar,
                            // Zamanlayıcıyı bu ayarı okuyan yapılandırma açar; döngü olmasın diye tembel.
@@ -38,7 +40,9 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                            StompAuthInterceptor kimlikKesicisi,
                            RoomSubscriptionInterceptor abonelikKesicisi,
                            WebSocketSessions baglantilar,
-                           HandshakeCheckInterceptor elSikismaDenetimi) {
+                           HandshakeCheckInterceptor elSikismaDenetimi,
+                           @Value("${roommates.realtime.send-buffer-size}") DataSize gonderimArabellegi) {
+        this.gonderimArabellegi = gonderimArabellegi;
         this.izinliKaynaklar = izinliKaynaklar.toArray(String[]::new);
         this.aracininZamanlayicisi = aracininZamanlayicisi;
         this.kimlikKesicisi = kimlikKesicisi;
@@ -99,7 +103,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
         // Yazamayan istemci bırakılır; gelen kare en çok 8 KB.
         tasima.setMessageSizeLimit(8 * 1024)
                 .setSendTimeLimit(10_000)
-                .setSendBufferSizeLimit(512 * 1024)
+                .setSendBufferSizeLimit(Math.toIntExact(gonderimArabellegi.toBytes()))
                 .addDecoratorFactory(baglantilar);
     }
 }

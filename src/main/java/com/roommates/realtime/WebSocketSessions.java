@@ -13,10 +13,8 @@ import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
 import jakarta.annotation.PreDestroy;
-import jakarta.websocket.CloseReason;
 import jakarta.websocket.Session;
 
-import org.apache.tomcat.websocket.WsSession;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -49,14 +47,18 @@ import com.roommates.common.event.RoomEventType;
  * <p>Erişim iki adımda biter. Commit'ten <em>önce</em> kişiye gönderim durdurulur: commit ile kapatma arasında
  * başka bir isteğin olayı yayınlanabilir. Transaction bitince bağlantıları kapatılır.
  *
- * <p>Sınırlar ({@code roommates.realtime}) aşılırsa yeni gelen geri çevrilir, var olanlar kalır.
+ * <p>Sınırlar ({@code roommates.realtime}) aşılırsa yeni gelen geri çevrilir, var olanlar kalır. Bir bağlantının
+ * yeri, kapatılmasına karar verildiğinde değil, bağlantı bırakıldığında boşalır.
  */
 @Component
 public class WebSocketSessions implements WebSocketHandlerDecoratorFactory {
     static final String SINIR_DOLU = "Bağlantı sınırı aşıldı";
     private static final Logger logYazici = LoggerFactory.getLogger(WebSocketSessions.class);
 
+    private static final Long SOKET_SURESI_MS = 5_000L;
+
     private final Clock saat;
+    private final Duration kapananBekletme;
     private final Duration baglanmaSuresi;
     private final int enFazlaBaglanti;
     private final int enFazlaBekleyen;
@@ -72,6 +74,8 @@ public class WebSocketSessions implements WebSocketHandlerDecoratorFactory {
     private final Object kilit = new Object();
     private final Map<Long, Integer> kullaniciSayilari = new HashMap<>();
     private int bekleyenSayisi;
+    // Sayımdan çıkmış ama Tomcat'in henüz bırakmamış olabileceği soketler.
+    private int kapananSayisi;
 
     public WebSocketSessions(
             Clock saat,
@@ -79,8 +83,10 @@ public class WebSocketSessions implements WebSocketHandlerDecoratorFactory {
             @Value("${roommates.realtime.max-connections}") int enFazlaBaglanti,
             @Value("${roommates.realtime.max-pending-connections}") int enFazlaBekleyen,
             @Value("${roommates.realtime.max-connections-per-user}") int enFazlaKullaniciBasina,
-            @Value("${roommates.realtime.max-subscriptions}") int enFazlaAbonelik) {
+            @Value("${roommates.realtime.max-subscriptions}") int enFazlaAbonelik,
+            @Value("${roommates.realtime.closing-hold}") Duration kapananBekletme) {
         this.saat = saat;
+        this.kapananBekletme = kapananBekletme;
         this.baglanmaSuresi = baglanmaSuresi;
         this.enFazlaBaglanti = enFazlaBaglanti;
         this.enFazlaBekleyen = enFazlaBekleyen;
@@ -103,9 +109,10 @@ public class WebSocketSessions implements WebSocketHandlerDecoratorFactory {
                 Baglanti baglanti = admit(session);
                 if (baglanti == null) {
                     // 1013 yerine 1008: Tomcat'in WebSocket istemcisi 1013'ü protokol hatası sayar.
-                    disconnect(session, CloseStatus.POLICY_VIOLATION.withReason(SINIR_DOLU));
+                    session.close(CloseStatus.POLICY_VIOLATION.withReason(SINIR_DOLU));
                     return;
                 }
+                shortenTomcatTimeouts(session);
                 super.afterConnectionEstablished(baglanti);
             }
 
@@ -132,23 +139,21 @@ public class WebSocketSessions implements WebSocketHandlerDecoratorFactory {
         };
     }
 
-    // Sunucu kapatırken istemcinin cevabını beklemez. Bekleseydi cevap vermeyen istemcinin bağlantısı,
-    // arabellekleriyle (~70 KB) Tomcat'te 30 saniye dururdu; sayımda ise artık yoktur ve sınırlar aşılırdı.
-    private static void disconnect(WebSocketSession session, CloseStatus status) throws IOException {
-        if (session instanceof NativeWebSocketSession sarmal
-                && sarmal.getNativeSession(Session.class) instanceof WsSession tomcat) {
-            CloseReason neden = new CloseReason(CloseReason.CloseCodes.getCloseCode(status.getCode()),
-                    status.getReason());
-            tomcat.doClose(neden, neden, true);
-        } else {
-            session.close(status);
+    // Tomcat'in varsayılanları: kapanışa cevap vermeyen soket 30, yazılamayan kare 20 saniye tutulur.
+    private static void shortenTomcatTimeouts(WebSocketSession session) {
+        if (session instanceof NativeWebSocketSession sarmal) {
+            Session yerel = sarmal.getNativeSession(Session.class);
+            if (yerel != null) {
+                yerel.getUserProperties().put("org.apache.tomcat.websocket.SESSION_CLOSE_TIMEOUT", SOKET_SURESI_MS);
+                yerel.getUserProperties().put("org.apache.tomcat.websocket.BLOCKING_SEND_TIMEOUT", SOKET_SURESI_MS);
+            }
         }
     }
 
     /** Yeni bağlantıya yer var mı: toplam ya da CONNECT'i bekleyen sınırı dolduysa yoktur. */
     boolean isFull() {
         synchronized (kilit) {
-            return baglantilar.size() >= enFazlaBaglanti || bekleyenSayisi >= enFazlaBekleyen;
+            return baglantilar.size() + kapananSayisi >= enFazlaBaglanti || bekleyenSayisi >= enFazlaBekleyen;
         }
     }
 
@@ -177,8 +182,22 @@ public class WebSocketSessions implements WebSocketHandlerDecoratorFactory {
                 bekleyenSayisi--;
             }
             baglanti.zamanlayici.cancel(false);
-            baglanti.freeUserSlot();
+            if (baglanti.userId != null) {
+                kullaniciSayilari.computeIfPresent(baglanti.userId, (id, sayi) -> sayi == 1 ? null : sayi - 1);
+            }
+            // Kapanışı sunucu başlattıysa Tomcat soketi, arabellekleriyle birlikte, istemci cevap verene ya da
+            // süresi dolana kadar tutar; hangisi olduğu bildirilmez. Bu süre boyunca toplam sınırdan sayılır.
+            if (baglanti.sunucuKapatti && kapananBekletme.isPositive()) {
+                kapananSayisi++;
+                zamanlayici.schedule(this::forgetClosed, kapananBekletme.toMillis(), TimeUnit.MILLISECONDS);
+            }
             return true;
+        }
+    }
+
+    private void forgetClosed() {
+        synchronized (kilit) {
+            kapananSayisi--;
         }
     }
 
@@ -308,10 +327,10 @@ public class WebSocketSessions implements WebSocketHandlerDecoratorFactory {
         private volatile Long userId;
         private volatile Instant expiresAt;
         private volatile boolean ended;
+        private volatile boolean sunucuKapatti;
         private final Set<String> abonelikler = ConcurrentHashMap.newKeySet();
         // Aşağıdakiler kilit altında değişir.
         private boolean accepted;
-        private boolean slotFreed;
         private ScheduledFuture<?> zamanlayici;
 
         private Baglanti(WebSocketSession session) {
@@ -340,23 +359,17 @@ public class WebSocketSessions implements WebSocketHandlerDecoratorFactory {
                     && metin.getPayload().contains("\"type\":\"ROOM_DELETED\"");
         }
 
-        // Kullanıcının yeri kapatma kararıyla boşalır: çıkarılan kişi hemen yeniden bağlanabilir.
-        private void freeUserSlot() {
-            if (userId != null && !slotFreed) {
-                slotFreed = true;
-                kullaniciSayilari.computeIfPresent(userId, (id, sayi) -> sayi == 1 ? null : sayi - 1);
-            }
-        }
-
         // Spring'in (ERROR karesinden sonra, gönderim sınırında) ve bu defterin bütün kapatmaları buradan geçer.
         @Override
         public void close() throws IOException {
-            close(CloseStatus.NORMAL);
+            sunucuKapatti = true;
+            super.close();
         }
 
         @Override
         public void close(CloseStatus status) throws IOException {
-            disconnect(getDelegate(), status);
+            sunucuKapatti = true;
+            super.close(status);
         }
 
         private void end() {
@@ -365,7 +378,6 @@ public class WebSocketSessions implements WebSocketHandlerDecoratorFactory {
                     return;
                 }
                 ended = true;
-                freeUserSlot();
             }
             // Yavaş istemcide kapatma, süren gönderimi bekleyebilir; isteği yapan beklemez.
             Thread.startVirtualThread(() -> {

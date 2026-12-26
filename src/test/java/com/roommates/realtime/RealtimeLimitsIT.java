@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.ApplicationContext;
+
 import com.roommates.realtime.RealtimeClient.Connection;
 import com.roommates.room.RoomType;
 import com.roommates.room.RoomVisibility;
@@ -25,6 +26,7 @@ import com.roommates.support.TestUsers.TestUser;
 /** Bağlantı sınırları ve kapanan bağlantının bırakılması; sınırlar testte küçüktür. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "roommates.realtime.connect-timeout=2s",
+        "roommates.realtime.closing-hold=0s",
         "roommates.realtime.max-connections=6",
         "roommates.realtime.max-pending-connections=3",
         "roommates.realtime.max-connections-per-user=2",

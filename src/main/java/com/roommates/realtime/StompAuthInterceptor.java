@@ -67,8 +67,7 @@ public class StompAuthInterceptor implements ChannelInterceptor {
     // Spring desteklemediği sürümü CONNECTED'ı yazarken fark eder; istemciye cevap gitmez.
     private void surumuDenetle(SimpMessageHeaderAccessor basliklar) {
         String surumler = basliklar.getFirstNativeHeader("accept-version");
-        if (surumler != null && !surumler.isEmpty()
-                && Arrays.stream(surumler.split(",")).noneMatch(SURUMLER::contains)) {
+        if (surumler == null || Arrays.stream(surumler.split(",")).noneMatch(SURUMLER::contains)) {
             throw new StompRefusedException("Desteklenmeyen STOMP sürümü");
         }
     }

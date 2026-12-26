@@ -129,6 +129,11 @@ roommates:
     max-connections-per-user: 10
     # Bir bağlantının abonelikleri.
     max-subscriptions: 50
+    # Sunucunun kapattığı bağlantı bu süre daha toplam sınırdan sayılır: istemci kapanışa cevap vermezse Tomcat
+    # soketi 5 saniye sonra, 10 saniyede bir yaptığı denetimde bırakır.
+    closing-hold: 15s
+    # Bir bağlantı için bekleyen gönderim sınırı; aşan istemci bırakılır, yeniden bağlanıp durumu okur.
+    send-buffer-size: 64KB
   study:
     default-focus-minutes: 25
     default-break-minutes: 5

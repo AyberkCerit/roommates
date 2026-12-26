@@ -290,22 +290,18 @@ class RealtimeIT extends AbstractIT {
                 .contains("\"status\":426", "\"message\":\"Desteklenmeyen WebSocket sürümü; 13 kullanın\"");
     }
 
-    // Tomcat kapatma karesine cevap bekleseydi bağlantı, sayımdan çıktıktan sonra da bellekte dururdu.
     @ParameterizedTest
-    @ValueSource(strings = {"CONNECT\naccept-version:1.2\n\n\0", "BILINMEYEN\n\n\0"})
-    void refusedClientThatDoesNotAnswerTheClose_isDisconnectedAtOnce(String kare, @LocalServerPort int port)
-            throws Exception {
-        try (Socket soket = new Socket("localhost", port)) {
-            soket.setSoTimeout(3_000);
-            OutputStream cikis = soket.getOutputStream();
-            cikis.write(("GET /ws HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
-                    + "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n")
-                    .getBytes(StandardCharsets.US_ASCII));
-            kareYaz(cikis, kare);
+    @ValueSource(strings = {"", "accept-version:", "accept-version: "})
+    void connectWithoutAStompVersion_isAnsweredWithAnError(String surumBasligi) {
+        try (RawSocket soket = new RawSocket(istemci.url())) {
+            if (surumBasligi.isEmpty()) {
+                soket.send("CONNECT", "Authorization:" + uye.bearer());
+            } else {
+                soket.send("CONNECT", surumBasligi, "Authorization:" + uye.bearer());
+            }
 
-            // Akışın sonu: sunucu TCP bağlantısını kapattı.
-            assertThat(new String(soket.getInputStream().readAllBytes(), StandardCharsets.UTF_8))
-                    .contains("ERROR");
+            assertThat(soket.awaitFrame()).startsWith("ERROR").contains("message:Desteklenmeyen STOMP sürümü");
+            soket.awaitClosed();
         }
     }
 
