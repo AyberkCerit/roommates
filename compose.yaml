@@ -59,11 +59,13 @@ services:
       timeout: 5s
       retries: 3
       start_period: 90s
+    # Süren istekler bitsin: Spring kapanırken en çok 30 saniye bekler.
+    stop_grace_period: 35s
     restart: unless-stopped
 
   # Yalnız "--profile ai" ile açılır. Modeller indirilmez, komutu README'dedir.
   ollama:
-    image: ollama/ollama
+    image: ollama/ollama:0.40.11
     profiles: ["ai"]
     volumes:
       - ollama-data:/root/.ollama

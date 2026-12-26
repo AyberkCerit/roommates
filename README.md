@@ -67,10 +67,10 @@ docker compose up --build -d
 | Komut | Ne yapar |
 |---|---|
 | `docker compose down` | Durdurur; veriler kalır |
-| `docker compose down -v` | Durdurur ve **bütün verileri siler** |
+| `docker compose down -v` | Durdurur ve **veritabanını siler**; indirilen koç modelleri kalır (`--profile ai` ile verilirse onlar da silinir) |
 | `docker compose up --build -d` | Yeniden açar; kod değiştiyse imajı yeniler |
 
-Uygulama yalnız bu bilgisayardan, 8080 portundan erişilir; port doluysa `.env`'de `APP_PORT=8081` verin. MySQL dışarıya açılmaz. `.env`'den yalnız `.env.example`'ın "İkisinde de" ve "Yalnız .env" bölümlerindeki değişkenler ile `TZ` (varsayılan `Europe/Istanbul`) ve `SPRING_AI_OLLAMA_BASE_URL` okunur. Aynı adlı bir kabuk değişkeni `.env`'deki değerin önüne geçer.
+Uygulama yalnız bu bilgisayardan, 8080 portundan erişilir; port doluysa `.env`'de `APP_PORT=8081` verin ve bu belgedeki adreslerde de onu kullanın (örnek veri: `BASE_URL=http://localhost:8081 scripts/demo-data.sh`). MySQL dışarıya açılmaz. `.env`'den yalnız `.env.example`'ın "İkisinde de" ve "Yalnız .env" bölümlerindeki değişkenler ile `TZ` (varsayılan `Europe/Istanbul`) ve `SPRING_AI_OLLAMA_BASE_URL` okunur. Aynı adlı bir kabuk değişkeni `.env`'deki değerin önüne geçer.
 
 **`prod` ve `dev`:** yukarıdaki komut [`prod` profiliyle](#canlı-ortam-profili) açar: örnek kullanıcı ve Swagger yoktur; ilk yönetici `admin`, `.env`'de `SEED_ADMIN_PASSWORD` verirseniz oluşur. Deneme ve gösterim için (örnek kullanıcılar, Swagger, Postman koleksiyonu, `scripts/demo-data.sh`) aynı imajı `dev` profiliyle açın:
 
@@ -93,7 +93,7 @@ docker compose --profile ai exec ollama ollama pull qwen3.5:4b
 docker compose --profile ai exec ollama ollama pull bge-m3
 ```
 
-Durdururken de `--profile ai` verin (`docker compose --profile ai down`), yoksa Ollama açık kalır. `dev` için iki `-f` seçeneğini bu komutlara da ekleyin. Konteynerdeki Ollama bu ayarlarla ekran kartını kullanmaz; yalnız işlemciyle cevap 60 saniyelik sınırı aşıp 503 dönebilir. Bu yol model indirilerek denenmedi.
+Durdururken de `--profile ai` verin (`docker compose --profile ai down`), yoksa Ollama açık kalır. `dev` için iki `-f` seçeneğini bu komutlara da ekleyin; modeller ortaktır, bu yüzden çıkan `volume ... already exists` uyarısı zararsızdır. Konteynerdeki Ollama bu ayarlarla ekran kartını kullanmaz; yalnız işlemciyle cevap 60 saniyelik sınırı aşıp 503 dönebilir. Bu yol model indirilerek denenmedi.
 
 ### Docker'sız kurulum
 
@@ -438,6 +438,7 @@ Vize sürümünün dolu veritabanı açılışta Flyway ile yeni şemaya taşın
 | `.env.local` değerleri okunmuyor ya da sonunda görünmez karakter var | IDE dosyayı okumaz; betikler Windows satır sonunu (CRLF) temizler, başka araç için LF ile kaydedin |
 | Koç 503 dönüyor | Ollama kapalı, model indirilmemiş ya da yavaş |
 | `required variable ... is missing a value` | Docker: `.env` yok ya da adı geçen değişken boş |
-| Docker derlemesi `UnknownHostException: repo.maven.apache.org` ile duruyor | Konteynerler bu ağın DNS sunucusuna erişemiyor. Linux'ta imajı `docker build --network=host -t roommates-app .` ile derleyin, sonra `--build` olmadan `docker compose up -d` |
+| Docker derlemesi `UnknownHostException: repo.maven.apache.org` ile duruyor | Konteynerler bu ağın DNS sunucusuna erişemiyor. Linux'ta imajı `docker build --network=host -t roommates-app .` ile derleyin, sonra `--build` olmadan açın: `docker compose up -d` (`dev` için `docker compose -f compose.yaml -f compose.dev.yaml up -d`) |
 | Docker'da `app` sürekli yeniden başlıyor, günlükte `Access denied for user` | Veritabanı parolaları ilk açılışta yazılır. Eski `DB_PASSWORD`'e dönün ya da `docker compose down -v` ile (veriler silinir) baştan kurun |
+| Docker'da `app` sürekli yeniden başlıyor, günlükte `is not allowed to connect to this MySQL server` ya da `Detected failed migration` | İlk kurulum yarıda kesilmiş (ör. bilgisayar kapanmış). Veri henüz yoksa `docker compose down -v` ile silip yeniden açın |
 | Docker'da `port is already allocated` ya da `address already in use` | `.env`'de `APP_PORT` ile başka port verin |
