@@ -373,8 +373,8 @@ Gereksinimler `MODÜL-NN` biçiminde numaralanır. "Sistem ... -malıdır" ifade
 
 - Oda ayarları ve geri bildirim değişiklikleri yayınlanmaz.
 - `/app/rooms/{roomId}/state` aboneliği bir kez `playback` (yalnız izleme odasında), `phase` (yalnız çalışan oturum varsa) ve `onlineUserIds` döner. İstemci önce olaylara, sonra duruma abone olur.
-- Bir istemci olayları yayınlandığı sırada alır; yakın zamanlı iki işlemin olayları farklı istemcilere farklı sırada gidebilir. Mesajlar `id`'ye, oynatma durumu `measuredAt`'e, diğer olaylar `at`'e göre sıralanır.
-- Bir kişiyle ilgili olarak abonelikten beri gelen olay, sonradan gelen durum cevabından üstündür; aynı kişiyle ilgili birkaç olaydan `at`'i en yeni olan geçerlidir. Olaylar neredeyse her zaman sırayla gelir, ama sunucu bunu garanti etmez.
+- Olaylar bir istemciye neredeyse her zaman yayınlandığı sırada ulaşır, ama sunucu bunu garanti etmez; yakın zamanlı iki işlemin olayları farklı istemcilere farklı sırada gidebilir. Mesajlar `id`'ye, oynatma durumu `measuredAt`'e, diğer olaylar `at`'e göre sıralanır.
+- Bir kişiyle ilgili olarak abonelikten beri gelen olay, sonradan gelen durum cevabından üstündür; aynı kişiyle ilgili birkaç olaydan `at`'i en yeni olan geçerlidir.
 
 **İş kuralları: ortak oynatma [F]**
 
