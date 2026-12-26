@@ -377,12 +377,14 @@ Başka hiçbir hedefe izin yoktur. Olay gövdesi `{"type", "roomId", "at", "payl
 | `PAUSE` | isteğe bağlı `videoId` | Konumu sunucu hesaplar |
 | `SEEK` | `positionSeconds`, isteğe bağlı `videoId` | |
 
-`positionSeconds` 0-86400'dür. `videoId` verilirse yüklü video olmalıdır (değilse 409). Hiçbir şey değiştirmeyen komut olay yayınlamaz.
+`positionSeconds` 0-86400'dür. `LOAD` kuyruktaki herhangi bir videoyu alır; `PLAY`, `PAUSE` ve `SEEK`'te `videoId` verilirse yüklü video olmalıdır (değilse 409). Hiçbir şey değiştirmeyen komut olay yayınlamaz.
 
 **Konum.** Oynatma durumu `{videoId, youtubeVideoId, playing, positionSeconds, measuredAt, serverTime}` alanlarıdır. `playing` yanlışsa konum `positionSeconds`'tır; doğruysa `positionSeconds` + (`serverTime` − `measuredAt`, en az 0) + cevabı aldığınızdan beri geçen süre.
 
 **Bilmeniz gerekenler**
 - İki istemci olayları farklı sırada görebilir. Mesajları `id`'ye, oynatma durumunu `measuredAt`'e (eskisini atın), diğer olayları `at`'e göre sıralayın.
+- Bir kişiyle ilgili olarak abonelikten beri gelen olay, sonradan gelen durum cevabından üstündür; aynı kişiyle ilgili birkaç olaydan `at`'i en yeni olan geçerlidir. Olaylar neredeyse her zaman sırayla gelir ama sunucu bunu garanti etmez.
+- Ayrılırken `DISCONNECT` gönderin: çevrimiçiliğiniz hemen biter; soketi siz kapatmazsanız sunucu `RECEIPT`'ten sonra kapatır.
 - `ERROR` karesi olmadan kapanan bağlantı "yeniden bağlan" demektir: token'ın süresi dolmuş, bir odadan çıkarılmış ya da geride kalmış (64 KB'tan fazla bekleyen gönderim) olabilirsiniz. Yeniden bağlanmadan önce **birkaç saniye bekleyin**: sunucunun kapattığı bağlantı 15 saniye daha hem toplam hem kullanıcı sınırından sayılır. Sonra durumu yeniden okuyun.
 - Sunucu dolu ise el sıkışma 503 döner; tarayıcı bunu yalnız kapanış kodu 1006 olarak görür.
 - Bozuk bir kare (ya da bozuk `content-type`) bağlantıyı sonlandırır. İstemciden gelen kare en çok 8 KB'dır.
@@ -521,7 +523,8 @@ Vize sürümünün dolu veritabanı açılışta Flyway ile yeni şemaya taşın
 - Elle yeniden yazılmış birinci soru, ikinci tur sorusu seçilirken aynı soru sayılmaz.
 - Çalışan bir çalışma oturumu silinirse o oturumun odak süresi geçmişten kaybolur.
 - Gerçek zamanlı kısım tek sunucu içindir: aracı ve çevrimiçi listesi bellektedir; yeniden başlatınca istemciler yeniden bağlanır. Oynatma durumu veritabanındadır, kaybolmaz.
-- Bağlantı sınırları geneldir, adres başına değil: art arda gelen çok sayıda reddedilen bağlantı (ör. geçersiz token) yeni gelenleri 15 saniyeye kadar dışarıda bırakabilir; açık bağlantılar kalır. Çaresi ters vekilde adres başına sınırdır (bu projenin dışında).
+- Abone olma ve abonelikten çıkma için hız sınırı yoktur: bir üye odayı çevrimiçilik olaylarıyla doldurabilir; sahip o üyeyi çıkarabilir.
+- Bağlantı sınırları geneldir, adres başına değil: art arda gelen çok sayıda reddedilen bağlantı (ör. geçersiz token ya da 10 bağlantı sınırındayken yeniden deneyip duran bir üye) yeni gelenleri 15 saniyeye kadar dışarıda bırakabilir; açık bağlantılar kalır. Çaresi ters vekilde adres başına sınırdır (bu projenin dışında).
 - Çıkış (logout) ucu yoktur; parola değişse de eski token süresi dolana kadar (en çok 60 dakika) geçerlidir. Devre dışı hesabın token'ı hemen reddedilir.
 - Giriş denemelerine hız sınırı yoktur.
 - PATCH ile alan boşaltılamaz (`null` "gönderilmedi" demektir); bunun için PUT kullanılır. PATCH gövdesinde `id` 400 döner.

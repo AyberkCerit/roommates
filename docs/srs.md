@@ -347,16 +347,16 @@ Gereksinimler `MODÜL-NN` biçiminde numaralanır. "Sistem ... -malıdır" ifade
 | ZMN-04 | Yayınlanan oynatma durumu, istemcinin kendi konumunu hesaplayabilmesi için sunucu zaman damgası taşımalıdır. | [F] |
 | ZMN-05 | Yeni bağlanan istemci, abone olduğu anda odanın güncel durumunu almalıdır. | [F] |
 | ZMN-06 | REST ile yapılan değişiklikler (mesaj, video kuyruğu, oturum durumu, üyelik) ilgili kanala da yayınlanmalıdır. REST veri yazar, WebSocket haber verir. | [F] |
-| ZMN-07 | Sistem odadaki çevrimiçi üyeleri izleyip listeleyebilmelidir. Çevrimiçi üye, o odanın kanalına açık WebSocket aboneliği olan üyedir. Liste üye listesinde (UYE-06) `online` alanıyla döner; giriş ve çıkışlar kanala yayınlanır. Haber vermeden kopan istemci, 10 saniyelik kalp atışı ayarıyla 30-40 saniye sonra düşer; bağlantısı kapanan hemen düşer. | [F] |
+| ZMN-07 | Sistem odadaki çevrimiçi üyeleri izleyip listeleyebilmelidir. Çevrimiçi üye, o odanın kanalına açık WebSocket aboneliği olan üyedir. Liste üye listesinde (UYE-06) `online` alanıyla döner; giriş ve çıkışlar kanala yayınlanır. `DISCONNECT` gönderen ya da bağlantısı kapanan hemen düşer; `DISCONNECT`'ten sonra istemci soketi kapatmazsa sunucu `RECEIPT`'i gönderip kapatır. Haber vermeden kopanın düşmesi kalp atışı sözüne bağlıdır (sunucu ayarı 10 saniyeyken): 10 saniyede bir ya da daha sık söz veren 30-40 saniye sonra; daha uzun aralık söz veren, o aralığın üç katı (en çok 10 saniye fazlası) sonra; söz vermeyen ancak TCP fark edince. | [F] |
 
 **İş kuralları: bağlantı [F]**
 - İstemci `/ws` adresine bağlanır. Kimlik yalnız STOMP `CONNECT` karesinin `Authorization: Bearer <token>` başlığındadır; REST ile aynı token kuralları geçerlidir. STOMP 1.0-1.2 kabul edilir.
 - İzinli abonelikler yalnız şunlardır: `/topic/rooms/{roomId}/events`, `/app/rooms/{roomId}/state`, `/user/queue/errors`; oda hedefleri o anki üyelik ister. İstemci yalnız `/app/rooms/{roomId}/playback` adresine gönderebilir. Başka her şey reddedilir. Reddedilen kare `ERROR` cevabı alır ve bağlantı kapanır; reddedilen oynatma komutu bağlantıyı kapatmaz.
 - Sunucu şu durumlarda bağlantıyı kapatır: token'ın süresi dolunca; kullanıcı herhangi bir odadan çıkınca ya da çıkarılınca (bütün bağlantıları); hesap devre dışı bırakılınca ya da silinince; oda silinince (`ROOM_DELETED` gönderildikten sonra); okumayan istemcinin bekleyen gönderimi 64 KB'ı aşınca. `ERROR` olmadan kapanan bağlantıda istemci birkaç saniye bekleyip yeniden bağlanır ve durumu yeniden okur.
-- Sınırlar (ayarlanabilir): toplam 1000 bağlantı, bunların 200'ü henüz `CONNECT` etmemiş, kullanıcı başına 10, bağlantı başına 50 abonelik; `CONNECT` için 10 saniye; gelen kare en çok 8 KB. Sunucunun kapattığı bağlantı 15 saniye daha hem toplam hem kullanıcı sınırından sayılır. Toplam sınır doluyken el sıkışma 503, geçersiz el sıkışma 400, desteklenmeyen WebSocket sürümü 426 döner (ortak gövde).
+- Sınırlar (ayarlanabilir): toplam 1000 bağlantı, bunların 200'ü henüz `CONNECT` etmemiş, kullanıcı başına 10, bağlantı başına 50 abonelik; `CONNECT` için 10 saniye; gelen kare en çok 8 KB. Sunucunun kapattığı bağlantı 15 saniye daha hem toplam hem kullanıcı sınırından sayılır. Toplam sınır ya da `CONNECT` etmemişlerin 200 yeri doluyken el sıkışma 503, geçersiz el sıkışma 400, desteklenmeyen WebSocket sürümü 426 döner (ortak gövde).
 
 **İş kuralları: olaylar ve durum [F]**
-- Olay yalnız işlem commit edildikten sonra yayınlanır: `{type, roomId, at, payload}`.
+- Olayın biçimi `{type, roomId, at, payload}`'dır. Bir işlemin yaptığı değişiklik yalnız commit edildikten sonra yayınlanır; işlemi olmayan `PHASE_CHANGED` ve `PRESENCE_CHANGED` hemen yayınlanır.
 
 | `type` | `payload` |
 |---|---|
@@ -374,6 +374,7 @@ Gereksinimler `MODÜL-NN` biçiminde numaralanır. "Sistem ... -malıdır" ifade
 - Oda ayarları ve geri bildirim değişiklikleri yayınlanmaz.
 - `/app/rooms/{roomId}/state` aboneliği bir kez `playback` (yalnız izleme odasında), `phase` (yalnız çalışan oturum varsa) ve `onlineUserIds` döner. İstemci önce olaylara, sonra duruma abone olur.
 - Bir istemci olayları yayınlandığı sırada alır; yakın zamanlı iki işlemin olayları farklı istemcilere farklı sırada gidebilir. Mesajlar `id`'ye, oynatma durumu `measuredAt`'e, diğer olaylar `at`'e göre sıralanır.
+- Bir kişiyle ilgili olarak abonelikten beri gelen olay, sonradan gelen durum cevabından üstündür; aynı kişiyle ilgili birkaç olaydan `at`'i en yeni olan geçerlidir. Olaylar neredeyse her zaman sırayla gelir, ama sunucu bunu garanti etmez.
 
 **İş kuralları: ortak oynatma [F]**
 
@@ -384,13 +385,14 @@ Gereksinimler `MODÜL-NN` biçiminde numaralanır. "Sistem ... -malıdır" ifade
 | `PAUSE` | `videoId` isteğe bağlı | Sunucunun hesapladığı konumda durdurur |
 | `SEEK` | `positionSeconds` zorunlu | Konuma atlar |
 
-- Komutu yalnız moderatör ve sahip gönderir (ZMN-03). Ret `/user/queue/errors` kuyruğuna `{status, message}` olarak yalnız gönderen bağlantıya gider: olmayan oda veya odada olmayan video 404; üye değil, rol yetmiyor ya da hesap devre dışı 403; izleme odası değil, eksik ya da geçersiz alan 400; yüklü video yok ya da `videoId` yüklü olan değil 409.
+- Komutu yalnız moderatör ve sahip gönderir (ZMN-03). Ret `/user/queue/errors` kuyruğuna `{status, message}` olarak yalnız gönderen bağlantıya gider: olmayan oda veya odada olmayan video 404; üye değil, rol yetmiyor ya da hesap devre dışı 403; izleme odası değil, eksik ya da geçersiz alan 400; yüklü video yok ya da (`LOAD` dışında) `videoId` yüklü olan değil 409.
 - `positionSeconds` 0-86400 arasındadır. Bir şeyi değiştirmeyen komut olay yayınlamaz ve etkinlik sayılmaz.
 - Durum `videoId`, `youtubeVideoId`, `playing`, `positionSeconds`, `measuredAt`, `serverTime` alanlarıdır. İstemcinin konumu: oynamıyorsa `positionSeconds`; oynuyorsa `positionSeconds` + (`serverTime` − `measuredAt`, en az 0) + cevabı aldığından beri geçen süre. `measuredAt` her değişiklikte ilerler; hiç video yüklenmemiş odada `null`'dır.
 
 **Bilinen sınırlar [F]**
 - Aracı ve çevrimiçi listesi bellektedir: tek sunucu desteklenir; yeniden başlatınca istemciler yeniden bağlanır.
-- Bağlantı sınırları geneldir, adres başına değildir. Art arda gelen çok sayıda reddedilen bağlantı (ör. geçersiz token) yeni gelenleri 15 saniyeye kadar dışarıda bırakabilir; açık bağlantılar kalır. Çaresi ters vekilde adres başına sınırdır; bu projenin dışındadır.
+- Abone olma ve abonelikten çıkma için hız sınırı yoktur: bir üye odayı `PRESENCE_CHANGED` olaylarıyla doldurabilir. Sahip o üyeyi çıkarabilir.
+- Bağlantı sınırları geneldir, adres başına değildir. Art arda gelen çok sayıda reddedilen bağlantı (ör. geçersiz token ya da kullanıcı sınırındayken yeniden deneyip duran bir üye) yeni gelenleri 15 saniyeye kadar dışarıda bırakabilir; açık bağlantılar kalır. Çaresi ters vekilde adres başına sınırdır; bu projenin dışındadır.
 
 ### 3.9 Yapay zekâ destekli özellik (YZ)
 
