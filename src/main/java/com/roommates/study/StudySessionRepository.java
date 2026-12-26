@@ -18,6 +18,9 @@ public interface StudySessionRepository {
 
     boolean existsByRoomIdAndStatus(Long roomId, StudySessionStatus status);
 
+    /** Odada en fazla bir oturum çalışır. */
+    Optional<StudySession> findRunningByRoomId(Long roomId);
+
     List<StudySession> findAll();
 
     StudySession update(StudySession session);

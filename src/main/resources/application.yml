@@ -99,6 +99,13 @@ logging:
     org.springframework.web.method.HandlerMethod: info
     # DEBUG'da model sunucusuna giden gövdenin tamamını (konu, odak, notlar) yazar.
     org.springframework.web.client.DefaultRestClient: info
+    # WebSocket ve STOMP sınıfları DEBUG'da kareleri (mesaj metni, CONNECT'teki token) yazar.
+    org.springframework.messaging: info
+    org.springframework.web.socket: info
+    org.springframework.web.SimpLogging: info
+    # Reddedilen her kare için ERROR yazar; reddi istemci ERROR karesinde alır, beklenmeyen hatayı
+    # StompErrorHandler kaydeder.
+    org.springframework.web.socket.messaging.StompSubProtocolHandler: "off"
     # İndeks kurulurken her parça için bir INFO satırı yazar.
     org.springframework.ai.vectorstore.SimpleVectorStore: warn
     # Her başarısız çağrıda yığın iziyle model sunucusunun cevabını yazar; hatayı koç kendisi bildirir.

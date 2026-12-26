@@ -65,6 +65,18 @@ public class StudySessionRepositoryImpl implements StudySessionRepository {
     }
 
     @Override
+    public Optional<StudySession> findRunningByRoomId(Long roomId) {
+        return entityManager
+                .createQuery("SELECT s FROM StudySession s WHERE s.room.id = :roomId AND s.status = :status "
+                        + "ORDER BY s.id", StudySession.class)
+                .setParameter("roomId", roomId)
+                .setParameter("status", StudySessionStatus.RUNNING)
+                .setMaxResults(1)
+                .getResultList().stream()
+                .findFirst();
+    }
+
+    @Override
     public List<StudySession> findAll() {
         return entityManager
                 .createQuery("SELECT s FROM StudySession s ORDER BY s.id", StudySession.class)

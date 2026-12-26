@@ -24,6 +24,8 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
 @EnableMethodSecurity
 public class SecurityConfig {
     private static final String GIRIS_VE_KAYIT = "/api/auth/**";
+    // WebSocket el sıkışması; kimlik STOMP CONNECT karesinden gelir (realtime.StompAuthInterceptor).
+    private static final String WEBSOCKET = "/ws";
 
     private final JsonAuthenticationEntryPoint girisHatasiYazici;
     private final JsonAccessDeniedHandler yetkiHatasiYazici;
@@ -59,6 +61,7 @@ public class SecurityConfig {
         http.authorizeHttpRequests(kurallar -> kurallar
 
                 .requestMatchers("/error").permitAll()
+                .requestMatchers(HttpMethod.GET, WEBSOCKET).permitAll()
                 .requestMatchers(GIRIS_VE_KAYIT).permitAll()
                 .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll()
@@ -77,12 +80,13 @@ public class SecurityConfig {
         return http.build();
     }
 
-    // Giriş ve kayıtta token'a bakılmaz: her isteğe eski token'ını ekleyen istemci yeniden giriş yapabilmeli.
+    // Giriş, kayıt ve el sıkışmada token'a bakılmaz: her isteğe eski token'ını ekleyen istemci yeniden giriş yapabilmeli.
     // Eşleştirici yetki kuralındakiyle aynıdır; token yalnız herkese açık olan bu yollarda yok sayılır.
     private BearerTokenResolver tokenOkuyucu() {
         RequestMatcher girisVeKayit = PathPatternRequestMatcher.withDefaults().matcher(GIRIS_VE_KAYIT);
+        RequestMatcher elSikisma = PathPatternRequestMatcher.withDefaults().matcher(WEBSOCKET);
         BearerTokenResolver basliktanOkuyan = new DefaultBearerTokenResolver();
-        return istek -> girisVeKayit.matches(istek) ? null : basliktanOkuyan.resolve(istek);
+        return istek -> girisVeKayit.matches(istek) || elSikisma.matches(istek) ? null : basliktanOkuyan.resolve(istek);
     }
 
     @Bean

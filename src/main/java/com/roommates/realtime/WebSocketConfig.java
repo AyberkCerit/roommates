@@ -1,0 +1,104 @@
+package com.roommates.realtime;
+
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.core.task.SyncTaskExecutor;
+import org.springframework.messaging.simp.config.ChannelRegistration;
+import org.springframework.messaging.simp.config.MessageBrokerRegistry;
+import org.springframework.scheduling.TaskScheduler;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
+import org.springframework.web.socket.config.annotation.EnableWebSocketMessageBroker;
+import org.springframework.web.socket.config.annotation.StompEndpointRegistry;
+import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerConfigurer;
+import org.springframework.web.socket.config.annotation.WebSocketTransportRegistration;
+
+/**
+ * STOMP uç noktası ve basit aracı. {@code @EnableWebSocketSecurity} kullanılmaz (D10); yetki iki kesicidedir.
+ */
+@Configuration
+@EnableWebSocketMessageBroker
+public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
+    private static final long KALP_ATISI_MS = 10_000;
+
+    private final String[] izinliKaynaklar;
+    private final TaskScheduler aracininZamanlayicisi;
+    private final StompAuthInterceptor kimlikKesicisi;
+    private final RoomSubscriptionInterceptor abonelikKesicisi;
+    private final WebSocketSessions baglantilar;
+
+    public WebSocketConfig(@Value("${roommates.cors.allowed-origins}") List<String> izinliKaynaklar,
+                           // Zamanlayıcıyı bu ayarı okuyan yapılandırma açar; döngü olmasın diye tembel.
+                           @Lazy @Qualifier("messageBrokerTaskScheduler") TaskScheduler aracininZamanlayicisi,
+                           StompAuthInterceptor kimlikKesicisi,
+                           RoomSubscriptionInterceptor abonelikKesicisi,
+                           WebSocketSessions baglantilar) {
+        this.izinliKaynaklar = izinliKaynaklar.toArray(String[]::new);
+        this.aracininZamanlayicisi = aracininZamanlayicisi;
+        this.kimlikKesicisi = kimlikKesicisi;
+        this.abonelikKesicisi = abonelikKesicisi;
+        this.baglantilar = baglantilar;
+    }
+
+    /** Liste boşsa yalnız aynı kaynak ve {@code Origin} göndermeyen istemciler kabul edilir (REST gibi). */
+    @Override
+    public void registerStompEndpoints(StompEndpointRegistry uclar) {
+        uclar.addEndpoint("/ws").setAllowedOrigins(izinliKaynaklar);
+        uclar.setErrorHandler(new StompErrorHandler());
+    }
+
+    @Override
+    public void configureMessageBroker(MessageBrokerRegistry araci) {
+        araci.enableSimpleBroker("/topic", "/queue")
+                .setHeartbeatValue(new long[] {KALP_ATISI_MS, KALP_ATISI_MS})
+                .setTaskScheduler(aracininZamanlayicisi)
+                // Seçici, istemcinin gönderdiği bir ifadeyi sunucuda çalıştırır; kapalı.
+                .setSelectorHeaderName(null);
+        araci.setApplicationDestinationPrefixes("/app");
+        // Her istemci olayları yayınlandığı sırada alır.
+        araci.setPreservePublishOrder(true);
+    }
+
+    /**
+     * Gelen kareler bağlantının kendi iş parçacığında, sırayla işlenir: olay aboneliği durum aboneliğinden önce
+     * kaydedilir ve kesicinin reddi ERROR karesi olur. {@code preserveReceiveOrder} sırayı korur ama reddi
+     * yalnız günlüğe yazar (kareyle birlikte), istemciye bildirmez.
+     */
+    @Override
+    public void configureClientInboundChannel(ChannelRegistration kanal) {
+        kanal.executor(new SyncTaskExecutor());
+        kanal.interceptors(kimlikKesicisi, abonelikKesicisi);
+    }
+
+    /**
+     * Giden kareleri yazan iş parçacıkları. Verilmezse Boot uygulamadaki tek görev yürütücüsünü, yani
+     * {@code @Scheduled} havuzunu seçer ve yavaş bir istemci çalışma sayaçlarını durdururdu. Takılan bir istemci
+     * bir iş parçacığını en çok Tomcat'in gönderim süresi kadar (20 sn) tutar.
+     */
+    @Bean
+    public ThreadPoolTaskExecutor stompOutboundExecutor() {
+        ThreadPoolTaskExecutor yurutucu = new ThreadPoolTaskExecutor();
+        yurutucu.setThreadNamePrefix("ws-out-");
+        yurutucu.setCorePoolSize(16);
+        yurutucu.setAllowCoreThreadTimeOut(true);
+        return yurutucu;
+    }
+
+    @Override
+    public void configureClientOutboundChannel(ChannelRegistration kanal) {
+        kanal.executor(stompOutboundExecutor());
+    }
+
+    @Override
+    public void configureWebSocketTransport(WebSocketTransportRegistration tasima) {
+        // Yazamayan istemci bırakılır; gelen kare en çok 8 KB.
+        tasima.setMessageSizeLimit(8 * 1024)
+                .setSendTimeLimit(10_000)
+                .setSendBufferSizeLimit(512 * 1024)
+                .addDecoratorFactory(baglantilar);
+    }
+}

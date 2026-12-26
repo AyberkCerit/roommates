@@ -11,6 +11,7 @@ import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -18,6 +19,7 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import com.roommates.common.event.AccountAccessEnded;
 import com.roommates.common.error.InvalidRequestException;
 import com.roommates.common.error.ResourceNotFoundException;
 import com.roommates.common.web.PageQuery;
@@ -42,6 +44,7 @@ public class UserServiceImpl implements UserService {
     private final UserUniqueness benzersizlik;
     private final LastAdminGuard yoneticiKorumasi;
     private final UserEraser kullaniciSilici;
+    private final ApplicationEventPublisher olayYayinci;
 
     public UserServiceImpl(UserRepository kullaniciDeposu,
                            RoleRepository rolDeposu,
@@ -49,7 +52,8 @@ public class UserServiceImpl implements UserService {
                            Clock saat,
                            UserUniqueness benzersizlik,
                            LastAdminGuard yoneticiKorumasi,
-                           UserEraser kullaniciSilici) {
+                           UserEraser kullaniciSilici,
+                           ApplicationEventPublisher olayYayinci) {
         this.kullaniciDeposu = kullaniciDeposu;
         this.rolDeposu = rolDeposu;
         this.parolaSifreleyici = parolaSifreleyici;
@@ -57,6 +61,7 @@ public class UserServiceImpl implements UserService {
         this.benzersizlik = benzersizlik;
         this.yoneticiKorumasi = yoneticiKorumasi;
         this.kullaniciSilici = kullaniciSilici;
+        this.olayYayinci = olayYayinci;
     }
 
     @Override
@@ -118,6 +123,7 @@ public class UserServiceImpl implements UserService {
         benzersizlik.checkEmail(istek.email(), id);
         Set<Role> roller = rolleriBul(istek.roles());
 
+        devreDisiKalirsaDuyur(kullanici, istek.enabled());
         kullanici.setUsername(istek.username());
         kullanici.setPassword(parolaSifreleyici.encode(istek.password()));
         kullanici.setEmail(istek.email());
@@ -161,6 +167,7 @@ public class UserServiceImpl implements UserService {
             kullanici.setRoles(rolleriBul(istek.roles()));
         }
         if (istek.enabled() != null) {
+            devreDisiKalirsaDuyur(kullanici, istek.enabled());
             kullanici.setEnabled(istek.enabled());
         }
 
@@ -186,6 +193,13 @@ public class UserServiceImpl implements UserService {
         ornekKullaniciOlustur("ayse", aysePassword, "Ayşe", true, Set.of(Role.USER));
         ornekKullaniciOlustur("mehmet", mehmetPassword, "Mehmet", true, Set.of(Role.USER));
         ornekKullaniciOlustur("pasif", inactivePassword, "Pasif Kullanıcı", false, Set.of(Role.USER));
+    }
+
+    // Açık bağlantılar kapansın; yalnız etkin hesap pasifleşirse.
+    private void devreDisiKalirsaDuyur(User kullanici, boolean aktifOlacak) {
+        if (kullanici.isEnabled() && !aktifOlacak) {
+            olayYayinci.publishEvent(new AccountAccessEnded(kullanici.getId()));
+        }
     }
 
     private User kullaniciyiBul(Long id) {

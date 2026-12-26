@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.roommates.common.error.ConflictException;
+import com.roommates.common.event.AccountAccessEnded;
 import com.roommates.common.error.ResourceNotFoundException;
 import com.roommates.common.event.MemberRemoved;
 import com.roommates.common.event.RoomEvent;
@@ -110,6 +111,7 @@ public class AccountEraser implements UserEraser {
         // Odasız oturumda kalan son kişi buysa oturuma artık kimse ulaşamaz (SRS §5.3). Kişinin sütunu veritabanında
         // boşaldıktan sonra silinir; sahip olunan odalar yukarıda silindiği için onların oturumları da listededir.
         List<Long> odasizMulakatlar = mulakatDeposu.findIdsWithoutRoomByParticipant(userId);
+        olayYayinci.publishEvent(new AccountAccessEnded(userId));
         kullaniciDeposu.delete(kullanici);
         kullaniciDeposu.flush();
         if (!odasizMulakatlar.isEmpty()) {
