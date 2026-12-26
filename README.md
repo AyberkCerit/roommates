@@ -484,6 +484,8 @@ $env:TEST_DB_PASSWORD = 'seçtiğiniz-parola'
 
 `TEST_DB_URL` veritabanı adı içermez. Testler Ollama istemez.
 
+Yük testleri (`perf/`) ve SRS §6.2 performans gereksinimlerinin ölçülmüş sonuçları: [docs/performans.md](docs/performans.md).
+
 ## Canlı ortam profili
 
 Docker Compose uygulamayı bu profille açar ([Docker ile kurulum](#docker-ile-kurulum)). `SPRING_PROFILES_ACTIVE=prod` ile:
