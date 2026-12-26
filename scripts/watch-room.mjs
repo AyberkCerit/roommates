@@ -37,11 +37,14 @@ const ADRES = (process.env.BASE_URL || 'http://localhost:8080').replace(/\/+$/, 
 
 let soket, kalp, yenidenDeneme, token, oynatma, sonCevap, bitti = false;
 const uyeler = new Map();
+// Kareler geldiği sırayla işlenir: üye listesi okunurken sonraki olay öne geçmesin.
+let kuyruk = Promise.resolve();
+const sirayla = (is) => { kuyruk = kuyruk.then(is).catch((hata) => yaz('HATA', temiz(hata.message))); };
 
 const saat = (an) => new Date(an ?? Date.now()).toLocaleTimeString('tr-TR');
 const yaz = (tur, metin, an) => console.log(`${saat(an)}  ${tur.padEnd(20)} ${metin}`);
 // Başkasının yazdığı metindeki denetim karakterleri terminale gitmesin.
-const temiz = (metin) => String(metin).replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ');
+const temiz = (metin) => String(metin).replace(/[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069]/g, ' ');
 const kisi = (id) => (uyeler.has(id) ? `${uyeler.get(id)} (#${id})` : `kullanıcı #${id}`);
 const sure = (sn) => `${Math.floor(sn / 60)}:${String(Math.floor(sn % 60)).padStart(2, '0')}`;
 // Mikrosaniyeli sunucu zamanlarını karşılaştırılabilir metne çevirir.
@@ -74,6 +77,7 @@ async function api(yol, govde) {
     method: govde ? 'POST' : 'GET',
     headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) },
     body: govde && JSON.stringify(govde),
+    signal: AbortSignal.timeout(5_000), // yanıtsız istek sıradaki kareleri bekletmesin
   });
   const veri = await cevap.json().catch(() => ({}));
   if (!cevap.ok) throw Object.assign(new Error(veri.message ?? `HTTP ${cevap.status}`), { kod: cevap.status });
@@ -133,7 +137,7 @@ function kareAl(kare) {
     const hata = JSON.parse(govde);
     yaz('HATA', `${hata.status}: ${temiz(hata.message)}`);
   } else if (basliklar.subscription === 'olay') {
-    olayAl(JSON.parse(govde));
+    return olayAl(JSON.parse(govde));
   } else if (basliklar.subscription === 'durum') {
     const { playback, phase, onlineUserIds } = JSON.parse(govde);
     yaz('DURUM', `çevrimiçi: ${onlineUserIds.map(kisi).join(', ')}`);
@@ -181,10 +185,11 @@ async function baglan() {
   yeni.onmessage = ({ data }) => {
     sonVeri = Date.now();
     const kare = String(data).replace(/^[\r\n]+/, ''); // yalnız satır sonu: sunucunun kalp atışı
-    if (kare && soket === yeni) kareAl(kare);
+    if (kare) sirayla(() => soket === yeni && kareAl(kare));
   };
   // ERROR karesi gelmeden kapanan bağlantı ret değildir: yeniden bağlanılır.
-  yeni.onclose = () => { if (soket === yeni) koptu('bağlantı kapandı'); };
+  // Kapanış da sıraya girer: önce gelen kareler (ör. ROOM_DELETED) işlenir.
+  yeni.onclose = () => sirayla(() => soket === yeni && koptu('bağlantı kapandı'));
   yeni.onerror = () => {}; // ardından onclose gelir
   let sayac = 0;
   kalp = setInterval(() => {
