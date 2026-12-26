@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Sürüm** | 1.4 |
-| **Tarih** | 2026-12-25 |
+| **Sürüm** | 1.5 |
+| **Tarih** | 2026-12-26 |
 | **Ders** | YZMSEC319 Sunucu Uygulama Geliştirme (Dr. Öğr. Üyesi Samet Tonyalı) |
 | **Ekip** | Şevval (A), Pınar (B), Adem (C), Ayberk (D) |
 | **Yapı** | IEEE Std 830-1998 bölümlerine göre |
@@ -258,6 +258,7 @@ Gereksinimler `MODÜL-NN` biçiminde numaralanır. "Sistem ... -malıdır" ifade
 - Üye olmayan kullanıcı mesaj yazamaz ve okuyamaz (403). Odadan ayrılmış kişi eski mesajlarını da düzenleyemez ve silemez.
 - Düzenlemeyi yalnız yazar yapar. Tek mesaj `GET /api/rooms/{roomId}/messages/{messageId}` ile getirilir; başka odanın mesajı 404 döner.
 - Hesabı silinen yazarın mesajı `authorId: null` ve "Silinmiş kullanıcı" adıyla döner.
+- Yeni ve düzenlenen mesajın olayı REST cevabıyla aynı gövdeyi, silme olayı yalnız mesaj numarasını taşır (§3.8).
 
 ### 3.5 İzleme odası ve video kuyruğu (VID)
 
@@ -276,6 +277,7 @@ Gereksinimler `MODÜL-NN` biçiminde numaralanır. "Sistem ... -malıdır" ifade
 - Sıra numarası 1'den başlar ve boşluksuzdur. Eklemede geçerli sıra 1 ile kuyruk boyu + 1 arası, taşımada 1 ile kuyruk boyu arasıdır; dışındaki değer 400 döner. Kaydırma işlemleri tek transaction içindedir.
 - YouTube video kimliği 11 karakterdir (`[A-Za-z0-9_-]`). Başlık 1–200 karakterdir.
 - Başka odaya ait bir video, bu odanın yolu üzerinden istenirse 404 döner.
+- [F] Yüklü video silinirse ya da YouTube kimliği değiştirilirse oynatma durumu aynı işlemde boşalır ve `PLAYBACK_CHANGED` yayınlanır.
 
 ### 3.6 Çalışma odası (CAL)
 
@@ -345,7 +347,50 @@ Gereksinimler `MODÜL-NN` biçiminde numaralanır. "Sistem ... -malıdır" ifade
 | ZMN-04 | Yayınlanan oynatma durumu, istemcinin kendi konumunu hesaplayabilmesi için sunucu zaman damgası taşımalıdır. | [F] |
 | ZMN-05 | Yeni bağlanan istemci, abone olduğu anda odanın güncel durumunu almalıdır. | [F] |
 | ZMN-06 | REST ile yapılan değişiklikler (mesaj, video kuyruğu, oturum durumu, üyelik) ilgili kanala da yayınlanmalıdır. REST veri yazar, WebSocket haber verir. | [F] |
-| ZMN-07 | Sistem odadaki çevrimiçi üyeleri izleyip listeleyebilmelidir. Çevrimiçi üye, o odanın kanalına açık WebSocket aboneliği olan üyedir. Liste üye listesinde (UYE-06) `online` alanıyla döner; giriş ve çıkışlar kanala yayınlanır. | [F] |
+| ZMN-07 | Sistem odadaki çevrimiçi üyeleri izleyip listeleyebilmelidir. Çevrimiçi üye, o odanın kanalına açık WebSocket aboneliği olan üyedir. Liste üye listesinde (UYE-06) `online` alanıyla döner; giriş ve çıkışlar kanala yayınlanır. Haber vermeden kopan istemci, 10 saniyelik kalp atışı ayarıyla 30-40 saniye sonra düşer; bağlantısı kapanan hemen düşer. | [F] |
+
+**İş kuralları: bağlantı [F]**
+- İstemci `/ws` adresine bağlanır. Kimlik yalnız STOMP `CONNECT` karesinin `Authorization: Bearer <token>` başlığındadır; REST ile aynı token kuralları geçerlidir. STOMP 1.0-1.2 kabul edilir.
+- İzinli abonelikler yalnız şunlardır: `/topic/rooms/{roomId}/events`, `/app/rooms/{roomId}/state`, `/user/queue/errors`; oda hedefleri o anki üyelik ister. İstemci yalnız `/app/rooms/{roomId}/playback` adresine gönderebilir. Başka her şey reddedilir. Reddedilen kare `ERROR` cevabı alır ve bağlantı kapanır; reddedilen oynatma komutu bağlantıyı kapatmaz.
+- Sunucu şu durumlarda bağlantıyı kapatır: token'ın süresi dolunca; kullanıcı herhangi bir odadan çıkınca ya da çıkarılınca (bütün bağlantıları); hesap devre dışı bırakılınca ya da silinince; oda silinince (`ROOM_DELETED` gönderildikten sonra); okumayan istemcinin bekleyen gönderimi 64 KB'ı aşınca. `ERROR` olmadan kapanan bağlantıda istemci birkaç saniye bekleyip yeniden bağlanır ve durumu yeniden okur.
+- Sınırlar (ayarlanabilir): toplam 1000 bağlantı, bunların 200'ü henüz `CONNECT` etmemiş, kullanıcı başına 10, bağlantı başına 50 abonelik; `CONNECT` için 10 saniye; gelen kare en çok 8 KB. Sunucunun kapattığı bağlantı 15 saniye daha hem toplam hem kullanıcı sınırından sayılır. Toplam sınır doluyken el sıkışma 503, geçersiz el sıkışma 400, desteklenmeyen WebSocket sürümü 426 döner (ortak gövde).
+
+**İş kuralları: olaylar ve durum [F]**
+- Olay yalnız işlem commit edildikten sonra yayınlanır: `{type, roomId, at, payload}`.
+
+| `type` | `payload` |
+|---|---|
+| `MESSAGE_CREATED`, `MESSAGE_UPDATED` | mesaj |
+| `MESSAGE_DELETED` | mesaj numarası |
+| `QUEUE_CHANGED` | `videoId` |
+| `SESSION_CHANGED` | `sessionId`, `kind` (`STUDY`, `INTERVIEW`) |
+| `PHASE_CHANGED` | `sessionId`, `phase` (`kind`, `round`, `remainingSeconds`) |
+| `PARTICIPANTS_CHANGED` | `sessionId`, `userId` |
+| `MEMBERS_CHANGED`, `MEMBER_REMOVED` | `userId` (çıkarılma nedeni yayınlanmaz) |
+| `PRESENCE_CHANGED` | `userId`, `online` (abone kendi olayını da alır; istemci tanımadığı numarayı yok sayar) |
+| `PLAYBACK_CHANGED` | oynatma durumu |
+| `ROOM_DELETED` | boş |
+
+- Oda ayarları ve geri bildirim değişiklikleri yayınlanmaz.
+- `/app/rooms/{roomId}/state` aboneliği bir kez `playback` (yalnız izleme odasında), `phase` (yalnız çalışan oturum varsa) ve `onlineUserIds` döner. İstemci önce olaylara, sonra duruma abone olur.
+- Bir istemci olayları yayınlandığı sırada alır; yakın zamanlı iki işlemin olayları farklı istemcilere farklı sırada gidebilir. Mesajlar `id`'ye, oynatma durumu `measuredAt`'e, diğer olaylar `at`'e göre sıralanır.
+
+**İş kuralları: ortak oynatma [F]**
+
+| `action` | Alanlar | Etki |
+|---|---|---|
+| `LOAD` | `videoId` zorunlu, `positionSeconds` isteğe bağlı (yoksa 0) | Video duraklatılmış yüklenir |
+| `PLAY` | `videoId`, `positionSeconds` isteğe bağlı | Oynatır |
+| `PAUSE` | `videoId` isteğe bağlı | Sunucunun hesapladığı konumda durdurur |
+| `SEEK` | `positionSeconds` zorunlu | Konuma atlar |
+
+- Komutu yalnız moderatör ve sahip gönderir (ZMN-03). Ret `/user/queue/errors` kuyruğuna `{status, message}` olarak yalnız gönderen bağlantıya gider: olmayan oda veya odada olmayan video 404; üye değil, rol yetmiyor ya da hesap devre dışı 403; izleme odası değil, eksik ya da geçersiz alan 400; yüklü video yok ya da `videoId` yüklü olan değil 409.
+- `positionSeconds` 0-86400 arasındadır. Bir şeyi değiştirmeyen komut olay yayınlamaz ve etkinlik sayılmaz.
+- Durum `videoId`, `youtubeVideoId`, `playing`, `positionSeconds`, `measuredAt`, `serverTime` alanlarıdır. İstemcinin konumu: oynamıyorsa `positionSeconds`; oynuyorsa `positionSeconds` + (`serverTime` − `measuredAt`, en az 0) + cevabı aldığından beri geçen süre. `measuredAt` her değişiklikte ilerler; hiç video yüklenmemiş odada `null`'dır.
+
+**Bilinen sınırlar [F]**
+- Aracı ve çevrimiçi listesi bellektedir: tek sunucu desteklenir; yeniden başlatınca istemciler yeniden bağlanır.
+- Bağlantı sınırları geneldir, adres başına değildir. Art arda gelen çok sayıda reddedilen bağlantı (ör. geçersiz token) yeni gelenleri 15 saniyeye kadar dışarıda bırakabilir; açık bağlantılar kalır. Çaresi ters vekilde adres başına sınırdır; bu projenin dışındadır.
 
 ### 3.9 Yapay zekâ destekli özellik (YZ)
 
@@ -468,7 +513,7 @@ Sistemin kendi kullanıcı arayüzü yoktur. API, Swagger UI (`/swagger-ui.html`
 
 - REST: HTTP/1.1, JSON gövdeler (`application/json`), UTF-8. Zamanlar ISO 8601, UTC.
 - Kimlik: vizede `Authorization: Basic`, finalde `Authorization: Bearer <JWT>`.
-- WebSocket [F]: `/ws` uç noktası, STOMP. Abonelik kanalları `/topic/rooms/{roomId}/...`, istemci olayları `/app/rooms/{roomId}/...`.
+- WebSocket [F]: `/ws` uç noktası, STOMP. Olaylar `/topic/rooms/{roomId}/events`, durum `/app/rooms/{roomId}/state`, hatalar `/user/queue/errors`, oynatma komutu `/app/rooms/{roomId}/playback` (§3.8).
 
 ### 4.4 Ortak hata modeli
 
@@ -494,10 +539,11 @@ Her hata, durum kodundan bağımsız olarak aynı gövdeyle döner. Tek istisna,
 | 403 | Kimlik doğru ama yetki yok |
 | 404 | Kayıt veya `/api` altında yol yok |
 | 405 / 406 / 415 | Desteklenmeyen metot, kabul türü, gövde türü |
+| 426 | Desteklenmeyen WebSocket sürümü [F] |
 | 409 | Benzersizlik çakışması, dolu oda, ikinci geri bildirim, silinemeyen kayıt, kaydın aynı anda başka bir istekle değiştirilmesi |
 | 429 | Yapay zekâ istek sınırı aşıldı [F] |
 | 500 | Beklenmeyen hata (ayrıntı yalnız log'da) |
-| 503 | Dil modeli sağlayıcısına ulaşılamadı [F] |
+| 503 | Dil modeli sağlayıcısına ulaşılamadı ya da WebSocket bağlantı sınırı dolu [F] |
 
 Bir istekte birden çok hata varsa sıra şudur: 401, okunamayan veya alan kuralına uymayan gövde (400), oda veya kayıt yok (404), yetki yok (403), alt kayıt yok (404), iş kuralı (400), çakışma (409). `/api/users` altında 403, gövdeden önce gelir.
 
@@ -522,7 +568,8 @@ Bir istekte birden çok hata varsa sıra şudur: 401, okunamayan veya alan kural
 | Davetler | `/api/rooms/{roomId}/invites`, `/api/rooms/{roomId}/invites/{inviteId}` (katılma `POST /api/rooms/{roomId}/members` ile, gövdede `inviteCode`) | [F] |
 | Mesajlar | `/api/rooms/{roomId}/messages`, `/api/rooms/{roomId}/messages/{messageId}` | [F] |
 | Video kuyruğu | `/api/rooms/{roomId}/videos`, `/api/rooms/{roomId}/videos/{videoId}` | [V] |
-| Oynatma durumu | `GET /api/rooms/{roomId}/playback` + WebSocket olayları | [F] |
+| Oynatma durumu | `GET /api/rooms/{roomId}/playback`; komutlar ve olaylar WebSocket ile (§3.8) | [F] |
+| Gerçek zamanlı bağlantı | `/ws` (STOMP) | [F] |
 | Çalışma oturumları | `/api/study-sessions`, `/api/study-sessions/{id}` | [V] |
 | Çalışma katılımcıları | `/api/study-sessions/{id}/participants`, `/api/study-sessions/{id}/participants/{userId}` | [F] |
 | Mülakat oturumları | `/api/interview-sessions`, `/api/interview-sessions/{id}` | [V] |
@@ -548,7 +595,7 @@ Uç noktaların ayrıntılı şeması Swagger'da tutulur; bu tablo yalnız kayna
 | RoomInvite | kod, son kullanma zamanı, iptal edildi mi, oluşturulma zamanı | oda, oluşturan | [F] |
 | Message | içerik, gönderilme zamanı, düzenlenme zamanı | oda, yazar (silinmişse boş) | [F] |
 | VideoQueueItem | YouTube kimliği, başlık, sıra, eklenme zamanı | oda, ekleyen | [V] |
-| PlaybackState | çalan video, oynuyor mu, konum (sn), ölçüm zamanı | oda (bire bir) | [F] |
+| PlaybackState | çalan video, oynuyor mu, konum (sn), ölçüm zamanı; satır ilk yüklemede oluşur, video silinirse boşalır | oda (bire bir) | [F] |
 | StudySession | başlık, odak/mola süresi, tur, durum, başlangıç zamanı | oda | [V] |
 | StudyParticipant | katılma zamanı, ayrılma zamanı; odası silinmişse oda adı, oturum başlığı, odak süresi | oturum, kullanıcı | [F] |
 | InterviewSession | konu, kategori, durum, planlanan zaman, `questionRound1`, `questionRound2`; odası silinmişse oda adı | oda, mülakatçı, aday | [V→F] |
@@ -570,6 +617,8 @@ Uç noktaların ayrıntılı şeması Swagger'da tutulur; bu tablo yalnız kayna
 | Mülakat ve geri bildirim geçmişi | Katılımcılardan en az birinin hesabı durdukça (ODA-11, HSP-10) |
 | Odak süresi geçmişi | Kullanıcı hesabını silene kadar (ODA-11, HSP-10) |
 | Mesajlar | Oda silinene kadar |
+| Oynatma durumu | Oda silinene kadar |
+| Çevrimiçi bilgisi | Saklanmaz; yalnız açık bağlantılardan hesaplanır |
 | Kullanıcı hesabı | Kullanıcı veya yönetici silene kadar |
 | Davet kodu | Oda silinene kadar (süresi geçmiş olsa da kayıt kalır) |
 | Log kayıtları | Ortama göre yapılandırılır; kişisel veri içermez |
@@ -739,3 +788,4 @@ Kontrol listesindeki 38 maddenin her biri vize tasarım belgesinin 12. bölümü
 | 1.2 | 2026-12-25 | Mülakatçıyı ve adayı değiştirme yetkisi daraltıldı (§3.10): aday kendini mülakatçı yapıp koçun önerisini okuyamaz. Bilgi notlarının nasıl yazıldığı açıklandı (§3.9). |
 | 1.3 | 2026-12-25 | Metin, Faz 1–4 denetimindeki farklara göre netleştirildi: final yol matrisi, hata sırası, öneri sınırının nasıl sayıldığı, engellenen kişinin gördükleri, bitmiş oturumların silinmemesi ve küçük istisnalar. Yeni özellik eklenmedi. |
 | 1.4 | 2026-12-25 | Sohbet, iki turlu mülakat ve geri bildirim, ortak çalışma zamanlayıcısı, geçmiş ve hesap silme uygulandığı gibi netleştirildi; etkin son yöneticinin korunması eklendi; bilinen sınırlar yazıldı. |
+| 1.5 | 2026-12-26 | Gerçek zamanlı kısım (WebSocket bağlantısı, olaylar, ortak oynatma, çevrimiçi üyeler) uygulandığı gibi netleştirildi; bilinen sınırlar yazıldı. |
