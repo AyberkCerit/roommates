@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.roommates.common.error.ConflictException;
+import com.roommates.common.error.ForbiddenOperationException;
 import com.roommates.common.error.InvalidRequestException;
 import com.roommates.common.error.ResourceNotFoundException;
 import com.roommates.common.event.RoomEvent;
@@ -20,6 +21,8 @@ import com.roommates.playback.dto.PlaybackResponse;
 import com.roommates.room.Room;
 import com.roommates.room.RoomAccess;
 import com.roommates.room.RoomType;
+import com.roommates.user.User;
+import com.roommates.user.UserRepository;
 import com.roommates.video.VideoQueueItem;
 import com.roommates.video.VideoQueueItemRepository;
 
@@ -32,17 +35,20 @@ public class PlaybackServiceImpl implements PlaybackService {
     private final PlaybackRepository durumDeposu;
     private final VideoQueueItemRepository videoDeposu;
     private final RoomAccess odaErisimi;
+    private final UserRepository kullaniciDeposu;
     private final ApplicationEventPublisher olayYayinci;
     private final Clock saat;
 
     public PlaybackServiceImpl(PlaybackRepository durumDeposu,
                                VideoQueueItemRepository videoDeposu,
                                RoomAccess odaErisimi,
+                               UserRepository kullaniciDeposu,
                                ApplicationEventPublisher olayYayinci,
                                Clock saat) {
         this.durumDeposu = durumDeposu;
         this.videoDeposu = videoDeposu;
         this.odaErisimi = odaErisimi;
+        this.kullaniciDeposu = kullaniciDeposu;
         this.olayYayinci = olayYayinci;
         this.saat = saat;
     }
@@ -52,15 +58,17 @@ public class PlaybackServiceImpl implements PlaybackService {
     public PlaybackResponse state(Long roomId, Long userId) {
         izlemeOdasiOlmali(odaErisimi.requireMember(roomId, userId).getRoom());
         Instant simdi = Instant.now(saat);
-        return durumDeposu.findByRoomId(roomId)
-                .map(durum -> PlaybackResponse.from(durum, simdi))
-                .orElseGet(() -> PlaybackResponse.empty(simdi));
+        return PlaybackResponse.of(durumDeposu.findByRoomId(roomId), simdi);
     }
 
     @Override
     @Transactional
     public void execute(Long roomId, PlaybackCommand komut, Long userId) {
         Room oda = odaErisimi.lockRoom(roomId);
+        // Bağlantı CONNECT'te doğrulandı; hesap, komut kilidi beklerken kapatılmış olabilir.
+        if (!kullaniciDeposu.findById(userId).map(User::isEnabled).orElse(false)) {
+            throw new ForbiddenOperationException("Hesap devre dışı");
+        }
         odaErisimi.requireModerator(roomId, userId);
         izlemeOdasiOlmali(oda);
         if (komut.action() == null) {
@@ -118,8 +126,8 @@ public class PlaybackServiceImpl implements PlaybackService {
         }
 
         boolean oynuyor = durum.isPlaying();
-        // Gece boyu çalar bırakılan video sınırı aşabilir; saklanan konum aşmaz.
-        double konum = Math.min(durum.positionAt(simdi), EN_BUYUK_KONUM);
+        // Gece boyu çalar bırakılan video sınırı aşabilir; karşılaştırma bu değerle yapılır, saklanan konum aşmaz.
+        double konum = durum.positionAt(simdi);
         switch (komut.action()) {
             case PLAY -> {
                 if (oynuyor && komut.positionSeconds() == null) {
@@ -148,7 +156,7 @@ public class PlaybackServiceImpl implements PlaybackService {
             }
             case LOAD -> throw new IllegalStateException("LOAD ayrı işlenir");
         }
-        durum.change(durum.getVideo(), oynuyor, konum, simdi);
+        durum.change(durum.getVideo(), oynuyor, Math.min(konum, EN_BUYUK_KONUM), simdi);
         oda.touch(simdi);
         degisti(oda.getId(), durum, simdi);
     }

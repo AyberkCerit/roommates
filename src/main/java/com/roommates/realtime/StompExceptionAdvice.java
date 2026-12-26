@@ -1,9 +1,11 @@
 package com.roommates.realtime;
 
+import org.hibernate.exception.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.messaging.converter.MessageConversionException;
 import org.springframework.messaging.handler.annotation.MessageExceptionHandler;
@@ -62,6 +64,19 @@ public class StompExceptionAdvice {
     public StompErrorResponse busy(ConcurrencyFailureException hata) {
         logYazici.warn("Kilit çakışması (STOMP): {}", DatabaseErrorSummary.of(hata));
         return cevap(HttpStatus.CONFLICT, "Kayıt şu anda başka bir işlemle değişiyor, yeniden deneyin");
+    }
+
+    // REST'teki ayrım: kısıt ihlali 409, diğer veri hataları (kesilen ya da aralık dışı değer) 500.
+    @MessageExceptionHandler
+    @SendToUser(destinations = "/queue/errors", broadcast = false)
+    public StompErrorResponse integrity(DataIntegrityViolationException hata) {
+        for (Throwable neden = hata; neden != null; neden = neden.getCause()) {
+            if (neden instanceof ConstraintViolationException) {
+                logYazici.warn("Veritabanı kural hatası (STOMP): {}", DatabaseErrorSummary.of(hata));
+                return cevap(HttpStatus.CONFLICT, "Kayıt mevcut verilerle çakışıyor");
+            }
+        }
+        return unexpected(hata);
     }
 
     @MessageExceptionHandler

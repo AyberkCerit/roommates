@@ -11,12 +11,15 @@ import static org.springframework.http.HttpMethod.POST;
 import static org.springframework.http.HttpMethod.PUT;
 
 import java.nio.charset.StandardCharsets;
+import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -25,6 +28,7 @@ import javax.sql.DataSource;
 
 import com.jayway.jsonpath.JsonPath;
 
+import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,6 +44,7 @@ import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -197,15 +202,19 @@ class PlaybackIT extends AbstractIT {
         oturum.gonder("{\"action\":\"PAUSE\"}");
         oturum.gonder("{\"action\":\"SEEK\",\"positionSeconds\":0}");
         oturum.gonder("{\"action\":\"LOAD\",\"videoId\":" + video + "}");
-        String sonraki = oturum.komut("{\"action\":\"PLAY\"}");
+        oncekilerIslensin(oturum);
+        assertThat(sonEtkinlik()).isEqualTo(once);
+        assertThat(oturum.olaylar).isEmpty();
 
+        String sonraki = oturum.komut("{\"action\":\"PLAY\"}");
         assertThat((Boolean) JsonPath.read(sonraki, "$.payload.playing")).isTrue();
+        Instant oynatma = sonEtkinlik();
+        assertThat(oynatma).isAfter(once);
         saat.advance(Duration.ofSeconds(1));
         oturum.gonder("{\"action\":\"PLAY\"}");
-        assertThat((Boolean) JsonPath.read(oturum.komut("{\"action\":\"PAUSE\"}"), "$.payload.playing")).isFalse();
+        oncekilerIslensin(oturum);
+        assertThat(sonEtkinlik()).isEqualTo(oynatma);
         assertThat(oturum.olaylar).isEmpty();
-        assertThat(oturum.hatalar).isEmpty();
-        assertThat(sonEtkinlik()).isAfter(once);
     }
 
     @Test
@@ -235,6 +244,32 @@ class PlaybackIT extends AbstractIT {
         assertThat(ikinci).isAfter(ilk);
         assertThat(olcum(durdu)).isAfter(ikinci);
         assertThat(konum(durdu, "$.payload")).isZero();
+    }
+
+    @Test
+    void parallelCommandsOfTwoModerators_areOrdered() throws Exception {
+        Oturum izleyen = baglan(uye);
+        Oturum birinci = baglan(sahip);
+        birinci.yukle(video);
+        Oturum ikinci = baglan(moderator);
+        assertThat(izleyen.sonrakiOlay("PLAYBACK_CHANGED")).contains("\"playing\":false");
+        int adet = 10;
+
+        CompletableFuture<Void> digeri = CompletableFuture.runAsync(() -> atla(ikinci, 1000, adet));
+        atla(birinci, 2000, adet);
+        digeri.get(10, TimeUnit.SECONDS);
+
+        Map<Instant, Double> olaylar = new TreeMap<>();
+        for (int i = 0; i < 2 * adet; i++) {
+            String olay = izleyen.sonrakiOlay("PLAYBACK_CHANGED");
+            olaylar.put(olcum(olay), konum(olay, "$.payload"));
+        }
+        // Harita aynı ölçüm anlarını birleştirirdi.
+        assertThat(olaylar).hasSize(2 * adet);
+        Instant enYeni = ((TreeMap<Instant, Double>) olaylar).lastKey();
+        PlaybackResponse okunan = durum(uye);
+        assertThat(okunan.measuredAt()).isEqualTo(enYeni);
+        assertThat(okunan.positionSeconds()).isEqualTo(olaylar.get(enYeni));
     }
 
     // --- Yetki ---
@@ -334,6 +369,26 @@ class PlaybackIT extends AbstractIT {
         assertThat(satirSayisi()).isZero();
     }
 
+    /** Kilidi beklerken hesabı kapatılan kişinin komutu uygulanmaz. */
+    @Test
+    void disabledAccount_cannotControl_evenWhenItWasAlreadyWaiting() {
+        PlaybackService servis = baglam.getBean(PlaybackService.class);
+        var islem = new TransactionTemplate(baglam.getBean(PlatformTransactionManager.class));
+
+        CompletableFuture<Void> bekleyen = RoomLock.whileRequestWaits(odaDeposu, islem, oda,
+                () -> {
+                    servis.execute(oda, new PlaybackCommand(PlaybackCommand.Action.LOAD, video, null),
+                            moderator.id());
+                    return null;
+                },
+                () -> veritabani.update("UPDATE users SET enabled = 0 WHERE id = ?", moderator.id()));
+
+        assertThatThrownBy(() -> bekleyen.get(30, TimeUnit.SECONDS))
+                .hasCauseInstanceOf(ForbiddenOperationException.class)
+                .hasMessageContaining("Hesap devre dışı");
+        assertThat(satirSayisi()).isZero();
+    }
+
     // --- Geçersiz komut ---
 
     @ParameterizedTest
@@ -378,6 +433,23 @@ class PlaybackIT extends AbstractIT {
         assertThat(konum(atladi, "$.payload")).isEqualTo(sinir);
         saat.advance(Duration.ofSeconds(10));
         assertThat(konum(oturum.komut("{\"action\":\"PAUSE\"}"), "$.payload")).isEqualTo(Math.min(sinir + 10, 86_400));
+    }
+
+    @Test
+    void seekToTheLimit_isAChange_whenThePlayingVideoHasRunPastIt() {
+        Oturum oturum = baglan(sahip);
+        oturum.yukle(video);
+        saat.advance(Duration.ofSeconds(1));
+        oturum.komut("{\"action\":\"PLAY\",\"positionSeconds\":86400}");
+        saat.advance(Duration.ofSeconds(100));
+
+        oturum.gonder("{\"action\":\"SEEK\",\"positionSeconds\":86400}");
+        oncekilerIslensin(oturum);
+
+        String atladi = oturum.olaylar.poll();
+        assertThat(atladi).as("SEEK olayı").isNotNull();
+        assertThat(konum(atladi, "$.payload")).isEqualTo(86_400);
+        assertThat(durum(uye).measuredAt()).isEqualTo(olcum(atladi));
     }
 
     /** REST gibi: bilinmeyen alan yok sayılır. */
@@ -538,6 +610,19 @@ class PlaybackIT extends AbstractIT {
         assertThat(baglanti.isOpen()).isTrue();
     }
 
+    @Test
+    void constraintViolation_isAnsweredLikeOverRest() {
+        var neden = new ConstraintViolationException("kısıt", new SQLException("x", "23000", 1062), "uk");
+        doThrow(new DataIntegrityViolationException("x", neden)).when(durumServisi).state(oda, uye.id());
+        Connection baglanti = istemci.connect(uye.bearer());
+        BlockingQueue<String> hatalar = baglanti.subscribe(HATALAR);
+        RealtimeClient.letTheServerFinishWriting();
+
+        baglanti.subscribe("/app/rooms/" + oda + "/state");
+
+        hata(hatalar, 409, "Kayıt mevcut verilerle çakışıyor");
+    }
+
     /** GVN-03: aynı veritabanıyla yeni açılan uygulama durumu okur. */
     @Test
     void state_survivesARestart() {
@@ -573,6 +658,21 @@ class PlaybackIT extends AbstractIT {
     }
 
     // --- Yardımcılar ---
+
+    private void atla(Oturum oturum, int ilk, int adet) {
+        for (int i = 0; i < adet; i++) {
+            oturum.gonder("{\"action\":\"SEEK\",\"positionSeconds\":" + (ilk + i) + "}");
+        }
+    }
+
+    /**
+     * Bir bağlantının kareleri sırayla işlenir ve olay commit ile kuyruğa girer: bu hata geldiğinde önceki komutlar
+     * bitmiştir.
+     */
+    private void oncekilerIslensin(Oturum oturum) {
+        oturum.gonder("{}");
+        oturum.hata(400, "action boş olamaz");
+    }
 
     /** Odaya abone, hata kuyruğunu dinleyen bağlantı. */
     private Oturum baglan(TestUser kisi) {

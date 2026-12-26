@@ -36,9 +36,7 @@ public class RoomStateServiceImpl implements RoomStateService {
         Instant simdi = Instant.now(saat);
         PlaybackResponse oynatma = null;
         if (tur == RoomType.WATCH) {
-            oynatma = oynatmaDeposu.findByRoomId(roomId)
-                    .map(durum -> PlaybackResponse.from(durum, simdi))
-                    .orElseGet(() -> PlaybackResponse.empty(simdi));
+            oynatma = PlaybackResponse.of(oynatmaDeposu.findByRoomId(roomId), simdi);
         }
         return new RoomStateResponse(oynatma, oturumDeposu.findRunningByRoomId(roomId)
                 .map(oturum -> StudyClock.phaseAt(oturum.getStartedAt(), oturum.getFocusMinutes(),

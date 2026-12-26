@@ -30,8 +30,8 @@ public class PlaybackController {
     @GetMapping
     @Operation(summary = "İzleme odasının oynatma durumunu getir (yalnız oda üyeleri)",
             description = "positionSeconds, measuredAt anındaki konumdur. Oynuyorsa istemci buna "
-                    + "serverTime - measuredAt ile cevabı aldığından beri geçen süreyi ekler. Hiç video "
-                    + "yüklenmediyse videoId null, playing false, konum 0 döner. Komutlar WebSocket ile "
+                    + "serverTime - measuredAt (negatifse 0) ile cevabı aldığından beri geçen süreyi ekler. "
+                    + "Hiç video yüklenmediyse videoId null, playing false, konum 0 döner. Komutlar WebSocket ile "
                     + "/app/rooms/{roomId}/playback adresine gönderilir.")
     @ApiResponse(responseCode = "200", description = "Durum döndü")
     @ApiResponse(responseCode = "400", description = "Geçersiz numara ya da oda izleme odası değil",
