@@ -51,7 +51,8 @@ import com.roommates.common.event.RoomEventType;
  * başka bir isteğin olayı yayınlanabilir. Transaction bitince bağlantıları kapatılır.
  *
  * <p>Sınırlar ({@code roommates.realtime}) aşılırsa yeni gelen geri çevrilir, var olanlar kalır. Bir bağlantının
- * yeri, kapatılmasına karar verildiğinde değil, bağlantı bırakıldığında boşalır.
+ * yeri, kapatılmasına karar verildiğinde değil, bağlantı bırakıldığında boşalır; sunucunun kapattığınınki
+ * ({@code closing-hold}) kadar sonra.
  *
  * <p>Çevrimiçilik de buradan okunur: kişi, bağlantılarından birinin odanın olaylarına aboneliği sürdükçe
  * çevrimiçidir. Kapatma kararı verilen bağlantının abonelikleri hemen sona erer. Değişimler, oldukları sırayla
@@ -207,22 +208,31 @@ public class WebSocketSessions implements WebSocketHandlerDecoratorFactory {
                 bekleyenSayisi--;
             }
             baglanti.zamanlayici.cancel(false);
-            if (baglanti.userId != null) {
-                kullaniciSayilari.computeIfPresent(baglanti.userId, (id, sayi) -> sayi == 1 ? null : sayi - 1);
-            }
             // Kapanışı sunucu başlattıysa Tomcat soketi, arabellekleriyle birlikte, istemci cevap verene ya da
-            // süresi dolana kadar tutar; hangisi olduğu bildirilmez. Bu süre boyunca toplam sınırdan sayılır.
+            // süresi dolana kadar tutar; hangisi olduğu bildirilmez. Bu süre boyunca hem toplam hem kullanıcı
+            // sınırından sayılır: yalnız toplamdan sayılsa bir üye ayrılıp yeniden katılarak toplamı doldururdu.
+            Long userId = baglanti.userId;
             if (baglanti.sunucuKapatti && kapananBekletme.isPositive()) {
                 kapananSayisi++;
-                zamanlayici.schedule(this::forgetClosed, kapananBekletme.toMillis(), TimeUnit.MILLISECONDS);
+                zamanlayici.schedule(() -> forgetClosed(userId), kapananBekletme.toMillis(), TimeUnit.MILLISECONDS);
+            } else {
+                freeUserPlace(userId);
             }
             return baglanti;
         }
     }
 
-    private void forgetClosed() {
+    private void forgetClosed(Long userId) {
         synchronized (kilit) {
             kapananSayisi--;
+            freeUserPlace(userId);
+        }
+    }
+
+    /** {@code kilit} altında; kimliği doğrulanmamış bağlantının ({@code null}) kullanıcı yeri yoktur. */
+    private void freeUserPlace(Long userId) {
+        if (userId != null) {
+            kullaniciSayilari.computeIfPresent(userId, (id, sayi) -> sayi == 1 ? null : sayi - 1);
         }
     }
 

@@ -113,6 +113,59 @@ class WebSocketSessionsTest {
         tekYerli.shutdown();
     }
 
+    // Yoksa bir üye, soketlerini açıp ayrılıp yeniden katılarak toplam sınırı saniyeler içinde doldururdu.
+    @Test
+    void userKeepsThePlaceOfAServerClosedSocket_asLongAsTheTotalDoes() throws Exception {
+        WebSocketSessions sinirli = new WebSocketSessions(Clock.systemUTC(), Duration.ofMinutes(1), 10, 10, 2, 1,
+                Duration.ofSeconds(1), olay -> { });
+        WebSocketHandler sayan = sinirli.decorate(alttaki);
+        List<WebSocketSession> eskiler = List.of(baglan(sinirli, sayan, "1"), baglan(sinirli, sayan, "2"));
+
+        sinirli.closeForUser(7L);
+        for (WebSocketSession eski : eskiler) {
+            verify(eski, timeout(5_000)).close(CloseStatus.POLICY_VIOLATION);
+            sayan.afterConnectionClosed(eski, CloseStatus.POLICY_VIOLATION);
+        }
+        sayan.afterConnectionEstablished(oturum("3"));
+
+        assertThatThrownBy(() -> sinirli.authenticate("3", 7L, Instant.now().plusSeconds(60)))
+                .isInstanceOf(StompRefusedException.class);
+        Instant son = Instant.now().plusSeconds(10);
+        while (sinirli.timerCount() > 1 && Instant.now().isBefore(son)) {
+            Thread.onSpinWait();
+        }
+        sinirli.authenticate("3", 7L, Instant.now().plusSeconds(60));
+        sinirli.shutdown();
+    }
+
+    @Test
+    void userKickedWithAFewTabs_connectsAgainAtOnce_andAClientCloseFreesThePlaceAtOnce() throws Exception {
+        WebSocketSessions sinirli = new WebSocketSessions(Clock.systemUTC(), Duration.ofMinutes(1), 10, 10, 3, 1,
+                Duration.ofMinutes(1), olay -> { });
+        WebSocketHandler sayan = sinirli.decorate(alttaki);
+        List<WebSocketSession> sekmeler = List.of(baglan(sinirli, sayan, "1"), baglan(sinirli, sayan, "2"));
+        sinirli.closeForUser(7L);
+        for (WebSocketSession sekme : sekmeler) {
+            verify(sekme, timeout(5_000)).close(CloseStatus.POLICY_VIOLATION);
+            sayan.afterConnectionClosed(sekme, CloseStatus.POLICY_VIOLATION);
+        }
+
+        // İki yer bekliyor, üçüncüsü boş: yeni sekme hemen açılır ve kendisi kapatınca yeri hemen boşalır.
+        for (int i = 3; i < 6; i++) {
+            sayan.afterConnectionClosed(baglan(sinirli, sayan, String.valueOf(i)), CloseStatus.NORMAL);
+        }
+        sinirli.shutdown();
+    }
+
+    private static WebSocketSession baglan(WebSocketSessions defter, WebSocketHandler sayan, String id)
+            throws Exception {
+        WebSocketSession oturum = oturum(id);
+        sayan.afterConnectionEstablished(oturum);
+        defter.authenticate(id, 7L, Instant.now().plusSeconds(60));
+        defter.accept(id);
+        return oturum;
+    }
+
     // Abonelik, bırakma ve kapanış aynı anda: durum değişimleri dönüşümlü yayınlanır ve geriye kayıt kalmaz.
     @Test
     void presence_staysConsistent_whenSubscribeUnsubscribeAndCloseRace() throws Exception {
