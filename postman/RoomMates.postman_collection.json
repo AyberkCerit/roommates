@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "40948fa0-82fd-5cbc-8a7e-1741bdf1bbfe",
     "name": "RoomMates",
-    "description": "RoomMates final koleksiyonu (JWT, PLT-09).\n\n1. İki dosyayı da içe aktarın: RoomMates.postman_collection.json ve RoomMates-local.postman_environment.json.\n2. Ortam olarak \"RoomMates Local\" seçin.\n3. Uygulamayı `dev` profiliyle başlatın.\n4. Koleksiyonu baştan sona çalıştırın; klasörler birbirine bağlıdır. 00 Giriş token'ları doldurur, 17 Temizlik koşunun açtıklarını siler. Katılım, iki turlu mülakat, geçmiş ve hesap silme klasörleri (09, 11, 12) yalnız koşunun açtığı iki hesapla çalışır. Koşu geride oda, oturum, mesaj ya da geçmiş bırakmaz: iki hesap da silinince tamamlanmış mülakat, geri bildirimi ve odak süresi de gider. Yalnız koçun çağrı kayıtları (günlük sınır için) kalır. Aynı veritabanında tekrar tekrar çalışır (SRD-05).\n\nOllama (`qwen3.5:4b` ve `bge-m3` modelleriyle) isteğe bağlıdır; yoksa koç istekleri atlanır. Bir koşu `ayse` kullanıcısının 20 günlük öneri hakkından 1 tanesini harcar.\n\nKomut: npx newman@6.2.3 run postman/RoomMates.postman_collection.json -e postman/RoomMates-local.postman_environment.json",
+    "description": "RoomMates final koleksiyonu (JWT, PLT-09).\n\n1. İki dosyayı da içe aktarın: RoomMates.postman_collection.json ve RoomMates-local.postman_environment.json.\n2. Ortam olarak \"RoomMates Local\" seçin.\n3. Uygulamayı `dev` profiliyle başlatın.\n4. Koleksiyonu baştan sona çalıştırın; klasörler birbirine bağlıdır. 00 Giriş token'ları doldurur, 17 Temizlik koşunun açtıklarını siler. Katılım, iki turlu mülakat, geçmiş ve hesap silme klasörleri (09, 11, 12) yalnız koşunun açtığı iki hesapla çalışır. Koşu geride oda, oturum, mesaj ya da geçmiş bırakmaz: iki hesap da silinince tamamlanmış mülakat, geri bildirimi ve odak süresi de gider. Yalnız koçun çağrı kayıtları (günlük sınır için) kalır. Aynı veritabanında tekrar tekrar çalışır (SRD-05).\n\nWebSocket (STOMP) kısmı koleksiyonda yoktur; yalnız `GET /api/rooms/{roomId}/playback` ve üyelerin `online` alanı buradadır. Canlı olaylar `scripts/watch-room.mjs` ile gösterilir: README, \"Gerçek zamanlı kısmı gösterme\".\n\nOllama (`qwen3.5:4b` ve `bge-m3` modelleriyle) isteğe bağlıdır; yoksa koç istekleri atlanır. Bir koşu `ayse` kullanıcısının 20 günlük öneri hakkından 1 tanesini harcar.\n\nKomut: npx newman@6.2.3 run postman/RoomMates.postman_collection.json -e postman/RoomMates-local.postman_environment.json",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -2335,7 +2335,8 @@
                   "    const g = pm.response.json();",
                   "    pm.expect(g.userId).to.eql(Number(pm.collectionVariables.get('mehmetId')));",
                   "    pm.expect(g.role).to.eql('MEMBER');",
-                  "});"
+                  "});",
+                  "pm.test('Katılma cevabında online false', () => pm.expect(pm.response.json().online).to.eql(false));"
                 ]
               }
             }
@@ -2477,7 +2478,8 @@
                   "    pm.expect(g.content).to.be.an('array');",
                   "    pm.expect(g).to.include.keys('page', 'size', 'totalElements', 'totalPages');",
                   "    pm.expect(g.content.map(u => u.userId + ':' + u.role)).to.have.members([pm.collectionVariables.get('ayseId') + ':OWNER', pm.collectionVariables.get('mehmetId') + ':MEMBER']);",
-                  "});"
+                  "});",
+                  "pm.test('Üyeler çevrimiçi bilgisi taşır; WebSocket bağlantısı olmayan çevrimdışıdır', () => pm.expect(pm.response.json().content.map(u => u.online)).to.eql([false, false]));"
                 ]
               }
             }
@@ -2515,7 +2517,8 @@
                   "    const g = pm.response.json();",
                   "    pm.expect(g.userId).to.eql(Number(pm.collectionVariables.get('mehmetId')));",
                   "    pm.expect(g.role).to.eql('MEMBER');",
-                  "});"
+                  "});",
+                  "pm.test('online false döner', () => pm.expect(pm.response.json().online).to.eql(false));"
                 ]
               }
             }
@@ -3976,6 +3979,96 @@
                   "    const g = pm.response.json();",
                   "    pm.expect(g.message).to.include('izleme odasına');",
                   "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Oynatma durumu",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/rooms/{{watchRoomId}}/playback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rooms",
+                "{{watchRoomId}}",
+                "playback"
+              ]
+            },
+            "description": "Ortak oynatma durumu; komutlar WebSocket ile gönderilir. VID-08, ZMN-04.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenMehmet}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 döner', () => pm.response.to.have.status(200));",
+                  "pm.test('Henüz video yüklenmedi', () => {",
+                  "    const g = pm.response.json();",
+                  "    pm.expect(g).to.include({ videoId: null, youtubeVideoId: null, playing: false, positionSeconds: 0, measuredAt: null });",
+                  "    pm.expect(g.serverTime).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Oynatma durumu yalnız izleme odasında",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/rooms/{{studyRoomId}}/playback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rooms",
+                "{{studyRoomId}}",
+                "playback"
+              ]
+            },
+            "description": "Çalışma odasında 400.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAyse}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 döner', () => pm.response.to.have.status(400));",
+                  "pm.test('Mesaj nedeni söyler', () => pm.expect(pm.response.json().message).to.eql('Ortak oynatma yalnız izleme odasında yapılabilir'));"
                 ]
               }
             }
@@ -10398,6 +10491,48 @@
                   "pm.test('Mesaj nedeni söyler', () => {",
                   "    pm.expect(pm.response.json().message).to.include('yalnız oda üyeleri');",
                   "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "403 üye değil: oynatma durumu",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/rooms/{{watchRoomId}}/playback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rooms",
+                "{{watchRoomId}}",
+                "playback"
+              ]
+            },
+            "description": "Üye olmayan göremez. ZMN-01.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNew}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 döner', () => pm.response.to.have.status(403));"
                 ]
               }
             }
