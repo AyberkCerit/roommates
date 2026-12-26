@@ -23,6 +23,14 @@ import jakarta.websocket.Session;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
+import org.springframework.messaging.simp.SimpMessageType;
+import org.springframework.messaging.simp.broker.SimpleBrokerMessageHandler;
+import org.springframework.messaging.support.ExecutorSubscribableChannel;
+import org.springframework.messaging.support.MessageBuilder;
+import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.WebSocketHandler;
 import org.springframework.web.socket.WebSocketSession;
@@ -30,6 +38,7 @@ import org.springframework.web.socket.adapter.NativeWebSocketSession;
 
 import com.roommates.common.event.RoomEvent;
 import com.roommates.common.event.RoomEventType;
+import com.roommates.room.RoomAccess;
 
 class WebSocketSessionsTest {
     private final WebSocketSessions defter =
@@ -232,6 +241,82 @@ class WebSocketSessionsTest {
         yeni.subscribed("1", "b", 5L);
         assertThat(degisimler).containsExactly(new PresenceChange(5L, 7L, true), new PresenceChange(5L, 7L, false));
         yeni.shutdown();
+    }
+
+    // DISCONNECT'ten sonra Spring'in kendi kapatması bekletilir: istemci önce kapatırsa bu düzenli bir kapanıştır
+    // ve yeri hemen boşalır.
+    @Test
+    void clientThatClosesAfterDisconnect_usesNoPlaceAfterwards() throws Exception {
+        WebSocketSessions tekYerli = new WebSocketSessions(Clock.systemUTC(), Duration.ofMinutes(1), 1, 1, 1, 1,
+                Duration.ofMinutes(1), olay -> { });
+        WebSocketHandler sayan = tekYerli.decorate(alttaki);
+        WebSocketSession oturum = oturum("1");
+        sayan.afterConnectionEstablished(oturum);
+        // Alttaki işleyiciye verilen sarmalayıcı, Spring'in kapatmayı çağırdığı nesnedir.
+        ArgumentCaptor<WebSocketSession> sarmal = ArgumentCaptor.forClass(WebSocketSession.class);
+        verify(alttaki).afterConnectionEstablished(sarmal.capture());
+        tekYerli.authenticate("1", 7L, Instant.now().plusSeconds(60));
+        tekYerli.accept("1");
+
+        tekYerli.disconnecting("1");
+        sarmal.getValue().close(CloseStatus.PROTOCOL_ERROR);
+        verify(oturum, never()).close(any());
+        sayan.afterConnectionClosed(oturum, CloseStatus.NORMAL);
+
+        assertThat(tekYerli.isFull()).isFalse();
+        assertThat(tekYerli.timerCount()).isZero();
+        tekYerli.shutdown();
+    }
+
+    @Test
+    void clientThatStaysAfterDisconnect_isClosedByTheServer_andThenHoldsItsPlace() throws Exception {
+        WebSocketSessions tekYerli = new WebSocketSessions(Clock.systemUTC(), Duration.ofMinutes(1), 1, 1, 1, 1,
+                Duration.ofMinutes(1), olay -> { });
+        WebSocketHandler sayan = tekYerli.decorate(alttaki);
+        WebSocketSession oturum = oturum("1");
+        sayan.afterConnectionEstablished(oturum);
+        tekYerli.authenticate("1", 7L, Instant.now().plusSeconds(60));
+        tekYerli.accept("1");
+
+        tekYerli.disconnecting("1");
+
+        verify(oturum, timeout(5_000)).close(CloseStatus.NORMAL);
+        sayan.afterConnectionClosed(oturum, CloseStatus.NORMAL);
+        assertThat(tekYerli.isFull()).isTrue();
+        tekYerli.shutdown();
+    }
+
+    // Bağlantı, aracı aboneliği kaydetmeden hemen önce bırakılırsa: Spring'in DISCONNECT'i geçmiştir, kayıt kalırdı.
+    @Test
+    void subscriptionRegisteredAfterTheConnectionIsGone_isRemovedFromTheBroker() throws Exception {
+        ExecutorSubscribableChannel gelen = new ExecutorSubscribableChannel();
+        SimpleBrokerMessageHandler araci = new SimpleBrokerMessageHandler(gelen, new ExecutorSubscribableChannel(),
+                new ExecutorSubscribableChannel(), List.of("/topic"));
+        araci.start();
+        WebSocketSession oturum = oturum("1");
+        isleyici.afterConnectionEstablished(oturum);
+        defter.authenticate("1", 7L, Instant.now().plusSeconds(60));
+        RoomAccess erisim = mock(RoomAccess.class);
+        // Üyelik denetlenirken bağlantı bırakılır.
+        when(erisim.requireMember(5L, 7L)).thenAnswer(cagri -> {
+            isleyici.afterConnectionClosed(oturum, CloseStatus.NO_CLOSE_FRAME);
+            return null;
+        });
+        gelen.addInterceptor(new RoomSubscriptionInterceptor(erisim, mock(PlatformTransactionManager.class), defter));
+
+        SimpMessageHeaderAccessor abonelik = SimpMessageHeaderAccessor.create(SimpMessageType.SUBSCRIBE);
+        abonelik.setSessionId("1");
+        abonelik.setSubscriptionId("a");
+        abonelik.setDestination("/topic/rooms/5/events");
+        abonelik.setUser(new TestingAuthenticationToken("7", null));
+        gelen.send(MessageBuilder.createMessage(new byte[0], abonelik.getMessageHeaders()));
+
+        SimpMessageHeaderAccessor olay = SimpMessageHeaderAccessor.create(SimpMessageType.MESSAGE);
+        olay.setDestination("/topic/rooms/5/events");
+        assertThat(araci.getSubscriptionRegistry()
+                .findSubscriptions(MessageBuilder.createMessage(new byte[0], olay.getMessageHeaders()))).isEmpty();
+        assertThat(defter.onlineUserIds(5L)).isEmpty();
+        araci.stop();
     }
 
     // Silinen odanın aboneleri kapatılırken o odaya "çevrimdışı" yayınlanmaz; öteki odalar etkilenmez.

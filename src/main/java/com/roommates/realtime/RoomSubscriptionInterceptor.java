@@ -8,6 +8,7 @@ import org.springframework.messaging.MessageChannel;
 import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
 import org.springframework.messaging.simp.SimpMessageType;
 import org.springframework.messaging.support.ChannelInterceptor;
+import org.springframework.messaging.support.MessageBuilder;
 import org.springframework.messaging.support.MessageHeaderAccessor;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
@@ -56,10 +57,12 @@ public class RoomSubscriptionInterceptor implements ChannelInterceptor {
             aboneligiDenetle(basliklar, abonelik);
         } else if (tur == SimpMessageType.UNSUBSCRIBE) {
             abonelikNumarasi(basliklar);
+        } else if (tur == SimpMessageType.DISCONNECT) {
+            // Kapanışta Spring'in ürettiği DISCONNECT'te bağlantı artık defterde değildir.
+            baglantilar.disconnecting(basliklar.getSessionId());
         } else if (tur == SimpMessageType.MESSAGE) {
             gonderimiDenetle(basliklar.getDestination());
-        } else if (tur != SimpMessageType.CONNECT && tur != SimpMessageType.DISCONNECT
-                && tur != SimpMessageType.HEARTBEAT) {
+        } else if (tur != SimpMessageType.CONNECT && tur != SimpMessageType.HEARTBEAT) {
             throw new StompRefusedException(StompRefusedException.IZIN_YOK);
         }
         return kare;
@@ -72,7 +75,13 @@ public class RoomSubscriptionInterceptor implements ChannelInterceptor {
         SimpMessageHeaderAccessor basliklar =
                 MessageHeaderAccessor.getAccessor(kare, SimpMessageHeaderAccessor.class);
         SimpMessageType tur = basliklar.getMessageType();
-        if (tur == SimpMessageType.UNSUBSCRIBE) {
+        if (tur == SimpMessageType.DISCONNECT) {
+            baglantilar.disconnected(basliklar.getSessionId());
+        } else if (!baglantilar.isOpen(basliklar.getSessionId())) {
+            // Bağlantı kare işlenirken bırakıldı: Spring'in DISCONNECT'i aracıya kayıttan önce ulaşmış olabilir ve
+            // bir daha gelmez. Kayıt yapıldıktan sonra aynısı gönderilir.
+            kanal.send(ayrilma(basliklar.getSessionId()));
+        } else if (tur == SimpMessageType.UNSUBSCRIBE) {
             baglantilar.unsubscribe(basliklar.getSessionId(), basliklar.getSubscriptionId());
         } else if (tur == SimpMessageType.SUBSCRIBE) {
             String hedef = basliklar.getDestination();
@@ -83,6 +92,12 @@ public class RoomSubscriptionInterceptor implements ChannelInterceptor {
                 baglantilar.subscribed(basliklar.getSessionId(), basliklar.getSubscriptionId(), roomId);
             }
         }
+    }
+
+    private static Message<byte[]> ayrilma(String sessionId) {
+        SimpMessageHeaderAccessor basliklar = SimpMessageHeaderAccessor.create(SimpMessageType.DISCONNECT);
+        basliklar.setSessionId(sessionId);
+        return MessageBuilder.createMessage(new byte[0], basliklar.getMessageHeaders());
     }
 
     private static void gonderimiDenetle(String hedef) {

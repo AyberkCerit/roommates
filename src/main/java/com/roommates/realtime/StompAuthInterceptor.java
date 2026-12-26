@@ -55,6 +55,9 @@ public class StompAuthInterceptor implements ChannelInterceptor {
         if (tur == SimpMessageType.DISCONNECT || tur == SimpMessageType.HEARTBEAT) {
             return kare;
         }
+        if (baglantilar.hasDisconnected(basliklar.getSessionId())) {
+            return null;
+        }
         if (tur == SimpMessageType.CONNECT) {
             surumuDenetle(basliklar);
             dogrula(basliklar, yetkilendirme);

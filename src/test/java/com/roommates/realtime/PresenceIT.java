@@ -227,6 +227,45 @@ class PresenceIT extends AbstractIT {
         }
     }
 
+    // Aracı DISCONNECT'te oturumu unutur ve soketi açık bırakır; makbuzu alan istemci de kapatmayabilir.
+    @Test
+    void disconnectFrame_endsPresence_andTheServerClosesTheSocket() {
+        BlockingQueue<String> olaylar = gozlemci();
+        try (RawSocket soket = baglan(uye)) {
+            abone(soket, "a", oda);
+            assertPresence(poll(olaylar), uye, true);
+            Instant baslangic = Instant.now();
+
+            // Aynı mesajdaki ve sonraki kareler etkisizdir.
+            soket.send("DISCONNECT", "receipt:son", "", "\0SUBSCRIBE", "id:b",
+                    "destination:/topic/rooms/" + oda + "/events");
+            soket.send("SUBSCRIBE", "id:c", "destination:/topic/rooms/" + oda + "/events");
+
+            assertThat(soket.awaitFrame()).startsWith("RECEIPT").contains("receipt-id:son");
+            assertPresence(poll(olaylar), uye, false);
+            assertOnline(uye, false);
+            soket.awaitClosed();
+            assertThat(Duration.between(baslangic, Instant.now())).isLessThan(Duration.ofSeconds(6));
+            assertThat(soket.frames).isEmpty();
+            assertNothingElse(olaylar);
+        }
+    }
+
+    @Test
+    void disconnectFrameWithoutReceipt_alsoEndsInAClosedSocket() {
+        BlockingQueue<String> olaylar = gozlemci();
+        try (RawSocket soket = baglan(uye)) {
+            abone(soket, "a", oda);
+            assertPresence(poll(olaylar), uye, true);
+
+            soket.send("DISCONNECT");
+
+            assertPresence(poll(olaylar), uye, false);
+            soket.awaitClosed();
+            assertNothingElse(olaylar);
+        }
+    }
+
     @Test
     void removingAMember_endsTheirPresence_once() {
         BlockingQueue<String> olaylar = gozlemci();

@@ -57,6 +57,9 @@ import com.roommates.common.event.RoomEventType;
  * <p>Çevrimiçilik de buradan okunur: kişi, bağlantılarından birinin odanın olaylarına aboneliği sürdükçe
  * çevrimiçidir. Kapatma kararı verilen bağlantının abonelikleri hemen sona erer. Değişimler, oldukları sırayla
  * yayınlansın diye {@code varlikKilidi} altında bildirilir; bu kilit {@code kilit}'ten önce alınır.
+ *
+ * <p>DISCONNECT'ten sonra aracı oturumu unutur, soket ise açık kalır. Kapatması için istemciye kısa bir süre
+ * tanınır: kendisi kapatırsa yeri hemen boşalır, kapatmazsa sunucu kapatır.
  */
 @Component
 public class WebSocketSessions implements WebSocketHandlerDecoratorFactory {
@@ -64,6 +67,7 @@ public class WebSocketSessions implements WebSocketHandlerDecoratorFactory {
     private static final Logger logYazici = LoggerFactory.getLogger(WebSocketSessions.class);
 
     private static final Long SOKET_SURESI_MS = 5_000L;
+    private static final Duration CIKIS_SURESI = Duration.ofSeconds(2);
     // Aracının tuttuğu ama odaya ait olmayan abonelik.
     private static final Long ODA_DEGIL = 0L;
 
@@ -283,6 +287,39 @@ public class WebSocketSessions implements WebSocketHandlerDecoratorFactory {
         }
     }
 
+    /** İstemci DISCONNECT gönderdi; aracı onu işlemeden önce çağrılır. */
+    void disconnecting(String sessionId) {
+        synchronized (kilit) {
+            Baglanti baglanti = baglantilar.get(sessionId);
+            if (baglanti != null && !baglanti.ended && !baglanti.cikti) {
+                baglanti.cikti = true;
+                baglanti.zamanlayici.cancel(false);
+                baglanti.zamanlayici = closeAfter(sessionId, CIKIS_SURESI);
+            }
+        }
+    }
+
+    /** Aracı DISCONNECT'i işledi: soket henüz açık olsa da abonelik kalmadı. */
+    void disconnected(String sessionId) {
+        synchronized (varlikKilidi) {
+            Baglanti baglanti = baglantilar.get(sessionId);
+            if (baglanti != null) {
+                endSubscriptions(baglanti);
+            }
+        }
+    }
+
+    /** DISCONNECT'ten sonra gelen kareler etkisizdir. */
+    boolean hasDisconnected(String sessionId) {
+        Baglanti baglanti = baglantilar.get(sessionId);
+        return baglanti != null && baglanti.cikti;
+    }
+
+    /** Bağlantı henüz bırakılmadı mı; bırakıldıysa Spring aracıya DISCONNECT'i ya göndermiştir ya göndermektedir. */
+    boolean isOpen(String sessionId) {
+        return baglantilar.containsKey(sessionId);
+    }
+
     /** @throws StompRefusedException bağlantının abonelik sınırı doluysa */
     void subscribe(String sessionId, String subscriptionId) {
         Baglanti baglanti = baglantilar.get(sessionId);
@@ -433,6 +470,7 @@ public class WebSocketSessions implements WebSocketHandlerDecoratorFactory {
         private volatile Instant expiresAt;
         private volatile boolean ended;
         private volatile boolean sunucuKapatti;
+        private volatile boolean cikti;
         private final Set<String> abonelikler = ConcurrentHashMap.newKeySet();
         // Aracıdaki abonelikler (id -> oda) ve bittikleri bilgisi; varlikKilidi altında.
         private final Map<String, Long> odalar = new HashMap<>();
@@ -477,6 +515,11 @@ public class WebSocketSessions implements WebSocketHandlerDecoratorFactory {
 
         @Override
         public void close(CloseStatus status) throws IOException {
+            // Makbuzsuz DISCONNECT'e Spring ERROR karesi yazıp bu kodla hemen kapatır; istemciye tanınan süre
+            // beklenir. Defterin kendi kapatmaları ({@code ended}) beklemez.
+            if (cikti && !ended && CloseStatus.PROTOCOL_ERROR.equalsCode(status)) {
+                return;
+            }
             sunucuKapatti = true;
             endSubscriptions(this);
             super.close(status);
@@ -493,7 +536,7 @@ public class WebSocketSessions implements WebSocketHandlerDecoratorFactory {
             // Yavaş istemcide kapatma, süren gönderimi bekleyebilir; isteği yapan beklemez.
             Thread.startVirtualThread(() -> {
                 try {
-                    close(CloseStatus.POLICY_VIOLATION);
+                    close(cikti ? CloseStatus.NORMAL : CloseStatus.POLICY_VIOLATION);
                 } catch (IOException | RuntimeException hata) {
                     logYazici.debug("WebSocket bağlantısı kapatılamadı: {}", hata.getClass().getSimpleName());
                 }
