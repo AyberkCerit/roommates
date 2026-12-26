@@ -5,8 +5,10 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
@@ -18,6 +20,7 @@ import jakarta.websocket.Session;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -49,6 +52,10 @@ import com.roommates.common.event.RoomEventType;
  *
  * <p>Sınırlar ({@code roommates.realtime}) aşılırsa yeni gelen geri çevrilir, var olanlar kalır. Bir bağlantının
  * yeri, kapatılmasına karar verildiğinde değil, bağlantı bırakıldığında boşalır.
+ *
+ * <p>Çevrimiçilik de buradan okunur: kişi, bağlantılarından birinin odanın olaylarına aboneliği sürdükçe
+ * çevrimiçidir. Kapatma kararı verilen bağlantının abonelikleri hemen sona erer. Değişimler, oldukları sırayla
+ * yayınlansın diye {@code varlikKilidi} altında bildirilir; bu kilit {@code kilit}'ten önce alınır.
  */
 @Component
 public class WebSocketSessions implements WebSocketHandlerDecoratorFactory {
@@ -56,6 +63,8 @@ public class WebSocketSessions implements WebSocketHandlerDecoratorFactory {
     private static final Logger logYazici = LoggerFactory.getLogger(WebSocketSessions.class);
 
     private static final Long SOKET_SURESI_MS = 5_000L;
+    // Aracının tuttuğu ama odaya ait olmayan abonelik.
+    private static final Long ODA_DEGIL = 0L;
 
     private final Clock saat;
     private final Duration kapananBekletme;
@@ -76,6 +85,9 @@ public class WebSocketSessions implements WebSocketHandlerDecoratorFactory {
     private int bekleyenSayisi;
     // Sayımdan çıkmış ama Tomcat'in henüz bırakmamış olabileceği soketler.
     private int kapananSayisi;
+    // Bağlantıların oda aboneliklerini ve değişimlerin bildirilme sırasını korur.
+    private final Object varlikKilidi = new Object();
+    private final ApplicationEventPublisher olayYayinci;
 
     public WebSocketSessions(
             Clock saat,
@@ -84,7 +96,9 @@ public class WebSocketSessions implements WebSocketHandlerDecoratorFactory {
             @Value("${roommates.realtime.max-pending-connections}") int enFazlaBekleyen,
             @Value("${roommates.realtime.max-connections-per-user}") int enFazlaKullaniciBasina,
             @Value("${roommates.realtime.max-subscriptions}") int enFazlaAbonelik,
-            @Value("${roommates.realtime.closing-hold}") Duration kapananBekletme) {
+            @Value("${roommates.realtime.closing-hold}") Duration kapananBekletme,
+            ApplicationEventPublisher olayYayinci) {
+        this.olayYayinci = olayYayinci;
         this.saat = saat;
         this.kapananBekletme = kapananBekletme;
         this.baglanmaSuresi = baglanmaSuresi;
@@ -173,10 +187,21 @@ public class WebSocketSessions implements WebSocketHandlerDecoratorFactory {
 
     /** Bağlantının tuttuğu her şeyi bırakır. */
     private boolean release(String sessionId) {
+        synchronized (varlikKilidi) {
+            Baglanti baglanti = remove(sessionId);
+            if (baglanti == null) {
+                return false;
+            }
+            endSubscriptions(baglanti);
+            return true;
+        }
+    }
+
+    private Baglanti remove(String sessionId) {
         synchronized (kilit) {
             Baglanti baglanti = baglantilar.remove(sessionId);
             if (baglanti == null) {
-                return false;
+                return null;
             }
             if (!baglanti.accepted) {
                 bekleyenSayisi--;
@@ -191,7 +216,7 @@ public class WebSocketSessions implements WebSocketHandlerDecoratorFactory {
                 kapananSayisi++;
                 zamanlayici.schedule(this::forgetClosed, kapananBekletme.toMillis(), TimeUnit.MILLISECONDS);
             }
-            return true;
+            return baglanti;
         }
     }
 
@@ -261,11 +286,81 @@ public class WebSocketSessions implements WebSocketHandlerDecoratorFactory {
         baglanti.abonelikler.add(subscriptionId);
     }
 
-    void unsubscribe(String sessionId, String subscriptionId) {
-        Baglanti baglanti = baglantilar.get(sessionId);
-        if (baglanti != null) {
-            baglanti.abonelikler.remove(subscriptionId);
+    /**
+     * Aracı aboneliği kaydettikten sonra çağrılır; {@code roomId} odanın olayları değilse {@code null}. Aracı gibi,
+     * aynı id'li ikinci aboneliği yok sayar.
+     */
+    void subscribed(String sessionId, String subscriptionId, Long roomId) {
+        synchronized (varlikKilidi) {
+            Baglanti baglanti = baglantilar.get(sessionId);
+            if (baglanti == null || baglanti.ended || baglanti.bitti || baglanti.userId == null) {
+                return;
+            }
+            boolean cevrimiciydi = roomId != null && isOnline(roomId, baglanti.userId);
+            if (baglanti.odalar.putIfAbsent(subscriptionId, roomId == null ? ODA_DEGIL : roomId) == null
+                    && roomId != null && !cevrimiciydi) {
+                olayYayinci.publishEvent(new PresenceChange(roomId, baglanti.userId, true));
+            }
         }
+    }
+
+    void unsubscribe(String sessionId, String subscriptionId) {
+        synchronized (varlikKilidi) {
+            Baglanti baglanti = baglantilar.get(sessionId);
+            if (baglanti != null) {
+                baglanti.abonelikler.remove(subscriptionId);
+                Long roomId = baglanti.odalar.remove(subscriptionId);
+                if (roomId != null) {
+                    publishIfOffline(roomId, baglanti.userId);
+                }
+            }
+        }
+    }
+
+    /** Odada çevrimiçi olan kullanıcılar, artan sırada. */
+    Set<Long> onlineUserIds(Long roomId) {
+        synchronized (varlikKilidi) {
+            Set<Long> kullanicilar = new TreeSet<>();
+            for (Baglanti baglanti : baglantilar.values()) {
+                if (baglanti.odalar.containsValue(roomId)) {
+                    kullanicilar.add(baglanti.userId);
+                }
+            }
+            return kullanicilar;
+        }
+    }
+
+    // Silinen odanın abonelikleri sessizce biter: ondan geriye kimseye olay gitmez.
+    @Order(Ordered.HIGHEST_PRECEDENCE)
+    @TransactionalEventListener(fallbackExecution = true)
+    public void roomDeleted(RoomEvent olay) {
+        if (olay.type() == RoomEventType.ROOM_DELETED) {
+            synchronized (varlikKilidi) {
+                for (Baglanti baglanti : baglantilar.values()) {
+                    baglanti.odalar.replaceAll((abonelik, oda) -> oda.equals(olay.roomId()) ? ODA_DEGIL : oda);
+                }
+            }
+        }
+    }
+
+    private void endSubscriptions(Baglanti baglanti) {
+        synchronized (varlikKilidi) {
+            baglanti.bitti = true;
+            Set<Long> odalar = new HashSet<>(baglanti.odalar.values());
+            baglanti.odalar.clear();
+            odalar.forEach(roomId -> publishIfOffline(roomId, baglanti.userId));
+        }
+    }
+
+    private void publishIfOffline(Long roomId, Long userId) {
+        if (!ODA_DEGIL.equals(roomId) && !isOnline(roomId, userId)) {
+            olayYayinci.publishEvent(new PresenceChange(roomId, userId, false));
+        }
+    }
+
+    private boolean isOnline(Long roomId, Long userId) {
+        return baglantilar.values().stream()
+                .anyMatch(baglanti -> userId.equals(baglanti.userId) && baglanti.odalar.containsValue(roomId));
     }
 
     int connectionCount() {
@@ -329,6 +424,9 @@ public class WebSocketSessions implements WebSocketHandlerDecoratorFactory {
         private volatile boolean ended;
         private volatile boolean sunucuKapatti;
         private final Set<String> abonelikler = ConcurrentHashMap.newKeySet();
+        // Aracıdaki abonelikler (id -> oda) ve bittikleri bilgisi; varlikKilidi altında.
+        private final Map<String, Long> odalar = new HashMap<>();
+        private boolean bitti;
         // Aşağıdakiler kilit altında değişir.
         private boolean accepted;
         private ScheduledFuture<?> zamanlayici;
@@ -363,12 +461,14 @@ public class WebSocketSessions implements WebSocketHandlerDecoratorFactory {
         @Override
         public void close() throws IOException {
             sunucuKapatti = true;
+            endSubscriptions(this);
             super.close();
         }
 
         @Override
         public void close(CloseStatus status) throws IOException {
             sunucuKapatti = true;
+            endSubscriptions(this);
             super.close(status);
         }
 
@@ -379,6 +479,7 @@ public class WebSocketSessions implements WebSocketHandlerDecoratorFactory {
                 }
                 ended = true;
             }
+            endSubscriptions(this);
             // Yavaş istemcide kapatma, süren gönderimi bekleyebilir; isteği yapan beklemez.
             Thread.startVirtualThread(() -> {
                 try {

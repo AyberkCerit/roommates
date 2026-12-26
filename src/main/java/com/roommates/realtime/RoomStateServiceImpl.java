@@ -2,6 +2,7 @@ package com.roommates.realtime;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -9,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.roommates.playback.PlaybackRepository;
 import com.roommates.playback.dto.PlaybackResponse;
 import com.roommates.realtime.dto.RoomStateResponse;
+import com.roommates.room.OnlineMembers;
 import com.roommates.room.RoomAccess;
 import com.roommates.room.RoomType;
 import com.roommates.study.StudyClock;
@@ -20,9 +22,11 @@ public class RoomStateServiceImpl implements RoomStateService {
     private final StudySessionRepository oturumDeposu;
     private final PlaybackRepository oynatmaDeposu;
     private final Clock saat;
+    private final OnlineMembers cevrimiciler;
 
     public RoomStateServiceImpl(RoomAccess odaErisimi, StudySessionRepository oturumDeposu,
-                                PlaybackRepository oynatmaDeposu, Clock saat) {
+                                PlaybackRepository oynatmaDeposu, Clock saat, OnlineMembers cevrimiciler) {
+        this.cevrimiciler = cevrimiciler;
         this.oynatmaDeposu = oynatmaDeposu;
         this.odaErisimi = odaErisimi;
         this.oturumDeposu = oturumDeposu;
@@ -41,6 +45,6 @@ public class RoomStateServiceImpl implements RoomStateService {
         return new RoomStateResponse(oynatma, oturumDeposu.findRunningByRoomId(roomId)
                 .map(oturum -> StudyClock.phaseAt(oturum.getStartedAt(), oturum.getFocusMinutes(),
                         oturum.getBreakMinutes(), oturum.getRounds(), simdi))
-                .orElse(null), null);
+                .orElse(null), List.copyOf(cevrimiciler.onlineUserIds(roomId)));
     }
 }

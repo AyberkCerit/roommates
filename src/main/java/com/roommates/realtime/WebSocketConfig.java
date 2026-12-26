@@ -1,5 +1,6 @@
 package com.roommates.realtime;
 
+import java.time.Duration;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -24,8 +25,6 @@ import org.springframework.web.socket.config.annotation.WebSocketTransportRegist
 @Configuration
 @EnableWebSocketMessageBroker
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
-    private static final long KALP_ATISI_MS = 10_000;
-
     private final String[] izinliKaynaklar;
     private final TaskScheduler aracininZamanlayicisi;
     private final StompAuthInterceptor kimlikKesicisi;
@@ -33,6 +32,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     private final WebSocketSessions baglantilar;
     private final HandshakeCheckInterceptor elSikismaDenetimi;
     private final DataSize gonderimArabellegi;
+    private final Duration kalpAtisi;
 
     public WebSocketConfig(@Value("${roommates.cors.allowed-origins}") List<String> izinliKaynaklar,
                            // Zamanlayıcıyı bu ayarı okuyan yapılandırma açar; döngü olmasın diye tembel.
@@ -41,7 +41,9 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
                            RoomSubscriptionInterceptor abonelikKesicisi,
                            WebSocketSessions baglantilar,
                            HandshakeCheckInterceptor elSikismaDenetimi,
-                           @Value("${roommates.realtime.send-buffer-size}") DataSize gonderimArabellegi) {
+                           @Value("${roommates.realtime.send-buffer-size}") DataSize gonderimArabellegi,
+                           @Value("${roommates.realtime.heartbeat}") Duration kalpAtisi) {
+        this.kalpAtisi = kalpAtisi;
         this.gonderimArabellegi = gonderimArabellegi;
         this.izinliKaynaklar = izinliKaynaklar.toArray(String[]::new);
         this.aracininZamanlayicisi = aracininZamanlayicisi;
@@ -61,7 +63,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     @Override
     public void configureMessageBroker(MessageBrokerRegistry araci) {
         araci.enableSimpleBroker("/topic", "/queue")
-                .setHeartbeatValue(new long[] {KALP_ATISI_MS, KALP_ATISI_MS})
+                .setHeartbeatValue(new long[] {kalpAtisi.toMillis(), kalpAtisi.toMillis()})
                 .setTaskScheduler(aracininZamanlayicisi)
                 // Seçici, istemcinin gönderdiği bir ifadeyi sunucuda çalıştırır; kapalı.
                 .setSelectorHeaderName(null);

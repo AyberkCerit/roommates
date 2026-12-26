@@ -134,6 +134,9 @@ roommates:
     closing-hold: 15s
     # Bir bağlantı için bekleyen gönderim sınırı; aşan istemci bırakılır, yeniden bağlanıp durumu okur.
     send-buffer-size: 64KB
+    # Sunucunun ve istemciden beklenen kalp atışı aralığı. Söz verdiği atışlar üç aralık boyunca gelmeyen istemci
+    # bırakılır (bir aralıkta bir bakılır); atış söz vermeyen istemcinin koptuğu ancak TCP fark edince anlaşılır.
+    heartbeat: 10s
   study:
     default-focus-minutes: 25
     default-break-minutes: 5

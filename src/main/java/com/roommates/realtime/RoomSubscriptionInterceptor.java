@@ -55,7 +55,7 @@ public class RoomSubscriptionInterceptor implements ChannelInterceptor {
             String abonelik = abonelikNumarasi(basliklar);
             aboneligiDenetle(basliklar, abonelik);
         } else if (tur == SimpMessageType.UNSUBSCRIBE) {
-            baglantilar.unsubscribe(basliklar.getSessionId(), abonelikNumarasi(basliklar));
+            abonelikNumarasi(basliklar);
         } else if (tur == SimpMessageType.MESSAGE) {
             gonderimiDenetle(basliklar.getDestination());
         } else if (tur != SimpMessageType.CONNECT && tur != SimpMessageType.DISCONNECT
@@ -63,6 +63,26 @@ public class RoomSubscriptionInterceptor implements ChannelInterceptor {
             throw new StompRefusedException(StompRefusedException.IZIN_YOK);
         }
         return kare;
+    }
+
+    // Kabul edilen abonelik, aracı onu kaydettikten (ya da sildikten) sonra deftere yazılır: çevrimiçi sayılan
+    // bağlantı olayları alır.
+    @Override
+    public void postSend(Message<?> kare, MessageChannel kanal, boolean gonderildi) {
+        SimpMessageHeaderAccessor basliklar =
+                MessageHeaderAccessor.getAccessor(kare, SimpMessageHeaderAccessor.class);
+        SimpMessageType tur = basliklar.getMessageType();
+        if (tur == SimpMessageType.UNSUBSCRIBE) {
+            baglantilar.unsubscribe(basliklar.getSessionId(), basliklar.getSubscriptionId());
+        } else if (tur == SimpMessageType.SUBSCRIBE) {
+            String hedef = basliklar.getDestination();
+            Matcher oda = ODA_HEDEFI.matcher(hedef);
+            // /app aboneliğini aracı tutmaz.
+            if (KENDI_HATA_KUYRUGU.equals(hedef) || oda.matches() && oda.group(1) != null) {
+                Long roomId = KENDI_HATA_KUYRUGU.equals(hedef) ? null : Long.valueOf(oda.group(1));
+                baglantilar.subscribed(basliklar.getSessionId(), basliklar.getSubscriptionId(), roomId);
+            }
+        }
     }
 
     private static void gonderimiDenetle(String hedef) {

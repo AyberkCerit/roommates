@@ -60,7 +60,8 @@ class RealtimeLimitsIT extends AbstractIT {
         TestUser kisi = users.create();
         Connection kapanan = istemci.connect(kisi.bearer());
         RawSocket kimliksiz = soket();
-        assertThat(defter.connectionCount()).isEqualTo(2);
+        // El sıkışma cevabı, sunucu bağlantıyı deftere almadan önce istemciye varabilir.
+        awaitConnectionCount(2);
         assertThat(defter.timerCount()).isEqualTo(2);
 
         TestUser pasif = users.create();
@@ -177,6 +178,7 @@ class RealtimeLimitsIT extends AbstractIT {
         soket.send("SUBSCRIBE", "id:3", olaylar);
         soket.send("UNSUBSCRIBE", "id:3");
         soket.send("SUBSCRIBE", "id:4", "destination:/app/rooms/" + oda + "/state");
+        assertThat(soket.awaitFrame()).startsWith("MESSAGE").contains("PRESENCE_CHANGED");
         assertThat(soket.awaitFrame()).startsWith("MESSAGE").contains("\"phase\"");
         soket.send("SUBSCRIBE", "id:5", olaylar);
 

@@ -456,7 +456,7 @@ class RealtimeIT extends AbstractIT {
     void state_withoutRunningSession_hasOnlyEmptyFields() {
         String durum = istemci.connect(uye.bearer()).awaitState(oda);
 
-        assertThat(durum).isEqualTo("{\"playback\":null,\"phase\":null,\"onlineUserIds\":null}");
+        assertThat(durum).isEqualTo("{\"playback\":null,\"phase\":null,\"onlineUserIds\":[]}");
     }
 
     @Test

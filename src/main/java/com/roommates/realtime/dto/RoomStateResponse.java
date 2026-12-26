@@ -6,11 +6,11 @@ import com.roommates.playback.dto.PlaybackResponse;
 import com.roommates.study.StudyPhase;
 
 /**
- * Odanın abonelik anındaki durumu; henüz tutulmayan alanlar {@code null}.
+ * Odanın abonelik anındaki durumu.
  *
  * @param playback      ortak oynatma durumu; izleme odası değilse {@code null}
  * @param phase         çalışan oturumun evresi; çalışan oturum yoksa {@code null}
- * @param onlineUserIds bağlı üyeler; F21'e kadar hep {@code null}
+ * @param onlineUserIds çevrimiçi üyeler, artan sırada; abone, olaylara daha önce abone olduysa içindedir
  */
 public record RoomStateResponse(PlaybackResponse playback, StudyPhase phase, List<Long> onlineUserIds) {
 }

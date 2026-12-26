@@ -43,7 +43,7 @@ class MemberServiceTest {
         when(kullaniciDeposu.findById(2L)).thenReturn(Optional.of(mock(User.class)));
         uyeServisi = new MemberServiceImpl(uyelikDeposu, mock(RoomBanRepository.class), davetDeposu,
                 kullaniciDeposu, odaErisimi, mock(ApplicationEventPublisher.class),
-                Clock.fixed(SIMDI, ZoneOffset.UTC));
+                Clock.fixed(SIMDI, ZoneOffset.UTC), mock(OnlineMembers.class));
     }
 
     @Test

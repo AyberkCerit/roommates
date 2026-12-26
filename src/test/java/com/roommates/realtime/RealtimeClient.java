@@ -124,7 +124,10 @@ public final class RealtimeClient implements AutoCloseable {
 
         /** Gelen gövdeler sırayla kuyruğa yazılır. */
         public BlockingQueue<String> subscribe(String destination) {
-            BlockingQueue<String> gelenler = new LinkedBlockingQueue<>();
+            return subscribe(destination, new LinkedBlockingQueue<>());
+        }
+
+        private BlockingQueue<String> subscribe(String destination, BlockingQueue<String> gelenler) {
             awaitConnected().subscribe(destination, new StompFrameHandler() {
                 @Override
                 public Type getPayloadType(StompHeaders basliklar) {
@@ -141,10 +144,17 @@ public final class RealtimeClient implements AutoCloseable {
 
         /**
          * Odanın olaylarını dinlemeye başlar ve durum cevabını bekler: sunucu kareleri sırayla işlediği için
-         * cevap geldiğinde olay aboneliği de kayıtlıdır (istemcilerin izleyeceği sıra da budur).
+         * cevap geldiğinde olay aboneliği de kayıtlıdır (istemcilerin izleyeceği sıra da budur). Çevrimiçilik
+         * olayları kuyruğa girmez: onları {@code PresenceIT} dinler.
          */
         public BlockingQueue<String> join(Long roomId) {
-            BlockingQueue<String> olaylar = subscribe("/topic/rooms/" + roomId + "/events");
+            BlockingQueue<String> olaylar = subscribe("/topic/rooms/" + roomId + "/events",
+                    new LinkedBlockingQueue<>() {
+                        @Override
+                        public boolean add(String olay) {
+                            return !olay.startsWith("{\"type\":\"PRESENCE_CHANGED\"") && super.add(olay);
+                        }
+                    });
             awaitState(roomId);
             return olaylar;
         }

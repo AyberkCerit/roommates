@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -44,6 +45,7 @@ public class MemberServiceImpl implements MemberService {
     private final RoomAccess odaErisimi;
     private final ApplicationEventPublisher olayYayinci;
     private final Clock saat;
+    private final OnlineMembers cevrimiciler;
 
     public MemberServiceImpl(RoomMembershipRepository uyelikDeposu,
                              RoomBanRepository engelDeposu,
@@ -51,7 +53,9 @@ public class MemberServiceImpl implements MemberService {
                              UserRepository kullaniciDeposu,
                              RoomAccess odaErisimi,
                              ApplicationEventPublisher olayYayinci,
-                             Clock saat) {
+                             Clock saat,
+                             OnlineMembers cevrimiciler) {
+        this.cevrimiciler = cevrimiciler;
         this.uyelikDeposu = uyelikDeposu;
         this.engelDeposu = engelDeposu;
         this.davetDeposu = davetDeposu;
@@ -68,7 +72,7 @@ public class MemberServiceImpl implements MemberService {
 
         Optional<RoomMembership> mevcut = uyelikDeposu.findByRoomIdAndUserId(roomId, userId);
         if (mevcut.isPresent()) {
-            return new JoinResult(MemberResponse.from(mevcut.get()), false);
+            return new JoinResult(yanit(roomId, mevcut.get()), false);
         }
         if (engelDeposu.findByRoomIdAndUserId(roomId, userId).isPresent()) {
             throw new ForbiddenOperationException("Bu odadan çıkarıldınız; engel kaldırılmadan katılamazsınız");
@@ -84,7 +88,7 @@ public class MemberServiceImpl implements MemberService {
         RoomMembership uyelik = uyelikDeposu.save(new RoomMembership(oda, kullanici, RoomRole.MEMBER, simdi));
         oda.touch(simdi);
         yayinla(RoomEventType.MEMBERS_CHANGED, roomId, new MembersChanged(userId));
-        return new JoinResult(MemberResponse.from(uyelik), true);
+        return new JoinResult(yanit(roomId, uyelik), true);
     }
 
     @Override
@@ -93,8 +97,9 @@ public class MemberServiceImpl implements MemberService {
         odaErisimi.requireMember(roomId, userId);
         String siralama = SortParser.toOrderBy(sayfa.sort(), SIRALAMA_ALANLARI, "joinedAt,asc");
 
+        Set<Long> cevrimiciUyeler = cevrimiciler.onlineUserIds(roomId);
         List<MemberResponse> uyeler = uyelikDeposu.findPageByRoomId(roomId, sayfa, siralama).stream()
-                .map(MemberResponse::from)
+                .map(uyelik -> MemberResponse.from(uyelik, cevrimiciUyeler.contains(uyelik.getUser().getId())))
                 .toList();
         return PageResponse.of(uyeler, sayfa, uyelikDeposu.countByRoomId(roomId));
     }
@@ -103,7 +108,7 @@ public class MemberServiceImpl implements MemberService {
     @Transactional(readOnly = true)
     public MemberResponse findMember(Long roomId, Long targetId, Long userId) {
         odaErisimi.requireMember(roomId, userId);
-        return MemberResponse.from(uyeligiBul(roomId, targetId));
+        return yanit(roomId, uyeligiBul(roomId, targetId));
     }
 
     @Override
@@ -127,7 +132,7 @@ public class MemberServiceImpl implements MemberService {
             hedef.setRole(istek.role());
             yayinla(RoomEventType.MEMBERS_CHANGED, roomId, new MembersChanged(targetId));
         }
-        return MemberResponse.from(hedef);
+        return yanit(roomId, hedef);
     }
 
     @Override
@@ -162,6 +167,11 @@ public class MemberServiceImpl implements MemberService {
         RoomBan engel = engelDeposu.findByRoomIdAndUserId(roomId, targetId)
                 .orElseThrow(() -> new ResourceNotFoundException("Engel", targetId));
         engelDeposu.delete(engel);
+    }
+
+    private MemberResponse yanit(Long roomId, RoomMembership uyelik) {
+        return MemberResponse.from(uyelik,
+                cevrimiciler.onlineUserIds(roomId).contains(uyelik.getUser().getId()));
     }
 
     private void ayril(Long roomId, Long userId) {

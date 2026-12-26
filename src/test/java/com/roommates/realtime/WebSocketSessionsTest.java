@@ -12,8 +12,12 @@ import static org.mockito.Mockito.when;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CyclicBarrier;
 
 import jakarta.websocket.Session;
 
@@ -24,9 +28,12 @@ import org.springframework.web.socket.WebSocketHandler;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.adapter.NativeWebSocketSession;
 
+import com.roommates.common.event.RoomEvent;
+import com.roommates.common.event.RoomEventType;
+
 class WebSocketSessionsTest {
     private final WebSocketSessions defter =
-            new WebSocketSessions(Clock.systemUTC(), Duration.ofMinutes(1), 1, 1, 1, 1, Duration.ZERO);
+            new WebSocketSessions(Clock.systemUTC(), Duration.ofMinutes(1), 1, 1, 1, 1, Duration.ZERO, olay -> { });
     private final WebSocketHandler alttaki = mock(WebSocketHandler.class);
     private final WebSocketHandler isleyici = defter.decorate(alttaki);
 
@@ -59,7 +66,7 @@ class WebSocketSessionsTest {
     @Test
     void placeOfAUser_isFreedOnlyWhenTheConnectionIsReleased() throws Exception {
         WebSocketSessions ikiYerli =
-                new WebSocketSessions(Clock.systemUTC(), Duration.ofMinutes(1), 3, 3, 1, 1, Duration.ZERO);
+                new WebSocketSessions(Clock.systemUTC(), Duration.ofMinutes(1), 3, 3, 1, 1, Duration.ZERO, olay -> { });
         WebSocketHandler sayan = ikiYerli.decorate(alttaki);
         WebSocketSession eski = oturum("1");
         sayan.afterConnectionEstablished(eski);
@@ -79,7 +86,8 @@ class WebSocketSessionsTest {
     @Test
     void connectionClosedByTheServer_countsInTheTotalForAWhileLonger() throws Exception {
         WebSocketSessions tekYerli =
-                new WebSocketSessions(Clock.systemUTC(), Duration.ofMillis(200), 1, 1, 1, 1, Duration.ofSeconds(2));
+                new WebSocketSessions(Clock.systemUTC(), Duration.ofMillis(200), 1, 1, 1, 1, Duration.ofSeconds(2),
+                        olay -> { });
         WebSocketHandler sayan = tekYerli.decorate(alttaki);
         NativeWebSocketSession sessiz = mock(NativeWebSocketSession.class);
         when(sessiz.getId()).thenReturn("1");
@@ -103,6 +111,112 @@ class WebSocketSessionsTest {
         }
         assertThat(tekYerli.isFull()).isFalse();
         tekYerli.shutdown();
+    }
+
+    // Abonelik, bırakma ve kapanış aynı anda: durum değişimleri dönüşümlü yayınlanır ve geriye kayıt kalmaz.
+    @Test
+    void presence_staysConsistent_whenSubscribeUnsubscribeAndCloseRace() throws Exception {
+        List<PresenceChange> degisimler = Collections.synchronizedList(new ArrayList<>());
+        WebSocketSessions cokYerli = new WebSocketSessions(Clock.systemUTC(), Duration.ofMinutes(1), 100, 100, 100,
+                10, Duration.ZERO, olay -> degisimler.add((PresenceChange) olay));
+        WebSocketHandler sayan = cokYerli.decorate(alttaki);
+        for (int tur = 0; tur < 2_000; tur++) {
+            WebSocketSession birinci = oturum("a" + tur);
+            WebSocketSession ikinci = oturum("b" + tur);
+            for (WebSocketSession yeni : List.of(birinci, ikinci)) {
+                sayan.afterConnectionEstablished(yeni);
+                cokYerli.authenticate(yeni.getId(), 7L, Instant.now().plusSeconds(60));
+                cokYerli.accept(yeni.getId());
+            }
+            cokYerli.subscribed(birinci.getId(), "1", 5L);
+            List<Runnable> isler = new ArrayList<>(List.of(
+                    () -> cokYerli.subscribed(ikinci.getId(), "1", 5L),
+                    () -> {
+                        cokYerli.unsubscribe(birinci.getId(), "1");
+                        cokYerli.subscribed(birinci.getId(), "1", 5L);
+                    },
+                    () -> kapat(sayan, birinci),
+                    () -> kapat(sayan, ikinci)));
+            if (tur % 2 == 0) {
+                isler.add(() -> cokYerli.closeForUser(7L));
+            }
+            CyclicBarrier baslangic = new CyclicBarrier(isler.size());
+            List<Thread> calisanlar = isler.stream()
+                    .map(is -> Thread.ofPlatform().start(() -> {
+                        bekle(baslangic);
+                        is.run();
+                    }))
+                    .toList();
+            for (Thread calisan : calisanlar) {
+                calisan.join();
+            }
+
+            assertThat(cokYerli.onlineUserIds(5L)).isEmpty();
+        }
+
+        assertThat(cokYerli.connectionCount()).isZero();
+        for (int i = 0; i < degisimler.size(); i++) {
+            assertThat(degisimler.get(i)).isEqualTo(new PresenceChange(5L, 7L, i % 2 == 0));
+        }
+        assertThat(degisimler).hasSizeGreaterThan(0).matches(liste -> liste.size() % 2 == 0);
+        cokYerli.shutdown();
+    }
+
+    // Soket henüz bırakılmamış (Tomcat kapanışı bildirmemiş) olsa da erişimi biten kişi çevrimiçi değildir.
+    @Test
+    void presenceEnds_whenTheServerDecidesToClose_notWhenTheSocketIsGone() throws Exception {
+        List<PresenceChange> degisimler = new ArrayList<>();
+        WebSocketSessions yeni = new WebSocketSessions(Clock.systemUTC(), Duration.ofMinutes(1), 3, 3, 3, 5,
+                Duration.ZERO, olay -> degisimler.add((PresenceChange) olay));
+        yeni.decorate(alttaki).afterConnectionEstablished(oturum("1"));
+        yeni.authenticate("1", 7L, Instant.now().plusSeconds(60));
+        yeni.subscribed("1", "a", 5L);
+
+        yeni.closeForUser(7L);
+
+        assertThat(yeni.connectionCount()).isEqualTo(1);
+        assertThat(yeni.onlineUserIds(5L)).isEmpty();
+        yeni.subscribed("1", "b", 5L);
+        assertThat(degisimler).containsExactly(new PresenceChange(5L, 7L, true), new PresenceChange(5L, 7L, false));
+        yeni.shutdown();
+    }
+
+    // Silinen odanın aboneleri kapatılırken o odaya "çevrimdışı" yayınlanmaz; öteki odalar etkilenmez.
+    @Test
+    void deletedRoom_endsSilently() throws Exception {
+        List<PresenceChange> degisimler = new ArrayList<>();
+        WebSocketSessions yeni = new WebSocketSessions(Clock.systemUTC(), Duration.ofMinutes(1), 3, 3, 3, 5,
+                Duration.ZERO, olay -> degisimler.add((PresenceChange) olay));
+        WebSocketHandler sayan = yeni.decorate(alttaki);
+        WebSocketSession oturum = oturum("1");
+        sayan.afterConnectionEstablished(oturum);
+        yeni.authenticate("1", 7L, Instant.now().plusSeconds(60));
+        yeni.subscribed("1", "a", 5L);
+        yeni.subscribed("1", "b", 6L);
+
+        yeni.roomDeleted(new RoomEvent(RoomEventType.ROOM_DELETED, 5L, Instant.now(), null));
+
+        assertThat(yeni.onlineUserIds(5L)).isEmpty();
+        sayan.afterConnectionClosed(oturum, CloseStatus.NORMAL);
+        assertThat(degisimler).containsExactly(new PresenceChange(5L, 7L, true), new PresenceChange(6L, 7L, true),
+                new PresenceChange(6L, 7L, false));
+        yeni.shutdown();
+    }
+
+    private static void bekle(CyclicBarrier bariyer) {
+        try {
+            bariyer.await();
+        } catch (Exception hata) {
+            throw new AssertionError(hata);
+        }
+    }
+
+    private static void kapat(WebSocketHandler sayan, WebSocketSession oturum) {
+        try {
+            sayan.afterConnectionClosed(oturum, CloseStatus.NORMAL);
+        } catch (Exception hata) {
+            throw new AssertionError(hata);
+        }
     }
 
     private static WebSocketSession oturum(String id) {
