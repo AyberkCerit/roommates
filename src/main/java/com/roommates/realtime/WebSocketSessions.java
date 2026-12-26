@@ -4,13 +4,22 @@ import java.io.IOException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.CompletableFuture;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
+import jakarta.annotation.PreDestroy;
+import jakarta.websocket.CloseReason;
+import jakarta.websocket.Session;
+
+import org.apache.tomcat.websocket.WsSession;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -23,6 +32,7 @@ import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketHandler;
 import org.springframework.web.socket.WebSocketMessage;
 import org.springframework.web.socket.WebSocketSession;
+import org.springframework.web.socket.adapter.NativeWebSocketSession;
 import org.springframework.web.socket.handler.WebSocketHandlerDecorator;
 import org.springframework.web.socket.handler.WebSocketHandlerDecoratorFactory;
 import org.springframework.web.socket.handler.WebSocketSessionDecorator;
@@ -37,62 +47,214 @@ import com.roommates.common.event.RoomEventType;
  * buradaki süzgeçten geçer.
  *
  * <p>Erişim iki adımda biter. Commit'ten <em>önce</em> kişiye gönderim durdurulur: commit ile kapatma arasında
- * başka bir isteğin olayı yayınlanabilir. Commit'ten sonra bağlantıları kapatılır; geri alınırsa gönderim
- * yeniden açılır.
+ * başka bir isteğin olayı yayınlanabilir. Transaction bitince bağlantıları kapatılır.
+ *
+ * <p>Sınırlar ({@code roommates.realtime}) aşılırsa yeni gelen geri çevrilir, var olanlar kalır.
  */
 @Component
 public class WebSocketSessions implements WebSocketHandlerDecoratorFactory {
+    static final String SINIR_DOLU = "Bağlantı sınırı aşıldı";
     private static final Logger logYazici = LoggerFactory.getLogger(WebSocketSessions.class);
 
     private final Clock saat;
+    private final Duration baglanmaSuresi;
+    private final int enFazlaBaglanti;
+    private final int enFazlaBekleyen;
+    private final int enFazlaKullaniciBasina;
+    private final int enFazlaAbonelik;
     private final Map<String, Baglanti> baglantilar = new ConcurrentHashMap<>();
     // Erişimi şu an commit edilmekte olan kullanıcılar ve bunu yapan transaction sayısı.
     private final Map<Long, Integer> askidakiler = new ConcurrentHashMap<>();
+    // Süre dolumları. Havuz bean değildir (Boot'un zamanlayıcı ayarına karışmaz); iptal edilen görev hemen atılır.
+    private final ScheduledThreadPoolExecutor zamanlayici =
+            new ScheduledThreadPoolExecutor(1, Thread.ofPlatform().name("ws-timer").daemon().factory());
+    // Sayaçları ve bağlantı durumunun değişimini korur: sınırlar aynı anda gelen bağlantılarda da aşılmaz.
+    private final Object kilit = new Object();
+    private final Map<Long, Integer> kullaniciSayilari = new HashMap<>();
+    private int bekleyenSayisi;
 
-    public WebSocketSessions(Clock saat) {
+    public WebSocketSessions(
+            Clock saat,
+            @Value("${roommates.realtime.connect-timeout}") Duration baglanmaSuresi,
+            @Value("${roommates.realtime.max-connections}") int enFazlaBaglanti,
+            @Value("${roommates.realtime.max-pending-connections}") int enFazlaBekleyen,
+            @Value("${roommates.realtime.max-connections-per-user}") int enFazlaKullaniciBasina,
+            @Value("${roommates.realtime.max-subscriptions}") int enFazlaAbonelik) {
         this.saat = saat;
+        this.baglanmaSuresi = baglanmaSuresi;
+        this.enFazlaBaglanti = enFazlaBaglanti;
+        this.enFazlaBekleyen = enFazlaBekleyen;
+        this.enFazlaKullaniciBasina = enFazlaKullaniciBasina;
+        this.enFazlaAbonelik = enFazlaAbonelik;
+        zamanlayici.setRemoveOnCancelPolicy(true);
+    }
+
+    @PreDestroy
+    void shutdown() {
+        zamanlayici.shutdownNow();
     }
 
     @Override
     public WebSocketHandler decorate(WebSocketHandler handler) {
         return new WebSocketHandlerDecorator(handler) {
+            // Sınır yüzünden alınmayan bağlantı alttaki işleyicilere hiç gösterilmez.
             @Override
             public void afterConnectionEstablished(WebSocketSession session) throws Exception {
-                Baglanti baglanti = new Baglanti(session);
-                baglantilar.put(session.getId(), baglanti);
+                Baglanti baglanti = admit(session);
+                if (baglanti == null) {
+                    // 1013 yerine 1008: Tomcat'in WebSocket istemcisi 1013'ü protokol hatası sayar.
+                    disconnect(session, CloseStatus.POLICY_VIOLATION.withReason(SINIR_DOLU));
+                    return;
+                }
                 super.afterConnectionEstablished(baglanti);
             }
 
             @Override
+            public void handleMessage(WebSocketSession session, WebSocketMessage<?> message) throws Exception {
+                if (baglantilar.containsKey(session.getId())) {
+                    super.handleMessage(session, message);
+                }
+            }
+
+            @Override
+            public void handleTransportError(WebSocketSession session, Throwable hata) throws Exception {
+                if (baglantilar.containsKey(session.getId())) {
+                    super.handleTransportError(session, hata);
+                }
+            }
+
+            @Override
             public void afterConnectionClosed(WebSocketSession session, CloseStatus status) throws Exception {
-                baglantilar.remove(session.getId());
-                super.afterConnectionClosed(session, status);
+                if (release(session.getId())) {
+                    super.afterConnectionClosed(session, status);
+                }
             }
         };
     }
 
-    /**
-     * Bağlantıyı kullanıcıya bağlar ve token'ın süresi dolunca kapatır. Hesabın aktifliği bundan <em>sonra</em>
-     * denetlenir: arada devre dışı bırakılan hesabın bağlantısı ya denetimde ya da {@link #closeForUser}'da
-     * yakalanır.
-     *
-     * @return bağlantı kapanmışsa ya da zaten bir kimliği varsa {@code false}
-     */
-    boolean authenticate(String sessionId, Long userId, Instant expiresAt) {
-        Baglanti baglanti = baglantilar.get(sessionId);
-        if (baglanti == null || baglanti.userId != null) {
-            return false;
+    // Sunucu kapatırken istemcinin cevabını beklemez. Bekleseydi cevap vermeyen istemcinin bağlantısı,
+    // arabellekleriyle (~70 KB) Tomcat'te 30 saniye dururdu; sayımda ise artık yoktur ve sınırlar aşılırdı.
+    private static void disconnect(WebSocketSession session, CloseStatus status) throws IOException {
+        if (session instanceof NativeWebSocketSession sarmal
+                && sarmal.getNativeSession(Session.class) instanceof WsSession tomcat) {
+            CloseReason neden = new CloseReason(CloseReason.CloseCodes.getCloseCode(status.getCode()),
+                    status.getReason());
+            tomcat.doClose(neden, neden, true);
+        } else {
+            session.close(status);
         }
-        baglanti.expiresAt = expiresAt;
-        baglanti.userId = userId;
-        long kalan = Duration.between(Instant.now(saat), expiresAt).toMillis();
-        CompletableFuture.delayedExecutor(Math.max(kalan, 0), TimeUnit.MILLISECONDS, Thread::startVirtualThread)
-                .execute(() -> {
-                    if (baglantilar.get(sessionId) == baglanti) {
-                        baglanti.end();
-                    }
-                });
-        return true;
+    }
+
+    /** Yeni bağlantıya yer var mı: toplam ya da CONNECT'i bekleyen sınırı dolduysa yoktur. */
+    boolean isFull() {
+        synchronized (kilit) {
+            return baglantilar.size() >= enFazlaBaglanti || bekleyenSayisi >= enFazlaBekleyen;
+        }
+    }
+
+    /** @return sınır dolu olduğu için alınmadıysa {@code null} */
+    private Baglanti admit(WebSocketSession session) {
+        synchronized (kilit) {
+            if (isFull()) {
+                return null;
+            }
+            Baglanti baglanti = new Baglanti(session);
+            baglantilar.put(session.getId(), baglanti);
+            bekleyenSayisi++;
+            baglanti.zamanlayici = closeAfter(session.getId(), baglanmaSuresi);
+            return baglanti;
+        }
+    }
+
+    /** Bağlantının tuttuğu her şeyi bırakır. */
+    private boolean release(String sessionId) {
+        synchronized (kilit) {
+            Baglanti baglanti = baglantilar.remove(sessionId);
+            if (baglanti == null) {
+                return false;
+            }
+            if (!baglanti.accepted) {
+                bekleyenSayisi--;
+            }
+            baglanti.zamanlayici.cancel(false);
+            baglanti.freeUserSlot();
+            return true;
+        }
+    }
+
+    // Görev yalnız bağlantının numarasını tutar; kapanan bağlantının belleği onu beklemez.
+    private ScheduledFuture<?> closeAfter(String sessionId, Duration sure) {
+        return zamanlayici.schedule(() -> close(sessionId), Math.max(sure.toMillis(), 0), TimeUnit.MILLISECONDS);
+    }
+
+    private void close(String sessionId) {
+        Baglanti baglanti = baglantilar.get(sessionId);
+        if (baglanti != null) {
+            baglanti.end();
+        }
+    }
+
+    /**
+     * Bağlantıyı kullanıcıya bağlar. Hesabın aktifliği bundan <em>sonra</em> denetlenir: arada devre dışı
+     * bırakılan hesabın bağlantısı ya denetimde ya da {@link #closeForUser}'da yakalanır. Denetim geçerse
+     * {@link #accept} çağrılır.
+     *
+     * @throws StompRefusedException bağlantı kapanmışsa, zaten bir kimliği varsa ya da kullanıcının sınırı doluysa
+     */
+    void authenticate(String sessionId, Long userId, Instant expiresAt) {
+        synchronized (kilit) {
+            Baglanti baglanti = baglantilar.get(sessionId);
+            if (baglanti == null || baglanti.ended || baglanti.userId != null) {
+                throw new StompRefusedException(StompRefusedException.IZIN_YOK);
+            }
+            if (kullaniciSayilari.getOrDefault(userId, 0) >= enFazlaKullaniciBasina) {
+                throw new StompRefusedException("Bu hesap için açık bağlantı sınırına ulaşıldı");
+            }
+            kullaniciSayilari.merge(userId, 1, Integer::sum);
+            baglanti.expiresAt = expiresAt;
+            baglanti.userId = userId;
+        }
+    }
+
+    /** CONNECT kabul edildi: bağlanma süresinin yerini token'ın bitişi alır. */
+    void accept(String sessionId) {
+        synchronized (kilit) {
+            Baglanti baglanti = baglantilar.get(sessionId);
+            if (baglanti != null && !baglanti.accepted) {
+                baglanti.accepted = true;
+                bekleyenSayisi--;
+                baglanti.zamanlayici.cancel(false);
+                baglanti.zamanlayici = closeAfter(sessionId, Duration.between(Instant.now(saat), baglanti.expiresAt));
+            }
+        }
+    }
+
+    /** @throws StompRefusedException bağlantının abonelik sınırı doluysa */
+    void subscribe(String sessionId, String subscriptionId) {
+        Baglanti baglanti = baglantilar.get(sessionId);
+        if (baglanti == null) {
+            return;
+        }
+        // Bir bağlantının kareleri sırayla işlenir.
+        if (baglanti.abonelikler.size() >= enFazlaAbonelik && !baglanti.abonelikler.contains(subscriptionId)) {
+            throw new StompRefusedException("Bağlantının abonelik sınırına ulaşıldı");
+        }
+        baglanti.abonelikler.add(subscriptionId);
+    }
+
+    void unsubscribe(String sessionId, String subscriptionId) {
+        Baglanti baglanti = baglantilar.get(sessionId);
+        if (baglanti != null) {
+            baglanti.abonelikler.remove(subscriptionId);
+        }
+    }
+
+    int connectionCount() {
+        return baglantilar.size();
+    }
+
+    int timerCount() {
+        return zamanlayici.getQueue().size();
     }
 
     /** Kimliği doğrulanmış, erişimi bitmemiş bağlantı mı. */
@@ -134,10 +296,9 @@ public class WebSocketSessions implements WebSocketHandlerDecoratorFactory {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCompletion(int durum) {
-                // Sonucu bilinmeyen commit'te de kapatılır.
-                if (durum != STATUS_ROLLED_BACK) {
-                    closeForUser(userId);
-                }
+                // Geri alınsa da kapatılır: bekletme sırasında düşen olaylar sessizce kaybolmasın; istemci
+                // yeniden bağlanıp durumu okur.
+                closeForUser(userId);
                 askidakiler.computeIfPresent(userId, (id, sayi) -> sayi == 1 ? null : sayi - 1);
             }
         });
@@ -147,6 +308,11 @@ public class WebSocketSessions implements WebSocketHandlerDecoratorFactory {
         private volatile Long userId;
         private volatile Instant expiresAt;
         private volatile boolean ended;
+        private final Set<String> abonelikler = ConcurrentHashMap.newKeySet();
+        // Aşağıdakiler kilit altında değişir.
+        private boolean accepted;
+        private boolean slotFreed;
+        private ScheduledFuture<?> zamanlayici;
 
         private Baglanti(WebSocketSession session) {
             super(session);
@@ -174,15 +340,37 @@ public class WebSocketSessions implements WebSocketHandlerDecoratorFactory {
                     && metin.getPayload().contains("\"type\":\"ROOM_DELETED\"");
         }
 
-        private void end() {
-            if (ended) {
-                return;
+        // Kullanıcının yeri kapatma kararıyla boşalır: çıkarılan kişi hemen yeniden bağlanabilir.
+        private void freeUserSlot() {
+            if (userId != null && !slotFreed) {
+                slotFreed = true;
+                kullaniciSayilari.computeIfPresent(userId, (id, sayi) -> sayi == 1 ? null : sayi - 1);
             }
-            ended = true;
+        }
+
+        // Spring'in (ERROR karesinden sonra, gönderim sınırında) ve bu defterin bütün kapatmaları buradan geçer.
+        @Override
+        public void close() throws IOException {
+            close(CloseStatus.NORMAL);
+        }
+
+        @Override
+        public void close(CloseStatus status) throws IOException {
+            disconnect(getDelegate(), status);
+        }
+
+        private void end() {
+            synchronized (kilit) {
+                if (ended) {
+                    return;
+                }
+                ended = true;
+                freeUserSlot();
+            }
             // Yavaş istemcide kapatma, süren gönderimi bekleyebilir; isteği yapan beklemez.
             Thread.startVirtualThread(() -> {
                 try {
-                    getDelegate().close(CloseStatus.POLICY_VIOLATION);
+                    close(CloseStatus.POLICY_VIOLATION);
                 } catch (IOException | RuntimeException hata) {
                     logYazici.debug("WebSocket bağlantısı kapatılamadı: {}", hata.getClass().getSimpleName());
                 }

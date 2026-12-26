@@ -1,6 +1,8 @@
 package com.roommates.realtime;
 
 import java.time.Instant;
+import java.util.Arrays;
+import java.util.Set;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.messaging.Message;
@@ -24,6 +26,7 @@ import com.roommates.common.security.UserJwtAuthenticationConverter;
 @Component
 public class StompAuthInterceptor implements ChannelInterceptor {
     private static final String ON_EK = "Bearer ";
+    private static final Set<String> SURUMLER = Set.of("1.0", "1.1", "1.2");
 
     private final JwtDecoder cozucu;
     private final UserJwtAuthenticationConverter donusturucu;
@@ -42,20 +45,35 @@ public class StompAuthInterceptor implements ChannelInterceptor {
         SimpMessageHeaderAccessor basliklar =
                 MessageHeaderAccessor.getAccessor(kare, SimpMessageHeaderAccessor.class);
         SimpMessageType tur = basliklar.getMessageType();
+        // Token okunur okunmaz kareden çıkarılır: hata yollarında kareyi yazan bir günlük satırı onu taşımasın.
+        String yetkilendirme = basliklar.getFirstNativeHeader(HttpHeaders.AUTHORIZATION);
+        if (yetkilendirme != null) {
+            // Sunucunun kendi ürettiği DISCONNECT'in başlıkları değiştirilemez; onda bu başlık zaten yoktur.
+            basliklar.removeNativeHeader(HttpHeaders.AUTHORIZATION);
+        }
         // DISCONNECT'i bağlantı kapanınca sunucu da üretir; kalp atışı kare değildir.
         if (tur == SimpMessageType.DISCONNECT || tur == SimpMessageType.HEARTBEAT) {
             return kare;
         }
         if (tur == SimpMessageType.CONNECT) {
-            dogrula(basliklar);
+            surumuDenetle(basliklar);
+            dogrula(basliklar, yetkilendirme);
         } else if (basliklar.getUser() == null || !baglantilar.isActive(basliklar.getSessionId())) {
             throw new StompRefusedException(StompRefusedException.KIMLIK_GEREKLI);
         }
         return kare;
     }
 
-    private void dogrula(SimpMessageHeaderAccessor basliklar) {
-        String deger = basliklar.getFirstNativeHeader(HttpHeaders.AUTHORIZATION);
+    // Spring desteklemediği sürümü CONNECTED'ı yazarken fark eder; istemciye cevap gitmez.
+    private void surumuDenetle(SimpMessageHeaderAccessor basliklar) {
+        String surumler = basliklar.getFirstNativeHeader("accept-version");
+        if (surumler != null && !surumler.isEmpty()
+                && Arrays.stream(surumler.split(",")).noneMatch(SURUMLER::contains)) {
+            throw new StompRefusedException("Desteklenmeyen STOMP sürümü");
+        }
+    }
+
+    private void dogrula(SimpMessageHeaderAccessor basliklar, String deger) {
         if (deger == null || !deger.startsWith(ON_EK)) {
             throw new StompRefusedException(StompRefusedException.KIMLIK_GEREKLI);
         }
@@ -63,15 +81,14 @@ public class StompAuthInterceptor implements ChannelInterceptor {
             Jwt token = cozucu.decode(deger.substring(ON_EK.length()));
             Long userId = Long.valueOf(token.getSubject());
             Instant bitis = token.getExpiresAt();
-            if (!baglantilar.authenticate(basliklar.getSessionId(), userId, bitis)) {
-                throw new StompRefusedException(StompRefusedException.IZIN_YOK);
-            }
+            baglantilar.authenticate(basliklar.getSessionId(), userId, bitis);
             try {
                 basliklar.setUser(donusturucu.convert(token));
             } catch (AuthenticationException hata) {
                 // Kullanıcı atanmadı: sonraki kareler de reddedilir; bağlantıyı ERROR karesi kapatır.
                 throw new StompRefusedException(StompRefusedException.TOKEN_GECERSIZ);
             }
+            baglantilar.accept(basliklar.getSessionId());
         } catch (JwtException | NumberFormatException hata) {
             throw new StompRefusedException(StompRefusedException.TOKEN_GECERSIZ);
         }

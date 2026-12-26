@@ -60,7 +60,22 @@ final class RealtimeClient implements AutoCloseable {
     Connection connect(String authorization) {
         Connection baglanti = open(authorization);
         baglanti.awaitConnected();
+        letTheServerFinishWriting();
         return baglanti;
+    }
+
+    /**
+     * Sunucunun bir kareyi yazan iş parçacığı bitmeden gelen karenin reddinde Spring ERROR karesini düşürür,
+     * bağlantıyı yine kapatır ({@code ConcurrentWebSocketSessionDecorator}). İstemci kareyi, yazan iş parçacığı
+     * henüz bitmeden alabilir; reddi bekleyen testler bu yüzden bir an durur.
+     */
+    static void letTheServerFinishWriting() {
+        try {
+            Thread.sleep(50);
+        } catch (InterruptedException kesildi) {
+            Thread.currentThread().interrupt();
+            throw new AssertionError(kesildi);
+        }
     }
 
     String url() {
@@ -137,6 +152,7 @@ final class RealtimeClient implements AutoCloseable {
         String awaitState(Long roomId) {
             String durum = poll(subscribe("/app/rooms/" + roomId + "/state"));
             assertThat(durum).as("durum cevabı, hatalar: %s", errors).isNotNull();
+            letTheServerFinishWriting();
             return durum;
         }
 

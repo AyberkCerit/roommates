@@ -7,11 +7,11 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
+import org.springframework.core.task.SimpleAsyncTaskExecutor;
 import org.springframework.core.task.SyncTaskExecutor;
 import org.springframework.messaging.simp.config.ChannelRegistration;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;
 import org.springframework.scheduling.TaskScheduler;
-import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.web.socket.config.annotation.EnableWebSocketMessageBroker;
 import org.springframework.web.socket.config.annotation.StompEndpointRegistry;
 import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerConfigurer;
@@ -30,24 +30,27 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     private final StompAuthInterceptor kimlikKesicisi;
     private final RoomSubscriptionInterceptor abonelikKesicisi;
     private final WebSocketSessions baglantilar;
+    private final HandshakeCheckInterceptor elSikismaDenetimi;
 
     public WebSocketConfig(@Value("${roommates.cors.allowed-origins}") List<String> izinliKaynaklar,
                            // Zamanlayıcıyı bu ayarı okuyan yapılandırma açar; döngü olmasın diye tembel.
                            @Lazy @Qualifier("messageBrokerTaskScheduler") TaskScheduler aracininZamanlayicisi,
                            StompAuthInterceptor kimlikKesicisi,
                            RoomSubscriptionInterceptor abonelikKesicisi,
-                           WebSocketSessions baglantilar) {
+                           WebSocketSessions baglantilar,
+                           HandshakeCheckInterceptor elSikismaDenetimi) {
         this.izinliKaynaklar = izinliKaynaklar.toArray(String[]::new);
         this.aracininZamanlayicisi = aracininZamanlayicisi;
         this.kimlikKesicisi = kimlikKesicisi;
         this.abonelikKesicisi = abonelikKesicisi;
         this.baglantilar = baglantilar;
+        this.elSikismaDenetimi = elSikismaDenetimi;
     }
 
     /** Liste boşsa yalnız aynı kaynak ve {@code Origin} göndermeyen istemciler kabul edilir (REST gibi). */
     @Override
     public void registerStompEndpoints(StompEndpointRegistry uclar) {
-        uclar.addEndpoint("/ws").setAllowedOrigins(izinliKaynaklar);
+        uclar.addEndpoint("/ws").setAllowedOrigins(izinliKaynaklar).addInterceptors(elSikismaDenetimi);
         uclar.setErrorHandler(new StompErrorHandler());
     }
 
@@ -75,16 +78,14 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     }
 
     /**
-     * Giden kareleri yazan iş parçacıkları. Verilmezse Boot uygulamadaki tek görev yürütücüsünü, yani
-     * {@code @Scheduled} havuzunu seçer ve yavaş bir istemci çalışma sayaçlarını durdururdu. Takılan bir istemci
-     * bir iş parçacığını en çok Tomcat'in gönderim süresi kadar (20 sn) tutar.
+     * Giden kareleri yazan iş parçacıkları: her gönderim kendi sanal iş parçacığında. Sabit bir havuzda okumayan
+     * birkaç istemci bütün odaları bekletirdi. Sıra istemci başına korunur ({@code setPreservePublishOrder}).
+     * Verilmezse Boot {@code @Scheduled} havuzunu seçer ve yavaş bir istemci çalışma sayaçlarını durdururdu.
      */
     @Bean
-    public ThreadPoolTaskExecutor stompOutboundExecutor() {
-        ThreadPoolTaskExecutor yurutucu = new ThreadPoolTaskExecutor();
-        yurutucu.setThreadNamePrefix("ws-out-");
-        yurutucu.setCorePoolSize(16);
-        yurutucu.setAllowCoreThreadTimeOut(true);
+    public SimpleAsyncTaskExecutor stompOutboundExecutor() {
+        SimpleAsyncTaskExecutor yurutucu = new SimpleAsyncTaskExecutor("ws-out-");
+        yurutucu.setVirtualThreads(true);
         return yurutucu;
     }
 

@@ -119,6 +119,16 @@ roommates:
   cors:
     # Virgülle ayrılmış kaynaklar; boşsa hiçbir kaynağa izin verilmez.
     allowed-origins: ${CORS_ALLOWED_ORIGINS:}
+  realtime:
+    # Bu sürede kabul edilmiş CONNECT göndermeyen WebSocket bağlantısı kapatılır.
+    connect-timeout: 10s
+    # Sınır aşılınca yeni gelen geri çevrilir, var olanlar kalır.
+    max-connections: 1000
+    # Toplamın içinde, henüz CONNECT'i kabul edilmemiş olanlar.
+    max-pending-connections: 200
+    max-connections-per-user: 10
+    # Bir bağlantının abonelikleri.
+    max-subscriptions: 50
   study:
     default-focus-minutes: 25
     default-break-minutes: 5

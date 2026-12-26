@@ -33,7 +33,12 @@ public class RoomSubscriptionInterceptor implements ChannelInterceptor {
     private final RoomAccess odaErisimi;
     private final TransactionTemplate okuma;
 
-    public RoomSubscriptionInterceptor(RoomAccess odaErisimi, PlatformTransactionManager islemYoneticisi) {
+    private final WebSocketSessions baglantilar;
+
+    public RoomSubscriptionInterceptor(RoomAccess odaErisimi,
+                                       PlatformTransactionManager islemYoneticisi,
+                                       WebSocketSessions baglantilar) {
+        this.baglantilar = baglantilar;
         this.odaErisimi = odaErisimi;
         this.okuma = new TransactionTemplate(islemYoneticisi);
         this.okuma.setReadOnly(true);
@@ -45,22 +50,37 @@ public class RoomSubscriptionInterceptor implements ChannelInterceptor {
                 MessageHeaderAccessor.getAccessor(kare, SimpMessageHeaderAccessor.class);
         SimpMessageType tur = basliklar.getMessageType();
         if (tur == SimpMessageType.SUBSCRIBE) {
-            aboneligiDenetle(basliklar);
-        } else if (tur != SimpMessageType.CONNECT && tur != SimpMessageType.UNSUBSCRIBE
-                && tur != SimpMessageType.DISCONNECT && tur != SimpMessageType.HEARTBEAT) {
+            String abonelik = abonelikNumarasi(basliklar);
+            aboneligiDenetle(basliklar, abonelik);
+        } else if (tur == SimpMessageType.UNSUBSCRIBE) {
+            baglantilar.unsubscribe(basliklar.getSessionId(), abonelikNumarasi(basliklar));
+        } else if (tur != SimpMessageType.CONNECT && tur != SimpMessageType.DISCONNECT
+                && tur != SimpMessageType.HEARTBEAT) {
             throw new StompRefusedException(StompRefusedException.IZIN_YOK);
         }
         return kare;
     }
 
-    private void aboneligiDenetle(SimpMessageHeaderAccessor basliklar) {
-        String hedef = basliklar.getDestination();
-        if (KENDI_HATA_KUYRUGU.equals(hedef)) {
-            return;
+    // Spring id'siz kareyi cevapsız bırakır ve bütün başlıklarıyla ERROR olarak günlüğe yazar.
+    private static String abonelikNumarasi(SimpMessageHeaderAccessor basliklar) {
+        String abonelik = basliklar.getSubscriptionId();
+        if (abonelik == null) {
+            throw new StompRefusedException("Abonelik için id başlığı gerekli");
         }
+        return abonelik;
+    }
+
+    private void aboneligiDenetle(SimpMessageHeaderAccessor basliklar, String abonelik) {
+        String hedef = basliklar.getDestination();
         Matcher oda = ODA_HEDEFI.matcher(hedef == null ? "" : hedef);
-        if (!oda.matches()) {
+        boolean hataKuyrugu = KENDI_HATA_KUYRUGU.equals(hedef);
+        if (!hataKuyrugu && !oda.matches()) {
             throw new StompRefusedException(StompRefusedException.IZIN_YOK);
+        }
+        // Üyelik sorgusundan önce: sınırı aşan istemci veritabanını yormasın.
+        baglantilar.subscribe(basliklar.getSessionId(), abonelik);
+        if (hataKuyrugu) {
+            return;
         }
         Long roomId = Long.valueOf(oda.group(1) != null ? oda.group(1) : oda.group(2));
         Long userId = CurrentUser.id((Authentication) basliklar.getUser());

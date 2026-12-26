@@ -15,6 +15,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -54,6 +55,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.socket.WebSocketHttpHeaders;
 
+import com.roommates.common.event.AccountAccessEnded;
 import com.roommates.common.event.MemberRemoved;
 import com.roommates.common.event.RoomEvent;
 import com.roommates.common.event.RoomEventType;
@@ -193,6 +195,117 @@ class RealtimeIT extends AbstractIT {
             soket.sendWithBody("x".repeat(9000), "SEND", "destination:/app/rooms/" + oda + "/state");
 
             soket.awaitClosed();
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"SUBSCRIBE", "UNSUBSCRIBE"})
+    void subscriptionFrameWithoutId_isRefused_andNoHeaderIsLogged(String komut) {
+        Logger kok = (Logger) LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
+        ListAppender<ILoggingEvent> kayitlar = new ListAppender<>();
+        kayitlar.start();
+        kok.addAppender(kayitlar);
+        try (RawSocket soket = new RawSocket(istemci.url())) {
+            soket.connect(uye.bearer());
+            assertThat(soket.awaitFrame()).startsWith("CONNECTED");
+
+            soket.send(komut, "destination:/topic/rooms/" + oda + "/events", "Authorization:" + uye.bearer(),
+                    "x-gizli:baslik-58201");
+
+            assertThat(soket.awaitFrame()).startsWith("ERROR").contains("message:Abonelik için id başlığı gerekli");
+            soket.awaitClosed();
+        } finally {
+            kok.detachAppender(kayitlar);
+        }
+        assertThat(List.copyOf(kayitlar.list)).extracting(ILoggingEvent::getFormattedMessage)
+                .noneMatch(satir -> satir.contains(uye.bearer()) || satir.contains("baslik-58201"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"SEND", "ACK", "NACK", "BEGIN", "COMMIT", "ABORT", "SUBSCRIBE", "DISCONNECT", "CONNECT"})
+    void headersOfOtherFrames_areNotLoggedEither(String komut) {
+        Logger kok = (Logger) LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
+        Level eski = kok.getLevel();
+        ListAppender<ILoggingEvent> kayitlar = new ListAppender<>();
+        kayitlar.start();
+        kok.addAppender(kayitlar);
+        kok.setLevel(Level.DEBUG);
+        try (RawSocket soket = new RawSocket(istemci.url())) {
+            soket.connect(uye.bearer());
+            assertThat(soket.awaitFrame()).startsWith("CONNECTED");
+
+            // Başlıklar bilerek eksik (hedef, id); DISCONNECT dışındakiler reddedilir.
+            soket.send(komut, "id:1", "Authorization:" + uye.bearer(), "x-gizli:baslik-58201");
+
+            if (komut.equals("DISCONNECT")) {
+                // Cevabı yoktur; aynı bağlantının kareleri sırayla işlendiğinden kapanışta işlenmiş olur.
+                soket.close();
+                soket.awaitClosed();
+            } else {
+                assertThat(soket.awaitFrame()).startsWith("ERROR");
+            }
+        } finally {
+            kok.setLevel(eski);
+            kok.detachAppender(kayitlar);
+        }
+        assertThat(List.copyOf(kayitlar.list)).extracting(ILoggingEvent::getFormattedMessage)
+                .noneMatch(satir -> satir.contains(uye.bearer()) || satir.contains("baslik-58201"));
+    }
+
+    @Test
+    void unsupportedStompVersion_isAnsweredWithAnError() {
+        try (RawSocket soket = new RawSocket(istemci.url())) {
+            soket.send("CONNECT", "accept-version:9.9", "Authorization:" + uye.bearer());
+
+            assertThat(soket.awaitFrame()).startsWith("ERROR").contains("message:Desteklenmeyen STOMP sürümü");
+            soket.awaitClosed();
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"1.0", "1.1", "1.2", "1.1,9.9"})
+    void supportedStompVersions_areAccepted(String surum) {
+        try (RawSocket soket = new RawSocket(istemci.url())) {
+            soket.send("CONNECT", "accept-version:" + surum, "Authorization:" + uye.bearer());
+
+            assertThat(soket.awaitFrame()).startsWith("CONNECTED");
+        }
+    }
+
+    @Test
+    void plainGet_answersWithTheCommonErrorBody(@LocalServerPort int port) throws Exception {
+        String cevap = httpGet(port, "");
+
+        assertThat(cevap).startsWith("HTTP/1.1 400").contains("application/json")
+                .contains("\"status\":400", "\"error\":\"Bad Request\"", "\"path\":\"/ws\"",
+                        "\"message\":\"WebSocket el sıkışması geçersiz\"", "\"timestamp\"");
+    }
+
+    @Test
+    void wrongWebSocketVersion_answersWithTheCommonErrorBody(@LocalServerPort int port) throws Exception {
+        String cevap = httpGet(port, "Upgrade: websocket\r\nConnection: Upgrade\r\n"
+                + "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 8\r\n");
+
+        assertThat(cevap).startsWith("HTTP/1.1 426").contains("Sec-WebSocket-Version: 13")
+                .contains("\"status\":426", "\"message\":\"Desteklenmeyen WebSocket sürümü; 13 kullanın\"");
+    }
+
+    // Tomcat kapatma karesine cevap bekleseydi bağlantı, sayımdan çıktıktan sonra da bellekte dururdu.
+    @ParameterizedTest
+    @ValueSource(strings = {"CONNECT\naccept-version:1.2\n\n\0", "BILINMEYEN\n\n\0"})
+    void refusedClientThatDoesNotAnswerTheClose_isDisconnectedAtOnce(String kare, @LocalServerPort int port)
+            throws Exception {
+        try (Socket soket = new Socket("localhost", port)) {
+            soket.setSoTimeout(3_000);
+            OutputStream cikis = soket.getOutputStream();
+            cikis.write(("GET /ws HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                    + "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n")
+                    .getBytes(StandardCharsets.US_ASCII));
+            kareYaz(cikis, kare);
+
+            // Akışın sonu: sunucu TCP bağlantısını kapattı.
+            assertThat(new String(soket.getInputStream().readAllBytes(), StandardCharsets.UTF_8))
+                    .contains("ERROR");
         }
     }
 
@@ -427,7 +540,11 @@ class RealtimeIT extends AbstractIT {
 
         birinci.awaitClosed();
         ikinci.awaitClosed();
-        assertThat((String) JsonPath.read(poll(sahibinkiler), "$.type")).isEqualTo("MEMBER_REMOVED");
+        String cikarilma = poll(sahibinkiler);
+        assertThat((String) JsonPath.read(cikarilma, "$.type")).isEqualTo("MEMBER_REMOVED");
+        // Neden (çıkarıldı, ayrıldı, hesabı silindi) REST'te de üyelere söylenmez.
+        assertThat((Map<String, Object>) JsonPath.read(cikarilma, "$.payload"))
+                .containsOnly(Map.entry("userId", uye.id().intValue()));
         assertThat(poll(sahibinkiler)).contains("çıkarıldıktan sonra");
         assertThat(birincininkiler).isEmpty();
         assertThat(ikincininkiler).isEmpty();
@@ -499,6 +616,27 @@ class RealtimeIT extends AbstractIT {
         assertThat(baglanti.isOpen()).isTrue();
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void removalRolledBackAfterTheHold_closesTheSocket_soThatNothingIsMissedSilently(boolean hesapOlayi) {
+        Connection baglanti = istemci.connect(uye.bearer());
+        baglanti.join(oda);
+
+        assertThatThrownBy(() -> islem.executeWithoutResult(durum -> {
+            yayinci.publishEvent(hesapOlayi ? new AccountAccessEnded(uye.id()) : cikarma(uye));
+            // Olaydan sonra kaydedilir: bekletme alınır, commit ondan sonra başarısız olur.
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void beforeCommit(boolean saltOkunur) {
+                    throw new IllegalStateException("commit olmadı");
+                }
+            });
+        })).isInstanceOf(IllegalStateException.class);
+
+        baglanti.awaitClosed();
+        istemci.connect(uye.bearer()).join(oda);
+    }
+
     @Test
     void roomDeletion_tellsTheSubscribers_thenDisconnectsThem() {
         Connection birinci = istemci.connect(sahip.bearer());
@@ -568,14 +706,22 @@ class RealtimeIT extends AbstractIT {
     // --- Yavaş istemci, günlük, zamanlayıcı ---
 
     @Test
-    void clientThatStopsReading_holdsUpNobody(@LocalServerPort int port) throws Exception {
+    void manyClientsThatStopReading_holdUpNobody(@LocalServerPort int port) throws Exception {
         BlockingQueue<String> saglikli = istemci.connect(sahip.bearer()).join(oda);
-        try (Socket olu = okumayanIstemci(port)) {
+        TestUser ikinci = users.create();
+        TestUser ucuncu = users.create();
+        rooms.addMember(oda, ikinci, RoomRole.MEMBER);
+        rooms.addMember(oda, ucuncu, RoomRole.MEMBER);
+        List<Socket> olular = new ArrayList<>();
+        try {
+            for (int i = 0; i < 21; i++) {
+                olular.add(okumayanIstemci(port, List.of(uye, ikinci, ucuncu).get(i % 3)));
+            }
             String buyuk = "x".repeat(200_000);
 
             Instant baslangic = Instant.now();
-            // Sağlıklı istemci her olayı bekleyerek alır; okumayanın TCP tamponu dolar ve gönderimi takılır.
-            for (int i = 0; i < 60; i++) {
+            // Sağlıklı istemci her olayı bekleyerek alır; okumayanların TCP tamponu dolar ve gönderimleri takılır.
+            for (int i = 0; i < 40; i++) {
                 yayinci.publishEvent(olay(RoomEventType.QUEUE_CHANGED, buyuk));
                 String gelen = poll(saglikli);
                 // Kurulumda yayınlanan küçük olaylardan geç gelenler atlanır.
@@ -587,6 +733,10 @@ class RealtimeIT extends AbstractIT {
             assertThat(send(DELETE, sahip, "/api/rooms/" + oda + "/members/" + uye.id(), null)).hasStatus(204);
 
             assertThat(Duration.between(baslangic, Instant.now())).isLessThan(Duration.ofSeconds(8));
+        } finally {
+            for (Socket olu : olular) {
+                olu.close();
+            }
         }
     }
 
@@ -666,7 +816,7 @@ class RealtimeIT extends AbstractIT {
     }
 
     /** El sıkışıp odaya abone olan, sonra soketten hiç okumayan üye. */
-    private Socket okumayanIstemci(int port) throws Exception {
+    private Socket okumayanIstemci(int port, TestUser kisi) throws Exception {
         Socket soket = new Socket();
         soket.setReceiveBufferSize(1024);
         soket.connect(new java.net.InetSocketAddress("localhost", port));
@@ -674,7 +824,7 @@ class RealtimeIT extends AbstractIT {
         cikis.write(("GET /ws HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
                 + "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n")
                 .getBytes(StandardCharsets.US_ASCII));
-        kareYaz(cikis, "CONNECT\naccept-version:1.2\nAuthorization:" + uye.bearer() + "\n\n\0");
+        kareYaz(cikis, "CONNECT\naccept-version:1.2\nAuthorization:" + kisi.bearer() + "\n\n\0");
         kareYaz(cikis, "SUBSCRIBE\nid:0\ndestination:/topic/rooms/" + oda + "/events\n\n\0");
         // Aboneliğin kaydı ancak yayınla görülür: ilk olayın baytları gelene kadar yayınla.
         StringBuilder gelen = new StringBuilder();
@@ -691,6 +841,33 @@ class RealtimeIT extends AbstractIT {
         }
         assertThat(gelen).contains("MESSAGE");
         return soket;
+    }
+
+    static String handshake(int port) {
+        try {
+            return httpGet(port, "Upgrade: websocket\r\nConnection: Upgrade\r\n"
+                    + "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n");
+        } catch (Exception hata) {
+            throw new AssertionError(hata);
+        }
+    }
+
+    private static String httpGet(int port, String basliklar) throws Exception {
+        try (Socket soket = new Socket("localhost", port)) {
+            soket.setSoTimeout(5_000);
+            soket.getOutputStream().write(("GET /ws HTTP/1.1\r\nHost: localhost\r\n" + basliklar + "\r\n")
+                    .getBytes(StandardCharsets.US_ASCII));
+            StringBuilder cevap = new StringBuilder();
+            byte[] tampon = new byte[1024];
+            while (cevap.indexOf("}") < 0) {
+                int okunan = soket.getInputStream().read(tampon);
+                if (okunan < 0) {
+                    break;
+                }
+                cevap.append(new String(tampon, 0, okunan, StandardCharsets.UTF_8));
+            }
+            return cevap.toString();
+        }
     }
 
     /** İstemciden sunucuya maskeli metin karesi (maske sıfır). */

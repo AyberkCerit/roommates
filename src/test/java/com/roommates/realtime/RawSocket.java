@@ -1,6 +1,7 @@
 package com.roommates.realtime;
 
 import java.net.URI;
+import java.time.Instant;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -38,7 +39,13 @@ final class RawSocket extends TextWebSocketHandler implements AutoCloseable {
         try {
             oturum.sendMessage(new TextMessage(String.join("\n", satirlar) + "\n\n" + govde + "\0"));
         } catch (Exception hata) {
-            throw new AssertionError(hata);
+            // Sunucu kapatmışsa testin beklediği sonuç kapanıştan okunur. Kapanış bildirimi yazma hatasından
+            // biraz sonra gelebilir.
+            try {
+                closed.get(RealtimeClient.BEKLEME_SANIYE, TimeUnit.SECONDS);
+            } catch (Exception acikKalmis) {
+                throw new AssertionError(hata);
+            }
         }
     }
 
@@ -47,7 +54,18 @@ final class RawSocket extends TextWebSocketHandler implements AutoCloseable {
     }
 
     String awaitFrame() {
-        return RealtimeClient.poll(frames);
+        String kare = RealtimeClient.poll(frames);
+        RealtimeClient.letTheServerFinishWriting();
+        return kare;
+    }
+
+    /** İlk kare; bağlantı kare gelmeden kapanırsa boş metin. */
+    String awaitFrameOrClose() {
+        Instant son = Instant.now().plusSeconds(RealtimeClient.BEKLEME_SANIYE);
+        while (frames.isEmpty() && !closed.isDone() && Instant.now().isBefore(son)) {
+            Thread.onSpinWait();
+        }
+        return frames.isEmpty() ? "" : frames.peek();
     }
 
     void awaitClosed() {
