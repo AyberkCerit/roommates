@@ -360,6 +360,8 @@ video ayse "$DERS" "demoDers002" "Hafta 2 - Bağımlılık enjeksiyonu" 2 mehmet
 video defne "$DERS" "demoDers003" "Hafta 3 - JPA ve EntityManager" 3 mehmet
 video mehmet "$DERS" "demoDers004" "Hafta 4 - Spring Security" 4 mehmet
 video defne "$FILM" "demoFilm001" "Film 1 - Uzay yolculuğu" 1 defne
+gerekli mehmet GET "/api/rooms/$DERS/videos"
+DERS_VIDEO=$(alan '.[0].id')
 
 echo "Sohbet"
 mesaj ayse "$BACKEND" "Selam, bu akşam JPA tekrarı yapalım mı?"
@@ -461,4 +463,21 @@ API ile geri alınamayanlar:
   - Çalışma geçmişi birikir; bitmiş çalışma oturumu ve tamamlanmış mülakat silinmez.
 Her çalıştırma sekiz demo odasının 30 günlük süresini yeniden başlatır. 30 gün etkinlik görmeyen oda gece
 silinir; gösterime kadar 30 günden uzun süre varsa betiği arada yeniden çalıştırın.
+SON
+
+# Canlı olaylar: README, "Gerçek zamanlı kısmı gösterme".
+ONEK=""
+[[ "$BASE" != http://localhost:8080 ]] && ONEK="BASE_URL=$BASE "
+cat <<SON
+
+Gerçek zamanlı kısmı gösterme (Node.js 22+; iki terminal, depo kök dizininde; "Demo: Ders Videoları" odası $DERS)
+  1. Terminal 1:  ${ONEK}node scripts/watch-room.mjs defne $DERS
+  2. Terminal 2:  ${ONEK}node scripts/watch-room.mjs mehmet $DERS --load $DERS_VIDEO
+     Terminal 1'de mehmet çevrimiçi görünür; video baştan ve duraklatılmış yüklenir.
+  3. Terminal 2'de Ctrl+C, sonra:  ${ONEK}node scripts/watch-room.mjs mehmet $DERS --play
+     Terminal 1'de mehmet çevrimdışı ve yeniden çevrimiçi olur, video oynar, konum 10 saniyede bir yazılır.
+  4. Postman: "00 Giriş" içinden "Ayşe giriş yapar" isteğini gönderin. Koleksiyona sağ tık, "Add request";
+     POST {{baseUrl}}/api/rooms/$DERS/messages, Body > raw > JSON: {"content":"Merhaba!"}  ve Send.
+     İki terminalde de MESSAGE_CREATED satırı belirir.
+  5. Bitince iki terminalde de Ctrl+C.
 SON

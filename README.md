@@ -6,9 +6,9 @@ RoomMates, öğrencilerin odalarda buluştuğu bir platformun REST API'sidir. Ü
 - **Çalışma odası (STUDY):** Odak ve mola süreli çalışma oturumları açılır; üyeler oturuma katılır ve ortak zamanlayıcıyı görür.
 - **Mülakat odası (INTERVIEW):** İki kişi iki turda sırayla mülakatçı ve aday olur, sonunda birbirine geri bildirim bırakır. Mülakatçı, yerelde çalışan bir dil modelinden (mülakat koçu) soru önerisi alabilir.
 
-Her odanın bir sohbeti vardır. Kullanıcı geçmişini görebilir ve hesabını silebilir. Odalar açık ya da özeldir; özel odaya davet koduyla girilir. Ön yüz yoktur; API, Swagger UI ve Postman ile kullanılır. Gümüşhane Üniversitesi YZMSEC319 Sunucu Uygulama Geliştirme dersi projesidir.
+Her odanın bir sohbeti vardır. Kullanıcı geçmişini görebilir ve hesabını silebilir. Odalar açık ya da özeldir; özel odaya davet koduyla girilir. Ön yüz yoktur; API, Swagger UI ve Postman ile kullanılır. Oda olayları ve ortak video oynatma [WebSocket (STOMP)](#gerçek-zamanlı-websocket) ile canlı gelir; küçük bir [terminal istemcisi](#gerçek-zamanlı-kısmı-gösterme) bunları gösterir. Gümüşhane Üniversitesi YZMSEC319 Sunucu Uygulama Geliştirme dersi projesidir.
 
-**Teknolojiler:** Java 25, Spring Boot 4.1.2, Spring Security (JWT, Argon2id), Hibernate / JPA (`EntityManager` ile elle yazılmış repository'ler, Spring Data yok), Flyway, MySQL 8, Spring AI 2.0 ile Ollama, springdoc-openapi, Maven Wrapper.
+**Teknolojiler:** Java 25, Spring Boot 4.1.2, Spring Security (JWT, Argon2id), Spring WebSocket (STOMP), Hibernate / JPA (`EntityManager` ile elle yazılmış repository'ler, Spring Data yok), Flyway, MySQL 8, Spring AI 2.0 ile Ollama, springdoc-openapi, Maven Wrapper.
 
 Ayrıntılar: [gereksinimler (SRS)](docs/srs.md), [tasarım kararları](docs/superpowers/specs/2026-12-24-roommates-final-design.md), [katkı kuralları](CONTRIBUTING.md).
 
@@ -23,6 +23,7 @@ Ayrıntılar: [gereksinimler (SRS)](docs/srs.md), [tasarım kararları](docs/sup
 | `curl`, `jq` | Örnek veri betiği için | Git Bash `curl` ile gelir, `jq` ile gelmez: PowerShell'de `winget install jqlang.jq` çalıştırıp Git Bash'i yeniden açın |
 | Ollama | Yalnız mülakat koçu için | Yoksa her şey çalışır, koç 503 döner |
 | Postman ya da Node.js | İsteğe bağlı | Koleksiyonu çalıştırmak için |
+| Node.js 22 ya da yenisi | Canlı olayları göstermek için | `scripts/watch-room.mjs`; paket kurmak gerekmez |
 | Docker (Compose ile) | İsteğe bağlı | [Tek komutla kurulum](#docker-ile-kurulum); bu yolda JDK, MySQL ve Maven gerekmez. Testler de kullanır, yoksa [Testleri çalıştırma](#testleri-çalıştırma) |
 
 ## Kurulum
@@ -193,6 +194,14 @@ Aşağıdaki ayarlar `application.yml`'dedir; gerekirse ortam değişkeniyle ezi
 | `roommates.study.tick-delay` | `1s` | Biten oturumları kapatan ve evre değişimini duyuran görevin sıklığı; `-` kapatır |
 | `roommates.rooms.inactive-days` | `30` | Bu kadar gündür etkinlik görmeyen oda silinir; en az 1 |
 | `roommates.rooms.cleanup-cron` | `0 30 3 * * *` | Temizliğin zamanı (UTC); `-` kapatır |
+| `roommates.realtime.heartbeat` | `10s` | Sunucunun ve istemciden beklenen kalp atışı aralığı |
+| `roommates.realtime.connect-timeout` | `10s` | Bu sürede `CONNECT` göndermeyen bağlantı kapatılır |
+| `roommates.realtime.max-connections` | `1000` | Toplam WebSocket bağlantısı |
+| `roommates.realtime.max-pending-connections` | `200` | Bunların henüz `CONNECT` etmemiş olanları |
+| `roommates.realtime.max-connections-per-user` | `10` | Bir kullanıcının bağlantısı |
+| `roommates.realtime.max-subscriptions` | `50` | Bir bağlantının aboneliği |
+| `roommates.realtime.closing-hold` | `15s` | Sunucunun kapattığı bağlantı bu süre daha toplam ve kullanıcı sınırından sayılır |
+| `roommates.realtime.send-buffer-size` | `64KB` | Bir bağlantı için bekleyen gönderim; aşan istemci bırakılır |
 
 Hiçbir değer `${` içeremez; uygulama böyle bir veritabanı, JWT ya da örnek kullanıcı değeriyle açılmaz. Sırları repoya koymayın.
 
@@ -203,6 +212,7 @@ Hiçbir değer `${` içeremez; uygulama böyle bir veritabanı, JWT ya da örnek
 | API | `http://localhost:8080/api/...` | Token gerekli (`/api/auth/**` hariç) |
 | Swagger UI | `http://localhost:8080/swagger-ui.html` | Herkese açık, yalnız `dev` |
 | OpenAPI JSON | `http://localhost:8080/v3/api-docs` | Herkese açık, yalnız `dev` |
+| WebSocket (STOMP) | `ws://localhost:8080/ws` | CONNECT karesinde token |
 | Sağlık | `http://localhost:8080/actuator/health` | Herkese açık; ayrıntıyı yalnız `dev` profilinde ADMIN görür |
 | Uygulama bilgisi | `http://localhost:8080/actuator/info` | Herkese açık |
 | Metrikler | `http://localhost:8080/actuator/metrics` | Yalnız ADMIN |
@@ -289,6 +299,96 @@ Alanların ve cevapların tamamı Swagger'dadır.
 
 Son etkinliğinin (üye katılması, mesaj, video, oturum, geri bildirim gibi) üzerinden 30 gün geçen oda her gün 03.30'da (UTC) silinir. Tamamlanmış mülakatlar, geri bildirimler ve odak süresi geçmişte kalır.
 
+## Gerçek zamanlı (WebSocket)
+
+REST veri yazar, WebSocket haber verir. Tek istisna video oynatmadır: komut WebSocket ile gönderilir, durum `GET /api/rooms/{roomId}/playback` ile de okunur.
+
+### Gerçek zamanlı kısmı gösterme
+
+Gerekenler: `dev` profiliyle açık uygulama ([adım 3](#3-çalıştırma) ya da [Docker `dev`](#docker-ile-kurulum)), Postman'e alınmış [koleksiyon ve ortam](#giriş-ve-token), Node.js 22 ya da yenisi (`node --version`).
+
+1. Örnek veriyi kurun: `scripts/demo-data.sh`. Sonunda "Gerçek zamanlı kısmı gösterme" başlığıyla aşağıdaki komutlar **gerçek oda ve video numaralarıyla** yazılır; onları kopyalayın. Aşağıdaki `3` ve `1`, boş bir veritabanındaki numaralardır.
+2. İki terminal açıp ikisinde de depo kök dizinine geçin.
+3. Terminal 1 (izleyen üye):
+
+   ```
+   node scripts/watch-room.mjs defne 3
+   ```
+
+   `DURUM` satırları çevrimiçi üyeleri ve videoyu gösterir.
+4. Terminal 2 (odanın sahibi videoyu yükler):
+
+   ```
+   node scripts/watch-room.mjs mehmet 3 --load 1
+   ```
+
+   Terminal 1'de `PRESENCE_CHANGED ... mehmet ... çevrimiçi` görünür; video baştan ve duraklatılmış yüklenir (`PLAYBACK_CHANGED`; video zaten böyleyse bu satır çıkmaz).
+5. Terminal 2'de Ctrl+C'ye basıp oynatmayı başlatın:
+
+   ```
+   node scripts/watch-room.mjs mehmet 3 --play
+   ```
+
+   Terminal 1'de mehmet çevrimdışı ve yeniden çevrimiçi olur, `PLAYBACK_CHANGED ... oynuyor` gelir; `KONUM` satırı 10 saniyede bir ilerler. `--pause` ve `--seek 90` de aynı biçimde denenir.
+6. Postman'de tek istekle mesaj gönderin: sağ üstte **RoomMates Local** ortamı seçiliyken `00 Giriş` → `Ayşe giriş yapar` isteğine bir kez **Send** deyin. Sonra koleksiyon adına sağ tık → **Add request**; yöntem `POST`, adres `{{baseUrl}}/api/rooms/3/messages`, *Body → raw → JSON*:
+
+   ```json
+   {"content": "Merhaba!"}
+   ```
+
+   **Send** deyince iki terminalde de `MESSAGE_CREATED Ayşe: Merhaba!` satırı belirir (isteği koleksiyonun içine eklemek gerekir; token oradan gelir).
+7. Ctrl+C ile iki terminali de kapatın.
+
+Port farklıysa komutlardan önce `BASE_URL` verin: Linux / macOS / Git Bash'te `BASE_URL=http://localhost:8081 node scripts/watch-room.mjs defne 3`, PowerShell'de önce `$env:BASE_URL = 'http://localhost:8081'`. Parola örnek ya da demo parolasından farklıysa `--password` verin. Yetkisiz komutu görmek için `defne 3 --play` çalıştırın: `HATA 403`.
+
+Kullanımı: `node scripts/watch-room.mjs <kullanıcı> <oda no> [--play | --pause | --seek <saniye> | --load <video no>]`. Video numarası `GET /api/rooms/{roomId}/videos` cevabındaki `id`'dir. İstemci bağlantı koparsa 5 saniye sonra yeniden bağlanır; reddedilirse (üye değil, yanlış parola) durur.
+
+### Kendi istemcinizi yazarken
+
+1. `ws://localhost:8080/ws` adresine bağlanın ve STOMP `CONNECT` gönderin: `accept-version:1.2`, `Authorization:Bearer <token>`, `heart-beat:10000,10000`. Token yalnız bu karededir. Her abonelikte `id` başlığı gerekir.
+2. Sırayla abone olun: `/user/queue/errors`, `/topic/rooms/{roomId}/events`, `/app/rooms/{roomId}/state`. Önce olaylar, sonra durum: arada olan bir şey kaçmaz.
+
+| Hedef | Yön | İçerik |
+|---|---|---|
+| `/topic/rooms/{roomId}/events` | abonelik (üyeler) | Odanın olayları |
+| `/app/rooms/{roomId}/state` | abonelik (üyeler) | Bir kez: `{"playback", "phase", "onlineUserIds"}`; `playback` yalnız izleme odasında, `phase` yalnız çalışan oturum varsa dolu |
+| `/user/queue/errors` | abonelik | Reddedilen komut: `{"status", "message"}`; bağlantı açık kalır |
+| `/app/rooms/{roomId}/playback` | gönderme (sahip, moderatör) | Oynatma komutu |
+
+Başka hiçbir hedefe izin yoktur. Olay gövdesi `{"type", "roomId", "at", "payload"}`:
+
+| `type` | `payload` |
+|---|---|
+| `MESSAGE_CREATED`, `MESSAGE_UPDATED` | `{id, authorId, authorName, content, sentAt, editedAt}` |
+| `MESSAGE_DELETED` | mesaj numarası (sayı) |
+| `QUEUE_CHANGED` | `{videoId}`; kuyruğu REST'ten yeniden okuyun |
+| `SESSION_CHANGED` | `{sessionId, kind}`; `kind` `STUDY` ya da `INTERVIEW` |
+| `PHASE_CHANGED` | `{sessionId, phase: {kind, round, remainingSeconds}}` |
+| `PARTICIPANTS_CHANGED` | `{sessionId, userId}` |
+| `MEMBERS_CHANGED`, `MEMBER_REMOVED` | `{userId}` |
+| `PRESENCE_CHANGED` | `{userId, online}`; abone kendi olayını da alır, tanımadığınız numarayı yok sayın |
+| `PLAYBACK_CHANGED` | oynatma durumu (aşağıda) |
+| `ROOM_DELETED` | `null`; ardından bağlantı kapanır |
+
+| Komut (`action`) | Alanlar | Not |
+|---|---|---|
+| `LOAD` | `videoId`, isteğe bağlı `positionSeconds` | Videoyu duraklatılmış yükler |
+| `PLAY` | isteğe bağlı `videoId`, `positionSeconds` | |
+| `PAUSE` | isteğe bağlı `videoId` | Konumu sunucu hesaplar |
+| `SEEK` | `positionSeconds`, isteğe bağlı `videoId` | |
+
+`positionSeconds` 0-86400'dür. `videoId` verilirse yüklü video olmalıdır (değilse 409). Hiçbir şey değiştirmeyen komut olay yayınlamaz.
+
+**Konum.** Oynatma durumu `{videoId, youtubeVideoId, playing, positionSeconds, measuredAt, serverTime}` alanlarıdır. `playing` yanlışsa konum `positionSeconds`'tır; doğruysa `positionSeconds` + (`serverTime` − `measuredAt`, en az 0) + cevabı aldığınızdan beri geçen süre.
+
+**Bilmeniz gerekenler**
+- İki istemci olayları farklı sırada görebilir. Mesajları `id`'ye, oynatma durumunu `measuredAt`'e (eskisini atın), diğer olayları `at`'e göre sıralayın.
+- `ERROR` karesi olmadan kapanan bağlantı "yeniden bağlan" demektir: token'ın süresi dolmuş, bir odadan çıkarılmış ya da geride kalmış (64 KB'tan fazla bekleyen gönderim) olabilirsiniz. Yeniden bağlanmadan önce **birkaç saniye bekleyin**: sunucunun kapattığı bağlantı 15 saniye daha hem toplam hem kullanıcı sınırından sayılır. Sonra durumu yeniden okuyun.
+- Sunucu dolu ise el sıkışma 503 döner; tarayıcı bunu yalnız kapanış kodu 1006 olarak görür.
+- Bozuk bir kare (ya da bozuk `content-type`) bağlantıyı sonlandırır. İstemciden gelen kare en çok 8 KB'dır.
+- Kalp atışı gönderin. Söz verdiği atışlar kesilen istemci, 10 saniyelik ayarla 30-40 saniye sonra düşer; atış söz vermeyen istemcinin koptuğu ancak TCP fark edince anlaşılır.
+- Tarayıcıdan bağlanmak için kaynağın `CORS_ALLOWED_ORIGINS`'te olması gerekir.
+
 ## Yetki matrisi
 
 Platform rolleri USER ve ADMIN'dir. Oda içindeki yetki oda rolüne (OWNER, MODERATOR, MEMBER) bağlıdır; odayı açan OWNER olur. Token'sız ya da geçersiz token'lı istek 401, yetkisi yetmeyen istek 403 alır.
@@ -302,6 +402,8 @@ Platform rolleri USER ve ADMIN'dir. Oda içindeki yetki oda rolüne (OWNER, MODE
 | Video listeleme, kuyruğun sonuna ekleme | 403 | ✓ | ✓ | ✓ |
 | Kendi videosunu güncelleme, silme | — | ✓ | ✓ | ✓ |
 | Araya video ekleme, sırayı değiştirme, başkasının videosunu güncelleme veya silme | 403 | 403 | ✓ | ✓ |
+| Oynatma durumunu görme, odanın olaylarına abone olma | 403 | ✓ | ✓ | ✓ |
+| Oynatma komutu gönderme | 403 | 403 | ✓ | ✓ |
 | Çalışma oturumunu görme | 403 | ✓ | ✓ | ✓ |
 | Çalışma oturumu oluşturma, güncelleme, başlatma, bitirme, silme (bitmiş oturum silinmez) | 403 | 403 | ✓ | ✓ |
 | Katılımcıları görme, oturuma katılma, oturumdan ayrılma | 403 | ✓ | ✓ | ✓ |
@@ -418,7 +520,8 @@ Vize sürümünün dolu veritabanı açılışta Flyway ile yeni şemaya taşın
 - İki tur aynı konu ve kategoriyi paylaşır: ikinci turun adayı, birinci turda mülakatçıyken koçun önerilerini görmüş olabilir.
 - Elle yeniden yazılmış birinci soru, ikinci tur sorusu seçilirken aynı soru sayılmaz.
 - Çalışan bir çalışma oturumu silinirse o oturumun odak süresi geçmişten kaybolur.
-- Henüz yok: oynatma eşitleme ve WebSocket ile anlık bildirim.
+- Gerçek zamanlı kısım tek sunucu içindir: aracı ve çevrimiçi listesi bellektedir; yeniden başlatınca istemciler yeniden bağlanır. Oynatma durumu veritabanındadır, kaybolmaz.
+- Bağlantı sınırları geneldir, adres başına değil: art arda gelen çok sayıda reddedilen bağlantı (ör. geçersiz token) yeni gelenleri 15 saniyeye kadar dışarıda bırakabilir; açık bağlantılar kalır. Çaresi ters vekilde adres başına sınırdır (bu projenin dışında).
 - Çıkış (logout) ucu yoktur; parola değişse de eski token süresi dolana kadar (en çok 60 dakika) geçerlidir. Devre dışı hesabın token'ı hemen reddedilir.
 - Giriş denemelerine hız sınırı yoktur.
 - PATCH ile alan boşaltılamaz (`null` "gönderilmedi" demektir); bunun için PUT kullanılır. PATCH gövdesinde `id` 400 döner.
