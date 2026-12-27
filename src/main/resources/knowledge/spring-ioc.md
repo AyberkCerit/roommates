@@ -3,7 +3,7 @@ id: spring-ioc
 title: Spring IoC ve Bağımlılık Enjeksiyonu
 category: TECHNICAL
 license: CC BY 4.0
-origin: Yapay zekâ desteğiyle yazıldı, RoomMates ekibi denetler
+origin: Yapay zekâ desteğiyle yazıldı, ekipten bir kişi (Ayberk) onayladı
 ---
 
 # Spring IoC ve Bağımlılık Enjeksiyonu

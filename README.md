@@ -424,7 +424,7 @@ Platform rolleri USER ve ADMIN'dir. Oda içindeki yetki oda rolüne (OWNER, MODE
 | Moderatör atama ve geri alma, oda ayarları | 403 | 403 | 403 | ✓ |
 | Odayı silme | 403 | 403 | 403 | ✓ |
 
-Moderatör sahibi ve başka bir moderatörü çıkaramaz. Davet kodu yalnız özel odalar için üretilir.
+Moderatör sahibi ve başka bir moderatörü çıkaramaz. Davet kodu yalnız özel odalar için üretilir; çıkarılan kişinin o odada ürettiği kodlar iptal edilir.
 
 **ADMIN** `/api/users` ile kullanıcıları yönetir ve devre dışı bırakır, herhangi bir odayı silebilir, yönetim actuator uçlarını görür. Oda içeriğine karışamaz: özel odaları göremez, başkasının odasında video veya oturum yönetemez. `/api/users/**` ADMIN olmayana 403 döner. Herkes kendi hesabını `/api/me` (görme, güncelleme, silme), `/api/me/password` ve `/api/me/history` ile yönetir. Etkin son ADMIN silinemez, devre dışı bırakılamaz ve rolünü bırakamaz (400).
 
@@ -494,7 +494,7 @@ Docker Compose uygulamayı bu profille açar ([Docker ile kurulum](#docker-ile-k
 
 - `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET` zorunludur; eksik olan açılışta adıyla bildirilir.
 - Örnek kullanıcı, Swagger ve OpenAPI yoktur; loglar satır başına bir JSON nesnesidir.
-- İlk yöneticiyi `SEED_ADMIN_PASSWORD` oluşturur.
+- İlk yöneticiyi `SEED_ADMIN_PASSWORD` oluşturur. Onu ilk açılıştan **önce** verin: yoksa `admin` adıyla herkes kaydolabilir; o hesap yönetici olmaz, yönetici de artık bu adla kurulmaz (açılışta uyarı yazılır).
 - **Boş bir veritabanıyla başlayın.** `dev` profilinde açılmış hesaplar (parolaları yukarıda yazılı) veritabanında kalır; `prod` onları silmez.
 - `dev` ve `prod` birlikte verilemez.
 
@@ -530,7 +530,11 @@ Vize sürümünün dolu veritabanı açılışta Flyway ile yeni şemaya taşın
 - Abone olma ve abonelikten çıkma için hız sınırı yoktur: bir üye odayı çevrimiçilik olaylarıyla doldurabilir; sahip o üyeyi çıkarabilir.
 - Bağlantı sınırları geneldir, adres başına değil: art arda gelen çok sayıda reddedilen bağlantı (ör. geçersiz token ya da 10 bağlantı sınırındayken yeniden deneyip duran bir üye) yeni gelenleri 15 saniyeye kadar dışarıda bırakabilir; açık bağlantılar kalır. Çaresi ters vekilde adres başına sınırdır (bu projenin dışında).
 - Çıkış (logout) ucu yoktur; parola değişse de eski token süresi dolana kadar (en çok 60 dakika) geçerlidir. Devre dışı hesabın token'ı hemen reddedilir.
-- Giriş denemelerine hız sınırı yoktur.
+- Giriş ve kayıt denemelerine hız sınırı yoktur: parola deneme sınırlanmaz. Aynı anda en çok işlemci sayısı kadar parola özeti hesaplandığı için çok sayıda eşzamanlı giriş sunucuyu düşürmez, ama girişleri yavaşlatır.
+- İstek gövdesi en çok 1 MB (fazlası 413), gövdedeki bir metin en çok 20.000 karakterdir (fazlası 400).
+- Devre dışı bırakılan hesap, çalışan bir çalışma oturumunda ayrılana ya da oturum bitene kadar katılımcı görünür ve süresi sayılır.
+- Mülakat tamamlandıktan sonra odadan ayrılan veya çıkarılan kişi geri bildirim bırakamaz.
+- E-posta doğrulaması ve parola sıfırlama yoktur: unutulan parolayı yalnız ADMIN değiştirebilir.
 - PATCH ile alan boşaltılamaz (`null` "gönderilmedi" demektir); bunun için PUT kullanılır. PATCH gövdesinde `id` 400 döner.
 
 ## Sık hatalar

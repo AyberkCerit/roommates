@@ -3,7 +3,7 @@ id: jpa-transaction
 title: JPA ve Transaction Yönetimi
 category: TECHNICAL
 license: CC BY 4.0
-origin: Yapay zekâ desteğiyle yazıldı, RoomMates ekibi denetler
+origin: Yapay zekâ desteğiyle yazıldı, ekipten bir kişi (Ayberk) onayladı
 ---
 
 # JPA ve Transaction Yönetimi

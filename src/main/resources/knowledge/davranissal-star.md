@@ -3,7 +3,7 @@ id: davranissal-star
 title: Davranışsal Sorular ve STAR
 category: BEHAVIORAL
 license: CC BY 4.0
-origin: Yapay zekâ desteğiyle yazıldı, RoomMates ekibi denetler
+origin: Yapay zekâ desteğiyle yazıldı, ekipten bir kişi (Ayberk) onayladı
 ---
 
 # Davranışsal Sorular ve STAR

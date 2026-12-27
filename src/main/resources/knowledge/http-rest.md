@@ -3,7 +3,7 @@ id: http-rest
 title: HTTP ve REST
 category: TECHNICAL
 license: CC BY 4.0
-origin: Yapay zekâ desteğiyle yazıldı, RoomMates ekibi denetler
+origin: Yapay zekâ desteğiyle yazıldı, ekipten bir kişi (Ayberk) onayladı
 ---
 
 # HTTP ve REST

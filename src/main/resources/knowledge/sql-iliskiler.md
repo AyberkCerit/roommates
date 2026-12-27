@@ -3,7 +3,7 @@ id: sql-iliskiler
 title: SQL ve İlişkisel Modelleme
 category: TECHNICAL
 license: CC BY 4.0
-origin: Yapay zekâ desteğiyle yazıldı, RoomMates ekibi denetler
+origin: Yapay zekâ desteğiyle yazıldı, ekipten bir kişi (Ayberk) onayladı
 ---
 
 # SQL ve İlişkisel Modelleme

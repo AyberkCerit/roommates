@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Sürüm** | 1.5 |
-| **Tarih** | 2026-12-26 |
+| **Sürüm** | 1.6 |
+| **Tarih** | 2026-12-27 |
 | **Ders** | YZMSEC319 Sunucu Uygulama Geliştirme (Dr. Öğr. Üyesi Samet Tonyalı) |
 | **Ekip** | Şevval (A), Pınar (B), Adem (C), Ayberk (D) |
 | **Yapı** | IEEE Std 830-1998 bölümlerine göre |
@@ -179,6 +179,8 @@ Gereksinimler `MODÜL-NN` biçiminde numaralanır. "Sistem ... -malıdır" ifade
 | Yazdığı mesajlar | Kalır; yazar "Silinmiş kullanıcı" olarak gösterilir |
 | Eklediği videolar | Kalır; ekleyen boşaltılır |
 | Ürettiği davet kodları | İptal edilir |
+| Hakkındaki oda engelleri | Silinir |
+| Koç çağrısı kayıtları (`ai_calls`) | Silinir |
 | Çalışma katılımları | Silinir |
 | Mülakatçı veya aday olduğu oturumlar | Kalır; ilgili kişi "Silinmiş kullanıcı" olur. O turun mülakatçısı silinen kişiyse turu onun yerine kimse ilerletemez; tamamlanmamış oturumu diğer katılımcı silebilir. İstisna: odası silinmiş ve iki katılımcısı da silinmiş mülakat silinir |
 | Verdiği ve aldığı geri bildirimler | Kalır; silinen tarafın kimliği boşaltılır. İstisna: mülakatı yukarıdaki kurala göre silinirse onunla silinir |
@@ -195,6 +197,7 @@ Gereksinimler `MODÜL-NN` biçiminde numaralanır. "Sistem ... -malıdır" ifade
 - [F] HSP-08 geçmişi `GET /api/me/history` ile döner: `interviews` ve `studySessions` aynı `page` ve `size` ile sayfalanan iki listedir, en yeni önce; `totalFocusMinutes` sayfanın değil bütün geçmişin toplamıdır (saniyeler toplanıp dakikaya çevrilir). Mülakat kaydı yalnız tamamlanmış oturumlar içindir ve odadan ayrıldıktan sonra da görünür: konu, kategori, zaman, oda adı, kişinin ilk turdaki rolü, diğer kişinin görünen adı, iki soru, verilen ve alınan geri bildirim; koçun metinleri yer almaz. Çalışma kaydı oturum başına tektir: başlık, oda adı, ilk katılış, son ayrılış (hâlâ oturumdaysa boş), odak dakikası. Çalışan oturum o ana kadar sayılır, başlamamış oturum geçmişte yer almaz.
 - [F] Parola değişince eski token süresi dolana kadar geçerli kalır; token'lar sunucuda tutulmaz.
 - [F] Etkin son ADMIN silinemez, devre dışı bırakılamaz ve yönetici rolünü bırakamaz (400). Kural `/api/me` ve `/api/users` yollarının hepsinde, aynı anda gelen iki istekte de geçerlidir.
+- [F] Aynı anda en çok işlemci sayısı kadar parola özeti hesaplanır (Argon2id'nin her hesabı 16 MB tutar); fazlası sırada bekler. Deneme sayısı sınırlanmaz (GUV-07).
 
 ### 3.2 Odalar (ODA)
 
@@ -241,6 +244,7 @@ Gereksinimler `MODÜL-NN` biçiminde numaralanır. "Sistem ... -malıdır" ifade
 - Davet kodu en az 128 bit rastgelelikle üretilir ve tahmin edilemez. Kod URL'de taşınabilir biçimdedir.
 - Süresi geçmiş veya iptal edilmiş kodla katılma 400, kodsuz özel odaya katılma 403 döner.
 - Odadan çıkarılan kullanıcı o odaya bir daha katılamaz (403); sahip veya moderatör bu engeli kaldırabilir. Engel yalnız katılmayı önler; açık oda engellenen kişiye de listelenir. Kendi isteğiyle ayrılan kullanıcı yeniden katılabilir.
+- Odadan çıkarılan (engellenen) kişinin o oda için ürettiği davet kodları aynı işlemde iptal edilir. Kendi isteğiyle ayrılanın ve moderatörlüğü alınanın kodları geçerli kalır.
 
 ### 3.4 Sohbet (MSJ)
 
@@ -275,6 +279,7 @@ Gereksinimler `MODÜL-NN` biçiminde numaralanır. "Sistem ... -malıdır" ifade
 
 **İş kuralları**
 - Sıra numarası 1'den başlar ve boşluksuzdur. Eklemede geçerli sıra 1 ile kuyruk boyu + 1 arası, taşımada 1 ile kuyruk boyu arasıdır; dışındaki değer 400 döner. Kaydırma işlemleri tek transaction içindedir.
+- [F] Sıra numarası vererek araya ekleme sırayı değiştirmektir: yalnız moderatör ve sahip yapar. Düz üye yalnız kuyruğun sonuna ekler; kuyruk doluyken `position: 1` göndermesi 403 alır.
 - YouTube video kimliği 11 karakterdir (`[A-Za-z0-9_-]`). Başlık 1–200 karakterdir.
 - Başka odaya ait bir video, bu odanın yolu üzerinden istenirse 404 döner.
 - [F] Yüklü video silinirse ya da YouTube kimliği değiştirilirse oynatma durumu aynı işlemde boşalır ve `PLAYBACK_CHANGED` yayınlanır.
@@ -306,6 +311,7 @@ Gereksinimler `MODÜL-NN` biçiminde numaralanır. "Sistem ... -malıdır" ifade
 - [F] Yanıttaki `finishedAt` bitiş zamanıdır: elle bitirmede o an (en geç planlanan bitiş), kendiliğinden bitmede planlanan bitiştir.
 - [F] CAL-08 yanıtındaki `phase` yalnız çalışan oturumda doludur. Süre dolduktan sonra oturum FINISHED yazılana kadarki kısa anda (yaklaşık bir saniye) evre `DONE` görünebilir.
 - [F] Bilinen sınır: çalışan bir oturum silinirse odak süresi geçmişten kaybolur.
+- [F] Bilinen sınır: devre dışı bırakılan hesap, çalışan bir oturumda ayrılana ya da oturum bitene kadar ACTIVE kalır ve odak süresi sayılır.
 - Evre ve kalan süre istemciden alınmaz; başlangıç zamanı, süreler ve sunucu saatinden hesaplanır.
 - FINISHED oturuma katılım 400 döner.
 
@@ -328,11 +334,13 @@ Gereksinimler `MODÜL-NN` biçiminde numaralanır. "Sistem ... -malıdır" ifade
 - Mülakatçı ile aday aynı kişi olamaz (400). Kullanıcılardan biri yoksa 404.
 - Konu boş olamaz ve en fazla 100, soru en fazla 500 karakterdir.
 - [F] İsteklerdeki ve yanıtlardaki birinci tur sorusu `questionRound1`'dir; `questionRound2` yalnız yanıttadır, ROUND_2 başlayana kadar boştur ve aynı kategoriden, ilk sorudan farklı seçilir.
+- [F] SCHEDULED oturumda konu ya da kategori değişir ve soru gönderilmezse birinci soru yeniden seçilir: soru konuyu da taşır.
 - [F] Turu birinci turda mülakatçı, ikinci turda aday ilerletir (başkası 403). Aynı durumu yinelemek değişiklik değildir.
 - [F] Konu, kategori, zaman, birinci soru ve katılımcılar yalnız SCHEDULED oturumda değişir (400). COMPLETED oturum hiçbir şekilde güncellenmez ve silinmez (400).
 - [F] Koç o turun mülakatçısına açıktır; model çalışırken tur, mülakatçı veya üyelik değişirse öneri verilmez (403).
 - [F] Geri bildirim yalnız COMPLETED oturuma yazılır (400). Alıcı her zaman öbür katılımcıdır. Liste, kişinin verdiği ve aldığı geri bildirimi döner; geri bildirim PUT ile düzenlenir, silinmez.
 - [F] Bilinen sınırlar: koçun önerisi yalnız o turun mülakatçısına verilir, ama aday aynı konuyla rolleri değişik yeni bir oturum açıp benzer bir öneri alabilir. İki tur aynı konu ve kategoriyi paylaştığı için ikinci turun adayı, birinci turda mülakatçıyken öneri görmüş olabilir. Elle yeniden yazılmış birinci soru, ikinci tur sorusu seçilirken aynı soru sayılmaz.
+- [F] Bilinen sınır: oturum tamamlandıktan sonra odadan ayrılan veya çıkarılan katılımcı geri bildirim bırakamaz.
 - [F] Bir katılımcı aynı oturum için en fazla bir geri bildirim bırakır; ikincisi 409 döner. Geri bildirimi yalnız onu yazan kişi, gönderdikten sonraki 24 saat içinde düzenleyebilir.
 - [F] Yorum en fazla 2000 karakterdir.
 - Vizede oturum tek turludur ve durumlar SCHEDULED, IN_PROGRESS, COMPLETED'dir. Finalde MUL-06'daki durumlara geçilir.
@@ -371,7 +379,7 @@ Gereksinimler `MODÜL-NN` biçiminde numaralanır. "Sistem ... -malıdır" ifade
 | `PLAYBACK_CHANGED` | oynatma durumu |
 | `ROOM_DELETED` | boş |
 
-- Oda ayarları ve geri bildirim değişiklikleri yayınlanmaz.
+- Oda ayarları, geri bildirim, davet kodu ve engel değişiklikleri ile görünen ad değişikliği yayınlanmaz.
 - `/app/rooms/{roomId}/state` aboneliği bir kez `playback` (yalnız izleme odasında), `phase` (yalnız çalışan oturum varsa) ve `onlineUserIds` döner. İstemci önce olaylara, sonra duruma abone olur.
 - Olaylar bir istemciye neredeyse her zaman yayınlandığı sırada ulaşır, ama sunucu bunu garanti etmez; yakın zamanlı iki işlemin olayları farklı istemcilere farklı sırada gidebilir. Mesajlar `id`'ye, oynatma durumu `measuredAt`'e, diğer olaylar `at`'e göre sıralanır.
 - Bir kişiyle ilgili olarak abonelikten beri gelen olay, sonradan gelen durum cevabından üstündür; aynı kişiyle ilgili birkaç olaydan `at`'i en yeni olan geçerlidir.
@@ -396,7 +404,7 @@ Gereksinimler `MODÜL-NN` biçiminde numaralanır. "Sistem ... -malıdır" ifade
 
 ### 3.9 Yapay zekâ destekli özellik (YZ)
 
-Özellik **mülakat koçudur**: o turun mülakatçısı, oturumun konusu ve kategorisi için bir soru, beklenen cevap maddeleri ve bir devam sorusu önerisi ister. Öneri, yapay zekâ desteğiyle yazılıp ekipten Ayberk'in onayladığı bilgi notlarından bulunan parçalara dayanır ve kaynaklarını gösterir. Beklenen cevabı içerdiği için öneriyi yalnız o turun mülakatçısı görür. Uç nokta `POST /api/interview-sessions/{id}/coach-suggestions`'tır. Özellik şu gereksinimleri karşılamalıdır:
+Özellik **mülakat koçudur**: o turun mülakatçısı, oturumun konusu ve kategorisi için bir soru, beklenen cevap maddeleri ve bir devam sorusu önerisi ister. Öneri, yapay zekâ desteğiyle yazılıp ekipten bir kişinin (Ayberk) onayladığı bilgi notlarından bulunan parçalara dayanır ve kaynaklarını gösterir. Beklenen cevabı içerdiği için öneriyi yalnız o turun mülakatçısı görür. Uç nokta `POST /api/interview-sessions/{id}/coach-suggestions`'tır. Özellik şu gereksinimleri karşılamalıdır:
 
 | No | Gereksinim | Etiket |
 |---|---|---|
@@ -446,6 +454,7 @@ Vizedeki tablo vize sürümü içindir. Finalde yollar şöyle açılır; oda i�
 | `POST /api/auth/register`, `POST /api/auth/login` | ✓ | ✓ | ✓ |
 | `/api/me/**`, `/api/rooms/**`, `/api/study-sessions/**`, `/api/interview-sessions/**` | 401 | ✓ | ✓ |
 | `/api/users/**` | 401 | 403 | ✓ |
+| `GET /ws` (WebSocket el sıkışması; kimlik STOMP `CONNECT` karesinde, §3.8) | ✓ | ✓ | ✓ |
 | `/actuator/health`, `/actuator/info` | ✓ | ✓ | ✓ |
 | Diğer `/actuator/**` | 401 | 403 | ✓ |
 | Swagger ve `/v3/api-docs` (yalnız geliştirme profilinde açık) | ✓ | ✓ | ✓ |
@@ -460,9 +469,9 @@ Giriş ve kayıt uçları `Authorization` başlığına bakmaz. Öteki bütün y
 | Açık odayı görme, katılma | ✓ | ✓ | ✓ | ✓ |
 | Özel odayı görme | 403 | ✓ | ✓ | ✓ |
 | Üye listesini görme, odadan ayrılma | 403 | ✓ | ✓ | ✓ (ayrılamaz) |
-| Mesaj okuma/yazma, video ekleme, oynatma durumunu okuma | 403 | ✓ | ✓ | ✓ |
+| Mesaj okuma/yazma, kuyruğun sonuna video ekleme, oynatma durumunu okuma | 403 | ✓ | ✓ | ✓ |
 | Kendi mesajını düzenleme/silme, kendi videosunu silme, videosunun başlığını ve kimliğini değiştirme | — | ✓ | ✓ | ✓ |
-| Başkasının mesajını/videosunu silme, başkasının videosunu düzenleme, sırayı değiştirme | 403 | 403 | ✓ | ✓ |
+| Başkasının mesajını/videosunu silme, başkasının videosunu düzenleme, sırayı değiştirme (araya ekleme dahil) | 403 | 403 | ✓ | ✓ |
 | Oynatma kontrolü (oynat, duraklat, atla) | 403 | 403 | ✓ | ✓ |
 | Çalışma oturumu: görme, katılımcıları görme, katılma/ayrılma | 403 | ✓ | ✓ | ✓ |
 | Çalışma oturumu: oluşturma, güncelleme, başlatma, bitirme, silme (bitmiş oturum silinmez) | 403 | 403 | ✓ | ✓ |
@@ -536,13 +545,14 @@ Her hata, durum kodundan bağımsız olarak aynı gövdeyle döner. Tek istisna,
 
 | Kod | Ne zaman |
 |---|---|
-| 400 | Doğrulama hatası, okunamayan gövde, geçersiz parametre, iş kuralı ihlali, PATCH ile id değiştirme denemesi |
+| 400 | Doğrulama hatası, okunamayan gövde (20.000 karakterden uzun metin dahil), geçersiz parametre, iş kuralı ihlali (silinemeyen kayıt dahil: tamamlanmış mülakat, bitmiş çalışma oturumu, etkin son yönetici), PATCH ile id değiştirme denemesi |
 | 401 | Kimlik yok, yanlış parola, devre dışı hesap, geçersiz veya süresi dolmuş token |
 | 403 | Kimlik doğru ama yetki yok |
 | 404 | Kayıt veya `/api` altında yol yok |
 | 405 / 406 / 415 | Desteklenmeyen metot, kabul türü, gövde türü |
 | 426 | Desteklenmeyen WebSocket sürümü [F] |
-| 409 | Benzersizlik çakışması, dolu oda, ikinci geri bildirim, silinemeyen kayıt, kaydın aynı anda başka bir istekle değiştirilmesi |
+| 409 | Benzersizlik çakışması, dolu oda, ikinci geri bildirim, kaydın aynı anda başka bir istekle değiştirilmesi; vizede bağlı kaydı olan kullanıcının silinmesi (§3.1) |
+| 413 | İstek gövdesi 1 MB'tan büyük (uzunluğu bildirilmeyen, chunked gövde de) [F] |
 | 429 | Yapay zekâ istek sınırı aşıldı [F] |
 | 500 | Beklenmeyen hata (ayrıntı yalnız log'da) |
 | 503 | Dil modeli sağlayıcısına ulaşılamadı ya da WebSocket bağlantı sınırı dolu [F] |
@@ -552,7 +562,7 @@ Bir istekte birden çok hata varsa sıra şudur: 401, okunamayan veya alan kural
 ### 4.5 REST kuralları
 
 - Kaynaklar çoğul isimle, fiilsiz adlandırılır.
-- GET listeler (200), GET `/{id}` tek kaydı getirir (200/404), POST oluşturur (201 + `Location` başlığı + oluşan kayıt), PUT tamamen günceller (200), PATCH kısmen günceller (200), DELETE siler (204). İki istisna: `POST /api/auth/login` 200, `PUT /api/me/password` 204 döner.
+- GET listeler (200), GET `/{id}` tek kaydı getirir (200/404), POST oluşturur (201 + `Location` başlığı + oluşan kayıt), PUT tamamen günceller (200), PATCH kısmen günceller (200), DELETE siler (204). İstisnalar: `POST /api/auth/login` ve koç önerisi (`POST …/coach-suggestions`, kayıt oluşturmaz) 200 döner; zaten üye olanın katılması ve zaten oturumda olanın katılması 200 ile var olan kaydı döner; `PUT /api/me/password` 204 döner.
 - POST gövdesinde gönderilen `id` yok sayılır ve var olan bir kaydı asla değiştirmez.
 - PATCH yalnız gönderilen alanları değiştirir; gövdede `id` varsa 400 döner. `null` "gönderilmedi" demektir, bu yüzden bir alanı boşaltmak için PUT kullanılır.
 - Katılma, ayrılma, tur geçişi gibi durum değiştiren işlemler mümkünse alt kaynak oluşturma/silme veya durum alanının PATCH'i olarak modellenir.
@@ -602,10 +612,11 @@ Uç noktaların ayrıntılı şeması Swagger'da tutulur; bu tablo yalnız kayna
 | StudyParticipant | katılma zamanı, ayrılma zamanı; odası silinmişse oda adı, oturum başlığı, odak süresi | oturum, kullanıcı | [F] |
 | InterviewSession | konu, kategori, durum, planlanan zaman, `questionRound1`, `questionRound2`; odası silinmişse oda adı | oda, mülakatçı, aday | [V→F] |
 | InterviewFeedback | teknik bilgi, iletişim, problem çözme puanı, yorum, oluşturulma zamanı | oturum, veren, alan | [F] |
+| AiCall | çağrı zamanı, süre, istem ve cevap token sayısı, sonuç (konu, odak ve cevap saklanmaz) | kullanıcı | [F] |
 
 ### 5.2 Veri kuralları
 
-- Her varlığın tablo ve sütun adları açıkça belirtilir; birincil anahtarlar veritabanında otomatik artar.
+- Her varlığın tablo ve sütun adları açıkça belirtilir; birincil anahtarlar veritabanında otomatik artar. İstisna: `playback_states` satırının anahtarı odanın numarasıdır (`room_id`).
 - Oda silinince ona bağlı kayıtlar silinir (ODA-07); geçmiş kayıtları ODA-11'e göre kalır. Kullanıcı silinince HSP-10 uygulanır.
 - Finalde `closes_at` sütunu kaldırılır ve yerine son etkinlik zamanı eklenir; mevcut odaların son etkinlik zamanı geçiş anına ayarlanır.
 - Şema değişiklikleri veriyi silmeden yapılır; tabloları her açılışta yeniden oluşturan ayarlar yasaktır.
@@ -616,13 +627,15 @@ Uç noktaların ayrıntılı şeması Swagger'da tutulur; bu tablo yalnız kayna
 | Veri | Süre |
 |---|---|
 | Oda ve içeriği | Sahip silene veya etkinlik olmadan geçen süre dolana kadar (yapılandırılabilir, varsayılan 30 gün) |
-| Mülakat ve geri bildirim geçmişi | Katılımcılardan en az birinin hesabı durdukça (ODA-11, HSP-10) |
+| Mülakat ve geri bildirim geçmişi | Oda durdukça (iki katılımcı da hesabını silse bile); oda silinmişse katılımcılardan en az birinin hesabı durdukça (ODA-11, HSP-10) |
 | Odak süresi geçmişi | Kullanıcı hesabını silene kadar (ODA-11, HSP-10) |
 | Mesajlar | Oda silinene kadar |
 | Oynatma durumu | Oda silinene kadar |
 | Çevrimiçi bilgisi | Saklanmaz; yalnız açık bağlantılardan hesaplanır |
 | Kullanıcı hesabı | Kullanıcı veya yönetici silene kadar |
 | Davet kodu | Oda silinene kadar (süresi geçmiş olsa da kayıt kalır) |
+| Oda engeli | Engel kaldırılana, oda ya da engellenen hesap silinene kadar |
+| Koç çağrısı (`ai_calls`) | Kullanıcının hesabı silinene kadar; dönemsel temizlik yok |
 | Log kayıtları | Ortama göre yapılandırılır; kişisel veri içermez |
 
 ---
@@ -666,7 +679,7 @@ Uç noktaların ayrıntılı şeması Swagger'da tutulur; bu tablo yalnız kayna
 | No | Gereksinim | Etiket |
 |---|---|---|
 | SRD-01 | Kod modül bazlı paketlenir (kullanıcı, oda, video, çalışma, mülakat, ortak). | [V] |
-| SRD-02 | Servis ve repository'ler arayüz arkasındadır; implementasyon değişince çağıranlar değişmez. | [V] |
+| SRD-02 | Servis ve repository'ler arayüz arkasındadır; implementasyon değişince çağıranlar değişmez. Modüllerin paylaştığı yardımcı bileşenler (`RoomAccess`, `RoomDeletionService`, `TokenService`, `UserUniqueness`, `LastAdminGuard` vb.) servis değil, somut sınıftır. | [V] |
 | SRD-03 | Her modülün iş kuralları birim testleriyle doğrulanır (durum geçişleri, sıra kaydırma, rol denetimleri, doğrulama sınırları). | [F] |
 | SRD-04 | API davranışı ve 401/403 senaryoları MockMvc entegrasyon testleriyle doğrulanır. | [F] |
 | SRD-05 | Postman koleksiyonu, yalnız örnek kullanıcıların bulunduğu temiz veritabanında art arda iki kez çalıştırıldığında tamamen başarılı olur. Koleksiyon kendi oluşturduğu kayıtları siler veya benzersiz adlar üretir, örnek kullanıcıları değiştirmez. | [V] |
@@ -791,3 +804,4 @@ Kontrol listesindeki 38 maddenin her biri vize tasarım belgesinin 12. bölümü
 | 1.3 | 2026-12-25 | Metin, Faz 1–4 denetimindeki farklara göre netleştirildi: final yol matrisi, hata sırası, öneri sınırının nasıl sayıldığı, engellenen kişinin gördükleri, bitmiş oturumların silinmemesi ve küçük istisnalar. Yeni özellik eklenmedi. |
 | 1.4 | 2026-12-25 | Sohbet, iki turlu mülakat ve geri bildirim, ortak çalışma zamanlayıcısı, geçmiş ve hesap silme uygulandığı gibi netleştirildi; etkin son yöneticinin korunması eklendi; bilinen sınırlar yazıldı. |
 | 1.5 | 2026-12-26 | Gerçek zamanlı kısım (WebSocket bağlantısı, olaylar, ortak oynatma, çevrimiçi üyeler) uygulandığı gibi netleştirildi; bilinen sınırlar yazıldı. |
+| 1.6 | 2026-12-27 | Son denetimlerin düzeltmeleri: istek gövdesi ve parola özeti sınırları (413), çıkarılan üyenin davet kodları, konu değişince soru, durum kodu istisnaları, veri ve saklama tabloları, bilinen sınırlar. |

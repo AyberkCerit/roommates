@@ -22,10 +22,10 @@ Paketler `com.roommates` altındadır; test sınıfları `src/test` altında ayn
 | Çıktı | Gereksinimler | Kod | Testler |
 |---|---|---|---|
 | Ö01 gereksinim, REST sözleşmesi | [SRS](srs.md) §4.4–4.6, §7 | Controller sınıfları; `common.config.OpenApiConfig` | `OpenApiIT`; Postman koleksiyonu |
-| Ö02 IoC, constructor injection, katmanlar | K3, K4, SRD-01, SRD-02, MUL-02, CAL-06 | `interview.InterviewConfig` (`@Primary`, `@Lazy`, `@Qualifier`), `study.StudyTimerRegistry` (`@PostConstruct`, `@PreDestroy`), `*Service` / `*ServiceImpl` | `QuestionProviderTest`, `StudySessionServiceTest`, `InterviewSessionServiceTest` |
+| Ö02 IoC, constructor injection, katmanlar | K3, K4, SRD-01, SRD-02, MUL-02, CAL-06 | `interview.InterviewConfig` (`@Primary`, `@Lazy`, `@Qualifier`), `study.StudyTimerRegistry` (`@PostConstruct`, `@PreDestroy`), `*Service` / `*ServiceImpl` | `QuestionProviderTest`; sağlayıcı seçimi `InterviewSessionServiceTest`; zamanlayıcının `@PostConstruct` kurulumu `ParticipantIT.restart_finishesOverdueSessions`, görevleri `StudyTickerTest` |
 | Ö03 DTO, doğrulama, ortak hata | K5, GNL-01, §4.4 | `*.dto` kayıtları, `common.error.GlobalExceptionHandler`, `common.web` | `TurkishMessagesIT`, `UnsupportedBodyIT`, `RequestBodyIT`, `RoomLimitsIT`, `VideoLimitsIT`, `StudyLimitsIT`, `InterviewLimitsIT` |
 | Ö04 ilişkisel model, CRUD, transaction | §5, ODA-02, ODA-07, GVN-01 | `*RepositoryImpl` (`EntityManager`), `room.RoomDeletionService`, `db/migration/V1…V12` | `MigrationIT`, `RoomOwnershipIT.delete_failureHalfway_leavesEverythingInPlace`, `AccountDeletionIT.deletion_isAtomic`, `RoomListIT`. **Spring Data JPA kullanılmadı** (§9) |
-| Ö05 JWT, rol, sahiplik, CORS, CSRF | HSP-04, YTK-01…07, GUV-03…05 | `common.security.SecurityConfig`, `TokenService`, `UserJwtAuthenticationConverter`, `room.RoomAccess`, `user.UserServiceImpl` (`@PreAuthorize`) | `AuthIT`, `TokenServiceTest`, `RoomOwnershipIT`, `MembershipIT`, `VideoPermissionIT`, `StudyPermissionIT`, `InterviewPermissionIT`, `FeedbackIT`, `RealtimeIT` |
+| Ö05 JWT, rol, sahiplik, CORS, CSRF | HSP-04, YTK-01…07, GUV-03…05 | `common.security.SecurityConfig`, `CorsConfig`, `TokenService`, `UserJwtAuthenticationConverter`, `room.RoomAccess`, `user.UserServiceImpl` (`@PreAuthorize`) | `AuthIT` (CORS: `AuthIT.cors_allowedOrigin`), `CorsConfigTest`, `TokenServiceTest`, `RoomOwnershipIT`, `MembershipIT`, `VideoPermissionIT`, `StudyPermissionIT`, `InterviewPermissionIT`, `FeedbackIT`, `RealtimeIT` |
 | Ö06 birim ve entegrasyon testleri | SRD-03, SRD-04 | `src/test`, `support.AbstractIT` | §3 |
 | Ö07 Spring AI, RAG, kaynak desteği | YZ-01…09 | `coach.CoachServiceImpl`, `KnowledgeIndex`, `SpringAiCoachModel`, `resources/knowledge` | `CoachIT`, `KnowledgeLoaderTest`, `KnowledgeIndexTest`, `OllamaCoachIT` (sahte Ollama); ölçüm `CoachEvaluation` |
 | Ö08 OpenAPI, profil, sağlık, Docker | PLT-01, 02, 05, 06, TSN-02, 03 | `application-{dev,prod}.yml`, `common.config.ProfileCheck`, `Dockerfile`, `compose.yaml` | `OpenApiIT`, `ProfileIT`, `HealthDetailsIT`; Docker elle denendi (otomatik testi yok) |
@@ -49,8 +49,8 @@ Paketler `com.roommates` altındadır; test sınıfları `src/test` altında ayn
 | PRF-01…04 | karşılandı | [Ölçüm](performans.md); bazı listelerde varsayılan sayfa boyu testle ayrıca denenmiyor |
 | GVN | karşılandı | |
 | SRD-01, 04, 05 | karşılandı | SRD-05 `newman` ile; Postman masaüstü uygulamasında denenmedi |
-| SRD-02 (servisler arayüz arkasında) | **kısmen** | Ortak bileşenler (`RoomDeletionService`, `RoomAccess`, `TokenService`, `UserUniqueness`, `LastAdminGuard` vb.) somut sınıftır |
-| SRD-03 (her modülde birim testi) | **kısmen** | Sohbet, hesap ve giriş kuralları yalnız entegrasyon testleriyle doğrulanıyor |
+| SRD-02 (servisler arayüz arkasında) | karşılandı | Modüllerin paylaştığı yardımcı bileşenler (`RoomDeletionService`, `RoomAccess`, `TokenService` vb.) servis değil, somut sınıftır |
+| SRD-03 (her modülde birim testi) | karşılandı | Sohbet, giriş-kayıt ve son yönetici kuralları için `MessageServiceTest`, `AuthServiceTest`, `LastAdminGuardTest`; kalan davranış entegrasyon testlerinde |
 | TSN-01 (Linux, Windows, macOS) | **kısmen** | Yalnız Linux'ta doğrulandı |
 | TSN-02, 03 | karşılandı | |
 | ETK-01…05 | karşılandı | ETK-04: §7, §8, §10 |
@@ -94,6 +94,9 @@ Kod incelemelerini insan değil, yapay zekâ ajanları yaptı (kodu yazandan ayr
 | 11 | Kapanan WebSocket bağlantıları bellekte kalıyor, sınır konmuyordu; ilk düzeltmeden sonra da okumayan 3 üye 512 MB'lık sunucuyu 40 saniyede bitirebiliyordu | İnceleme ve yük denemesi | `0d0b198`, `c59eee9`, `cbf654a`: üç tur gerekti |
 | 12 | `DISCONNECT` gönderip soketi açık tutan istemci çevrimiçi görünmeye devam ediyordu | İnceleme | `670a2c3` |
 | 13 | Yük testi aramayı `name=` ile gönderiyordu, parametre `q`'dur; arama hiç ölçülmemişti, betiğin cevap denetimi de fark etmemişti | İnceleme | `23bcaa1`: cevabın içeriği denetlenir, bütün koşular yinelendi |
+| 14 | Düz `./mvnw verify`, varsayılan 151 bağlantılı MySQL'de `Too many connections` ile düşüyordu; doğrulama yalnız sınırı yükseltilmiş sunucuda yapılmıştı | Docker kurulunca düz komut denendi | Testlerde boş bağlantı tutulmaz. Ders: teslim edilen komut, varsayılan ayarlarla denenmeli |
+| 15 | Yaklaşık 200 eşzamanlı giriş (her Argon2 hesabı 16 MB) `OutOfMemoryError` ile sunucuyu kalıcı durduruyordu; var olmayan kullanıcı adı yetiyordu | Dalın son incelemesinde yük denemesi | Eşzamanlı özet sayısı sınırlı, bellek biterse süreç kapanır |
+| 16 | `@Size` çalışmadan önce 20 milyon karakterlik metinler belleğe okunuyordu; 60 kimliksiz istek 1 GB'lık sunucuyu bitiriyordu | Aynı inceleme | Metin 20.000 karakter, gövde 1 MB ile okunurken sınırlanır |
 
 Ortak ders: eşzamanlılık, bellek, log ve ölçüm hataları sıradan "istek at, cevaba bak" testleriyle görünmüyor. Ya özellikle denenmeleri ya da başka bir gözün bakması gerekti.
 
@@ -139,14 +142,14 @@ Bu ölçüm kapasite sınırını göstermez.
 | Oda üyeliği, engel | oda veya hesap silinene kadar | silinir |
 | Çalışma katılımı (giriş/çıkış zamanı, odak süresi) | hesap silinene kadar; oda silinse de süre geçmişte kalır | silinir |
 | Mesaj, eklenen video | oda silinene kadar | **kalır**, kişi bağlantısı boşalır ("Silinmiş kullanıcı") |
-| Mülakat oturumu, geri bildirim (puan, yorum) | en az bir katılımcının hesabı durdukça | **kalır**, silinen tarafın kimliği boşalır |
+| Mülakat oturumu, geri bildirim (puan, yorum) | oda durdukça (iki kişi de hesabını silse bile); oda silinmişse en az bir katılımcının hesabı durdukça | **kalır**, silinen tarafın kimliği boşalır |
 | Davet kodu | oda silinene kadar | iptal edilir |
 | Koç çağrısı (`ai_calls`: kullanıcı, zaman, süre, token, sonuç; konu ve cevap **yok**) | hesap silinene kadar; dönemsel temizlik yok | silinir |
 | Çevrimiçi bilgisi | saklanmaz | — |
 
 - Sahip olunan odalar hesapla birlikte, içerikleriyle silinir. 30 gün etkinlik görmeyen oda günlük görevle silinir (`InactiveRoomCleaner`).
 - Kişinin kendisinin ya da başkasının **serbest metne** yazdığı ad ve adres (mesaj, yorum, konu, oda adı) silme ile temizlenmez.
-- Silme tek transaction'dır ve parola ister (`DELETE /api/me`); geri alınamaz.
+- Silme tek transaction'dır ve geri alınamaz. Kişi kendi hesabını silerken parola ister (`DELETE /api/me`); ADMIN bir hesabı parolasız siler (`DELETE /api/users/{id}`).
 
 ### 7.2 Modele ne gidiyor
 
@@ -160,7 +163,7 @@ Sohbet modeline: mülakatın konusu, türü, düzeyi, varsa odak metni ve not b�
 - WebSocket: kimlik `CONNECT` karesinde; token süresi dolunca, odadan çıkınca, hesap kapatılınca bağlantı kapanır.
 - `prod` profilinde Swagger ve örnek kullanıcı yoktur; loglar JSON'dur; parola, token ve e-posta log'a yazılmaz (istisna §11). Compose portu yalnız `127.0.0.1`'e açar.
 
-**Korunmayanlar:** çıkış (logout) yoktur; parola değişse de eski token en çok 60 dakika geçerlidir; giriş ve kayıt denemelerine sınır yoktur; e-posta doğrulanmaz; TLS uygulamada yoktur; adres başına bağlantı sınırı yoktur; uygulama veritabanındaki veriyi ayrıca şifrelemez.
+**Korunmayanlar:** çıkış (logout) yoktur; parola değişse de eski token en çok 60 dakika geçerlidir; giriş ve kayıt denemelerine sınır yoktur (aynı anda hesaplanan parola özeti sınırlıdır); e-posta doğrulanmaz, parola sıfırlama yoktur; TLS uygulamada yoktur; adres başına bağlantı sınırı yoktur; uygulama veritabanındaki veriyi ayrıca şifrelemez.
 
 ## 8. Etik ve lisans
 
@@ -175,6 +178,8 @@ Sohbet modeline: mülakatın konusu, türü, düzeyi, varsa odak metni ve not b�
 | Spring Boot 4.1.2, Framework, Security, Spring AI 2.0.4; Tomcat, Jackson, springdoc, Swagger UI, Hibernate ORM 7.4, Validator, Flyway 12.4 | Apache 2.0 |
 | Bouncy Castle 1.86 | Bouncy Castle Licence (MIT metni) |
 | MySQL Connector/J 9.7 | GPLv2 + Universal FOSS Exception |
+| Logback (günlük) | EPL 1.0 / LGPL 2.1 (çift lisans) |
+| Jakarta API'leri (Persistence, Servlet, Validation, Transaction vb.) | jar'ına göre EPL 2.0 (GPLv2 + Classpath istisnasıyla ikili), EDL 1.0 ya da Apache 2.0 |
 | Testcontainers / JUnit (yalnız test) | MIT / EPL 2.0 |
 | `mysql:8.4` sunucusu | GPLv2 (Community) |
 | Temurin JRE/JDK imajı | OpenJDK: GPLv2 + Classpath istisnası; taban Ubuntu paketlerinin lisansları incelenmedi |
@@ -219,7 +224,6 @@ Aksi yazmadıkça 27 Aralık 2026'da, aynı dizüstünde ölçüldü.
 
 | Sınır | Sonucu | Ne giderir |
 |---|---|---|
-| Docker ile düz `./mvnw verify` bağlantı sınırına takılıyor | Testler düşer; uygulama etkilenmez | Test havuzunu ya da bağlam önbelleğini küçültmek, veya konteynerde `max_connections`'ı artırmak |
 | Koçun araması ve cümle seçimi zayıf (§5) | Var olan konuya 400; soruya uymayan madde | Anlam + kelime araması, daha iyi model, yeni test seti |
 | Cümle ayırıcı zayıf ifadeleri de seçilebilir bırakabiliyor | Tek başına anlaşılmayan madde | Ayırma kuralları ve yeniden ölçüm |
 | Enjeksiyon soruya sızabiliyor | Yanlış öncüllü soru | Soruyu da denetleyen ikinci adım; şimdilik mülakatçı okur |
@@ -227,7 +231,13 @@ Aksi yazmadıkça 27 Aralık 2026'da, aynı dizüstünde ölçüldü.
 | Elle yeniden yazılmış birinci soru aynı soru sayılmaz | İkinci turda benzer soru gelebilir | Anlamca karşılaştırma |
 | Konudaki bazı görünmez karakterler (ör. U+3164) atılmıyor | Boş görünen konu boş sayılmaz | `UserText`'te karakter listesini genişletmek |
 | Çıkış ucu yok; parola değişince eski token (ve açık WebSocket) süresi dolana kadar yaşar | Çalınan token en çok 60 dk kullanılabilir | Token sürümü ya da iptal listesi |
-| Giriş ve kayıt denemesi sınırı yok | Parola deneme, toplu kayıt | Hız sınırı (GUV-07) |
+| Giriş ve kayıt denemesi sınırı yok; aynı anda en çok işlemci sayısı kadar parola özeti hesaplanır | Parola deneme, toplu kayıt; çok sayıda eşzamanlı giriş girişleri ve sıradaki istekleri yavaşlatır | Hız sınırı (GUV-07) |
+| PATCH ile alan boşaltılamaz; PATCH gövdesinde `id` 400 döner | Boşaltmak için PUT gerekir | Alanın gönderilip gönderilmediğini ayırmak |
+| E-posta doğrulaması ve parola sıfırlama yok | Unutulan parolayı yalnız ADMIN değiştirebilir | E-posta gönderen bir sıfırlama akışı |
+| Sayfalama `offset` iledir | Yeni mesaj gelirken sayfalar arasında mesaj yinelenebilir ya da atlanabilir | İmleçle sayfalama |
+| `CONNECT` sırasında sıfırlanan bağlantılardan sonra Tomcat birkaç kapanmış `WsSession` nesnesi tutar | Küçük bellek artığı | Tomcat tarafında düzeltme |
+| Devre dışı bırakılan hesap çalışan çalışma oturumunda ACTIVE kalır | Odak süresi sayılmaya devam eder | Devre dışı bırakırken oturumdan ayırmak |
+| Tamamlanmış mülakattan sonra odadan ayrılan veya çıkarılan kişi geri bildirim bırakamaz | Eksik geri bildirim | Geri bildirimde oda üyeliği aramamak |
 | Uygulamada TLS yok | Açık ağda token okunur | Ters vekilde HTTPS (GUV-06) |
 | Gerçek zamanlı kısım tek sunucu varsayar (aracı ve çevrimiçi listesi bellekte) | Ölçeklenemez; yeniden başlatınca istemciler yeniden bağlanır | Dış STOMP aracısı, ortak durum deposu |
 | Bağlantı sınırları adres başına değil, genel | Art arda reddedilen bağlantılar yenileri 15 sn'ye kadar dışarıda bırakabilir | Ters vekilde adres başına sınır |
