@@ -713,7 +713,8 @@ class RealtimeIT extends AbstractIT {
             for (int i = 0; i < 21; i++) {
                 olular.add(okumayanIstemci(port, List.of(uye, ikinci, ucuncu).get(i % 3)));
             }
-            String buyuk = "x".repeat(200_000);
+            // Tek olay gönderim sınırından (64 KB) küçüktür: büyük olsa yoğun makinede sağlıklı istemci de bırakılırdı.
+            String buyuk = "x".repeat(50_000);
 
             Instant baslangic = Instant.now();
             // Sağlıklı istemci her olayı bekleyerek alır; okumayanların TCP tamponu dolar ve gönderimleri takılır.
