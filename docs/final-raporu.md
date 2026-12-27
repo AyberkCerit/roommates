@@ -165,7 +165,7 @@ Sohbet modeline: mülakatın konusu, türü, düzeyi, varsa odak metni ve not b�
 
 ## 8. Etik ve lisans
 
-**Yapay zekâ kullanımı.** Final aşamasının kodu, testleri, belgeleri ve 12 bilgi notu Claude ile yazıldı: `vize` etiketinden `1083e0b`'ye kadarki 109 commit'in 109'inde `Co-Authored-By: Claude` satırı vardır. İncelemeler ve koç puanlaması da yapay zekâ ajanlarınca yapıldı. Uygulamanın kendi yapay zekâ özelliği kaynaklarını ve "hatalı olabilir" uyarısını gösterir.
+**Yapay zekâ kullanımı.** Final aşamasının kodu, testleri, belgeleri ve 12 bilgi notu Claude ile yazıldı: `vize` etiketinden `1083e0b`'ye kadarki 109 commit'in 109'unda `Co-Authored-By: Claude` satırı vardır. İncelemeler ve koç puanlaması da yapay zekâ ajanlarınca yapıldı. Uygulamanın kendi yapay zekâ özelliği kaynaklarını ve "hatalı olabilir" uyarısını gösterir.
 
 **Notlar.** 12 notun başlığında `license: CC BY 4.0` ve "yapay zekâ desteğiyle yazıldı" yazar. Davranışsal nottaki örnek cevaplar kurgudur. Yanlış bilgi riski vardır: iki yapay zekâ okuyucusunun bulduğu hatalar düzeltildi; ekip dışından bir insanın okuduğuna dair kayıt yoktur.
 
