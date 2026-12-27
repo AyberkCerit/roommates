@@ -16,8 +16,6 @@ public interface UserRepository {
     User update(User user);
     void delete(User user);
 
-    List<User> findByEnabled(Boolean enabled);
-
     /** Rolleri yüklü tek sayfa; {@code orderBy} yalnız {@code SortParser} çıktısı olmalıdır. */
     List<User> search(Boolean enabled, PageQuery page, String orderBy);
 

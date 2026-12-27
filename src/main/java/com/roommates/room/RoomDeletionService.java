@@ -6,7 +6,7 @@ import java.util.Comparator;
 import java.util.List;
 
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.roommates.common.event.RoomEvent;
@@ -16,7 +16,7 @@ import com.roommates.common.event.RoomEventType;
  * Odayı ona bağlı her şeyle birlikte siler; yetki denetlemez. Başka modüllerin içeriğini onların
  * {@link RoomContentRemover} adımları siler; bu paketin kendi tabloları onlardan sonra gelir.
  */
-@Service
+@Component
 public class RoomDeletionService {
     private final RoomAccess odaErisimi;
     private final RoomRepository odaDeposu;

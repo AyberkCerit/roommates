@@ -54,16 +54,6 @@ public class UserRepositoryImpl implements UserRepository {
     }
 
     @Override
-    public List<User> findByEnabled(Boolean enabled) {
-        return entityManager
-                .createQuery("SELECT u FROM User u "
-                        + "WHERE (:enabled IS NULL OR u.enabled = :enabled) "
-                        + "ORDER BY u.id", User.class)
-                .setParameter("enabled", enabled)
-                .getResultList();
-    }
-
-    @Override
     public List<User> search(Boolean enabled, PageQuery page, String orderBy) {
         List<User> sayfadakiler = entityManager
                 .createQuery("SELECT u FROM User u "
