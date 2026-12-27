@@ -1,0 +1,21 @@
+2026-12-27 13:08:33 +0300
+koşudan önceki 10 sn: makine CPU %1, yük ortalaması 0.40
+uygulama RSS 631964 kB, swap 0 kB
+süre: ısınma 1m, ölçüm 5m, 50 sanal kullanıcı (süreler ms)
+giriş (Argon2)     n=   195  med=15.7  p95=20.9  p99=24.9  max=144.3
+TÜMÜ (ölçüm)       n= 14981  med=2.3  p95=4.9  p99=6.3  max=19.4
+oda_listesi        n=  2158  med=3.0  p95=4.9  p99=5.6  max=6.4
+oda_arama          n=  1462  med=2.7  p95=4.6  p99=5.3  max=18.5
+oda                n=  1493  med=1.8  p95=3.3  p99=4.0  max=18.1
+uyeler             n=  1515  med=1.8  p95=3.4  p99=4.3  max=18.4
+mesajlar_ilk       n=  2749  med=1.8  p95=3.3  p99=3.9  max=17.5
+mesajlar_derin     n=   887  med=2.3  p95=3.8  p99=4.5  max=14.0
+mesaj              n=   507  med=1.5  p95=2.8  p99=3.4  max=4.5
+kuyruk             n=  1046  med=1.7  p95=3.1  p99=3.8  max=16.4
+gecmis             n=   913  med=3.2  p95=5.0  p99=5.8  max=16.7
+calisma_listesi    n=   817  med=1.7  p95=3.1  p99=3.8  max=18.0
+mesaj_yaz          n=  1434  med=4.5  p95=6.6  p99=11.8  max=19.4
+istek=14981  hata oranı=0  kontrol: 29962 geçti, 0 kaldı
+arama ve geçmiş: 2375 dolu, 0 boş cevap
+tutmayan eşik: yok
+bitiş 13:14:51, k6 çıkış kodu 0

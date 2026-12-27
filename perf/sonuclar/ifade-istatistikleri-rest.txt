@@ -1,0 +1,29 @@
+# REST koşusunun hemen ardından (yalnız o koşu; sayacı koşudan önce sıfırlandı). 1.717 adetli "SELECT r1_0" satırı
+# oda kilididir (SELECT ... FOR UPDATE; adedi INSERT ile aynı).
+adet	ort_ms	p95_ms	en_cok_ms	ifade
+1293	0.74	1.1	1.4	SELECT `is1_0` . `id` , `c1_0` . `id` , `c1_0` . `created_at` , `c1_0` . `display_name` , `c1_0` . `email` , `
+4263	0.51	0.91	1.7	SELECT `r1_0` . `id` , `r1_0` . `created_at` , `r1_0` . `description` , `r1_0` . `last_activity_at` , `r1_0` .
+298	0.39	0.6	0.7	SELECT `r1_0` . `id` , `r1_0` . `created_at` , `r1_0` . `description` , `r1_0` . `last_activity_at` , `r1_0` .
+4561	0.32	0.58	0.9	SELECT COUNT ( `r1_0` . `id` ) FROM `rooms` `r1_0` WHERE ( ? IS NULL OR `r1_0` . `type` = ? ) AND ( ? IS NULL 
+4405	0.22	0.69	1.6	SELECT `m1_0` . `id` , `a1_0` . `id` , `a1_0` . `created_at` , `a1_0` . `display_name` , `a1_0` . `email` , `a
+18422	0.2	1.66	23.5	COMMIT
+195	0.13	0.24	0.4	SELECT `u1_0` . `id` , `u1_0` . `created_at` , `u1_0` . `display_name` , `u1_0` . `email` , `u1_0` . `enabled`
+1148	0.13	0.21	0.3	SELECT `if1_0` . `id` , `a1_0` . `id` , `a1_0` . `created_at` , `a1_0` . `display_name` , `a1_0` . `email` , `
+993	0.13	0.23	1.2	SELECT `ss1_0` . `id` , `ss1_0` . `break_minutes` , `ss1_0` . `finished_at` , `ss1_0` . `focus_minutes` , `ss1
+6229	0.13	0.24	0.8	SELECT `rm1_0` . `room_id` , COUNT ( `rm1_0` . `id` ) FROM `room_memberships` `rm1_0` WHERE `rm1_0` . `room_id
+1293	0.13	0.21	0.4	SELECT `sp1_0` . `id` , `sp1_0` . `focus_seconds` , `sp1_0` . `joined_at` , `sp1_0` . `left_at` , `sp1_0` . `r
+18413	0.11	0.18	1.1	SELECT `u1_0` . `id` , `u1_0` . `created_at` , `u1_0` . `display_name` , `u1_0` . `email` , `u1_0` . `enabled`
+1804	0.11	0.2	0.3	SELECT `rm1_0` . `id` , `rm1_0` . `joined_at` , `rm1_0` . `role` , `rm1_0` . `room_id` , `rm1_0` . `user_id` ,
+1280	0.11	0.18	0.7	SELECT `vqi1_0` . `id` , `vqi1_0` . `added_at` , `ab1_0` . `id` , `ab1_0` . `created_at` , `ab1_0` . `display_
+1293	0.1	0.16	0.6	SELECT COUNT ( `is1_0` . `id` ) FROM `interview_sessions` `is1_0` WHERE ( `is1_0` . `interviewer_id` = ? OR `i
+1717	0.08	0.13	0.2	INSERT INTO `messages` ( `author_id` , `content` , `edited_at` , `room_id` , `sent_at` ) VALUES (...)
+993	0.08	0.15	0.2	SELECT COUNT ( `ss1_0` . `id` ) FROM `study_sessions` `ss1_0` WHERE ( ? IS NULL OR `ss1_0` . `room_id` = ? ) A
+1717	0.08	0.13	0.4	UPDATE `rooms` SET `last_activity_at` = ? WHERE `id` = ?
+4405	0.06	0.11	0.4	SELECT COUNT ( `m1_0` . `id` ) FROM `messages` `m1_0` WHERE `m1_0` . `room_id` = ?
+6229	0.06	0.13	0.4	SELECT `rm1_0` . `room_id` , `rm1_0` . `role` FROM `room_memberships` `rm1_0` WHERE `rm1_0` . `user_id` = ? AN
+1717	0.06	0.1	0.3	SELECT `r1_0` . `id` , `r1_0` . `created_at` , `r1_0` . `description` , `r1_0` . `last_activity_at` , `r1_0` .
+1804	0.05	0.09	0.2	SELECT COUNT ( `rm1_0` . `id` ) FROM `room_memberships` `rm1_0` WHERE `rm1_0` . `room_id` = ?
+10349	0.05	0.09	0.2	SELECT `r1_0` . `id` , `r1_0` . `created_at` , `r1_0` . `description` , `r1_0` . `last_activity_at` , `r1_0` .
+11207	0.04	0.09	0.7	SELECT `rm1_0` . `id` , `rm1_0` . `joined_at` , `rm1_0` . `role` , `rm1_0` . `room_id` , `rm1_0` . `user_id` F
+4085	0.04	0.08	0.3	SELECT `u1_0` . `id` , `u1_0` . `created_at` , `u1_0` . `display_name` , `u1_0` . `email` , `u1_0` . `enabled`
+601	0.03	0.07	0.1	SELECT `m1_0` . `id` , `m1_0` . `author_id` , `m1_0` . `content` , `m1_0` . `edited_at` , `m1_0` . `room_id` ,

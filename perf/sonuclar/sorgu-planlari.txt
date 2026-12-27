@@ -1,0 +1,146 @@
+
+=== GET /api/rooms
+
+select r1_0.id,r1_0.created_at,r1_0.description,r1_0.last_activity_at,r1_0.max_members,r1_0.name,r1_0.owner_id,o1_0.id,o1_0.created_at,o1_0.display_name,o1_0.email,o1_0.enabled,o1_0.password,o1_0.username,r1_0.type,r1_0.visibility from rooms r1_0 join users o1_0 on o1_0.id=r1_0.owner_id where (null is null or r1_0.type=null) and (null is null or r1_0.visibility=null) and (null is null or lower(r1_0.name) like lower(null) escape '!') and (r1_0.visibility='PUBLIC' or exists(select rm1_0.id from room_memberships rm1_0 where rm1_0.room_id=r1_0.id and rm1_0.user_id=10001)) order by r1_0.created_at desc,r1_0.id desc limit 0,20
+-- 20 sıcak koşu: ortanca 0.349 ms, en az 0.343, en çok 0.394
+-> Limit: 20 row(s)  (cost=226 rows=20) (actual time=0.33..0.344 rows=20 loops=1)
+    -> Nested loop inner join  (cost=226 rows=500) (actual time=0.33..0.343 rows=20 loops=1)
+        -> Sort: r1_0.created_at DESC, r1_0.id DESC  (cost=51.5 rows=500) (actual time=0.328..0.329 rows=20 loops=1)
+            -> Filter: ((r1_0.visibility = 'PUBLIC') or exists(select #2))  (cost=51.5 rows=500) (actual time=0.00732..0.298 rows=254 loops=1)
+                -> Table scan on r1_0  (cost=51.5 rows=500) (actual time=0.0071..0.0832 rows=500 loops=1)
+                -> Select #2 (subquery in condition; dependent)
+                    -> Limit: 1 row(s)  (cost=0.35 rows=1) (actual time=681e-6..681e-6 rows=0.016 loops=250)
+                        -> Single-row covering index lookup on rm1_0 using uk_room_memberships_room_user (room_id=r1_0.id, user_id=10001)  (cost=0.35 rows=1) (actual time=628e-6..628e-6 rows=0.016 loops=250)
+        -> Single-row index lookup on o1_0 using PRIMARY (id=r1_0.owner_id)  (cost=0.25 rows=1) (actual time=601e-6..616e-6 rows=1 loops=20)
+
+select rm1_0.room_id,count(rm1_0.id) from room_memberships rm1_0 where rm1_0.room_id in (499,497,495,493,491,489,487,485,483,481,479,477,475,473,471,469,467,465,463,461) group by rm1_0.room_id
+-- 20 sıcak koşu: ortanca 0.0601 ms, en az 0.057, en çok 0.0699
+-> Group aggregate: count(rm1_0.id)  (cost=96.2 rows=319) (actual time=0.00625..0.0599 rows=20 loops=1)
+    -> Filter: (rm1_0.room_id in (499,497,495,493,491,489,487,485,483,481,479,477,475,473,471,469,467,465,463,461))  (cost=64.3 rows=319) (actual time=0.00239..0.0514 rows=319 loops=1)
+        -> Covering index range scan on rm1_0 using uk_room_memberships_room_user over (room_id = 461) OR (room_id = 463) OR (18 more)  (cost=64.3 rows=319) (actual time=0.00228..0.0396 rows=319 loops=1)
+
+select rm1_0.room_id,rm1_0.role from room_memberships rm1_0 where rm1_0.user_id=10001 and rm1_0.room_id in (499,497,495,493,491,489,487,485,483,481,479,477,475,473,471,469,467,465,463,461)
+-- 20 sıcak koşu: ortanca 0.00571 ms, en az 0.00541, en çok 0.00719
+-> Filter: (rm1_0.room_id in (499,497,495,493,491,489,487,485,483,481,479,477,475,473,471,469,467,465,463,461))  (cost=2.4 rows=4) (actual time=0.00541..0.00541 rows=0 loops=1)
+    -> Index lookup on rm1_0 using fk_room_memberships_user (user_id=10001)  (cost=2.4 rows=8) (actual time=0.00465..0.00514 rows=8 loops=1)
+
+select count(r1_0.id) from rooms r1_0 where (null is null or r1_0.type=null) and (null is null or r1_0.visibility=null) and (null is null or lower(r1_0.name) like lower(null) escape '!') and (r1_0.visibility='PUBLIC' or exists(select rm1_0.id from room_memberships rm1_0 where rm1_0.room_id=r1_0.id and rm1_0.user_id=10001))
+-- 20 sıcak koşu: ortanca 0.285 ms, en az 0.27, en çok 0.539
+-> Aggregate: count(r1_0.id)  (cost=102 rows=1) (actual time=0.291..0.291 rows=1 loops=1)
+    -> Filter: ((r1_0.visibility = 'PUBLIC') or exists(select #2))  (cost=51.5 rows=500) (actual time=0.00587..0.282 rows=254 loops=1)
+        -> Table scan on r1_0  (cost=51.5 rows=500) (actual time=0.00561..0.0647 rows=500 loops=1)
+        -> Select #2 (subquery in condition; dependent)
+            -> Limit: 1 row(s)  (cost=0.35 rows=1) (actual time=687e-6..688e-6 rows=0.016 loops=250)
+                -> Single-row covering index lookup on rm1_0 using uk_room_memberships_room_user (room_id=r1_0.id, user_id=10001)  (cost=0.35 rows=1) (actual time=636e-6..636e-6 rows=0.016 loops=250)
+
+=== GET /api/rooms?q=java
+
+select r1_0.id,r1_0.created_at,r1_0.description,r1_0.last_activity_at,r1_0.max_members,r1_0.name,r1_0.owner_id,o1_0.id,o1_0.created_at,o1_0.display_name,o1_0.email,o1_0.enabled,o1_0.password,o1_0.username,r1_0.type,r1_0.visibility from rooms r1_0 join users o1_0 on o1_0.id=r1_0.owner_id where (null is null or r1_0.type=null) and (null is null or r1_0.visibility=null) and ('%java%' is null or lower(r1_0.name) like lower('%java%') escape '!') and (r1_0.visibility='PUBLIC' or exists(select rm1_0.id from room_memberships rm1_0 where rm1_0.room_id=r1_0.id and rm1_0.user_id=10001)) order by r1_0.created_at desc,r1_0.id desc limit 0,20
+-- 20 sıcak koşu: ortanca 0.226 ms, en az 0.211, en çok 0.253
+-> Limit: 20 row(s)  (cost=226 rows=20) (actual time=0.208..0.224 rows=20 loops=1)
+    -> Nested loop inner join  (cost=226 rows=500) (actual time=0.208..0.223 rows=20 loops=1)
+        -> Sort: r1_0.created_at DESC, r1_0.id DESC  (cost=51.5 rows=500) (actual time=0.207..0.208 rows=20 loops=1)
+            -> Filter: ((lower(r1_0.`name`) like <cache>(lower('%java%')) escape '!') and ((r1_0.visibility = 'PUBLIC') or exists(select #2)))  (cost=51.5 rows=500) (actual time=0.00982..0.199 rows=51 loops=1)
+                -> Table scan on r1_0  (cost=51.5 rows=500) (actual time=0.00793..0.0844 rows=500 loops=1)
+                -> Select #2 (subquery in condition; dependent)
+                    -> Limit: 1 row(s)  (cost=0.35 rows=1) (actual time=795e-6..796e-6 rows=0.02 loops=50)
+                        -> Single-row covering index lookup on rm1_0 using uk_room_memberships_room_user (room_id=r1_0.id, user_id=10001)  (cost=0.35 rows=1) (actual time=739e-6..739e-6 rows=0.02 loops=50)
+        -> Single-row index lookup on o1_0 using PRIMARY (id=r1_0.owner_id)  (cost=0.25 rows=1) (actual time=675e-6..689e-6 rows=1 loops=20)
+
+select rm1_0.room_id,count(rm1_0.id) from room_memberships rm1_0 where rm1_0.room_id in (493,483,473,463,453,443,433,423,413,403,393,383,373,363,353,343,333,323,313,303) group by rm1_0.room_id
+-- 20 sıcak koşu: ortanca 0.0592 ms, en az 0.0544, en çok 0.0648
+-> Group aggregate: count(rm1_0.id)  (cost=91.1 rows=302) (actual time=0.00356..0.0597 rows=20 loops=1)
+    -> Filter: (rm1_0.room_id in (493,483,473,463,453,443,433,423,413,403,393,383,373,363,353,343,333,323,313,303))  (cost=60.9 rows=302) (actual time=0.0014..0.0516 rows=302 loops=1)
+        -> Covering index range scan on rm1_0 using uk_room_memberships_room_user over (room_id = 303) OR (room_id = 313) OR (18 more)  (cost=60.9 rows=302) (actual time=0.00129..0.0399 rows=302 loops=1)
+
+select rm1_0.room_id,rm1_0.role from room_memberships rm1_0 where rm1_0.user_id=10001 and rm1_0.room_id in (493,483,473,463,453,443,433,423,413,403,393,383,373,363,353,343,333,323,313,303)
+-- 20 sıcak koşu: ortanca 0.00579 ms, en az 0.00523, en çok 0.00955
+-> Filter: (rm1_0.room_id in (493,483,473,463,453,443,433,423,413,403,393,383,373,363,353,343,333,323,313,303))  (cost=2.4 rows=4) (actual time=0.00507..0.00523 rows=1 loops=1)
+    -> Index lookup on rm1_0 using fk_room_memberships_user (user_id=10001)  (cost=2.4 rows=8) (actual time=0.00454..0.00496 rows=8 loops=1)
+
+select count(r1_0.id) from rooms r1_0 where (null is null or r1_0.type=null) and (null is null or r1_0.visibility=null) and ('%java%' is null or lower(r1_0.name) like lower('%java%') escape '!') and (r1_0.visibility='PUBLIC' or exists(select rm1_0.id from room_memberships rm1_0 where rm1_0.room_id=r1_0.id and rm1_0.user_id=10001))
+-- 20 sıcak koşu: ortanca 0.17 ms, en az 0.162, en çok 0.187
+-> Aggregate: count(r1_0.id)  (cost=102 rows=1) (actual time=0.187..0.187 rows=1 loops=1)
+    -> Filter: ((lower(r1_0.`name`) like <cache>(lower('%java%')) escape '!') and ((r1_0.visibility = 'PUBLIC') or exists(select #2)))  (cost=51.5 rows=500) (actual time=0.0108..0.184 rows=51 loops=1)
+        -> Table scan on r1_0  (cost=51.5 rows=500) (actual time=0.00792..0.0656 rows=500 loops=1)
+        -> Select #2 (subquery in condition; dependent)
+            -> Limit: 1 row(s)  (cost=0.35 rows=1) (actual time=918e-6..918e-6 rows=0.02 loops=50)
+                -> Single-row covering index lookup on rm1_0 using uk_room_memberships_room_user (room_id=r1_0.id, user_id=10001)  (cost=0.35 rows=1) (actual time=861e-6..861e-6 rows=0.02 loops=50)
+
+=== GET /api/me/history
+
+select sp1_0.id,sp1_0.focus_seconds,sp1_0.joined_at,sp1_0.left_at,sp1_0.room_name,s1_0.id,s1_0.break_minutes,s1_0.finished_at,s1_0.focus_minutes,s1_0.room_id,r1_0.id,r1_0.created_at,r1_0.description,r1_0.last_activity_at,r1_0.max_members,r1_0.name,r1_0.owner_id,r1_0.type,r1_0.visibility,s1_0.rounds,s1_0.started_at,s1_0.status,s1_0.title,sp1_0.session_title,sp1_0.user_id from study_participants sp1_0 left join study_sessions s1_0 on s1_0.id=sp1_0.session_id left join rooms r1_0 on r1_0.id=s1_0.room_id where sp1_0.user_id=10001 order by sp1_0.id
+-- 20 sıcak koşu: ortanca 0.0183 ms, en az 0.016, en çok 0.0313
+-> Nested loop left join  (cost=6.3 rows=6) (actual time=0.0143..0.022 rows=6 loops=1)
+    -> Nested loop left join  (cost=4.2 rows=6) (actual time=0.0123..0.0164 rows=6 loops=1)
+        -> Sort: sp1_0.id  (cost=2.1 rows=6) (actual time=0.0102..0.0105 rows=6 loops=1)
+            -> Index lookup on sp1_0 using ix_study_participants_user_left (user_id=10001)  (cost=2.1 rows=6) (actual time=0.00753..0.00838 rows=6 loops=1)
+        -> Single-row index lookup on s1_0 using PRIMARY (id=sp1_0.session_id)  (cost=0.267 rows=1) (actual time=868e-6..881e-6 rows=1 loops=6)
+    -> Single-row index lookup on r1_0 using PRIMARY (id=s1_0.room_id)  (cost=0.267 rows=1) (actual time=814e-6..829e-6 rows=1 loops=6)
+
+select is1_0.id,c1_0.id,c1_0.created_at,c1_0.display_name,c1_0.email,c1_0.enabled,c1_0.password,c1_0.username,is1_0.category,i1_0.id,i1_0.created_at,i1_0.display_name,i1_0.email,i1_0.enabled,i1_0.password,i1_0.username,is1_0.question_round1,is1_0.question_round2,r1_0.id,r1_0.created_at,r1_0.description,r1_0.last_activity_at,r1_0.max_members,r1_0.name,r1_0.owner_id,r1_0.type,r1_0.visibility,is1_0.room_name,is1_0.scheduled_at,is1_0.status,is1_0.topic from interview_sessions is1_0 left join users i1_0 on i1_0.id=is1_0.interviewer_id left join users c1_0 on c1_0.id=is1_0.candidate_id left join rooms r1_0 on r1_0.id=is1_0.room_id where (i1_0.id=10001 or c1_0.id=10001) and is1_0.status='COMPLETED' order by is1_0.scheduled_at desc,is1_0.id desc limit 0,20
+-- 20 sıcak koşu: ortanca 0.625 ms, en az 0.609, en çok 0.651
+-> Limit: 20 row(s)  (cost=238 rows=20) (actual time=0.275..0.622 rows=2 loops=1)
+    -> Nested loop left join  (cost=238 rows=498) (actual time=0.274..0.622 rows=2 loops=1)
+        -> Filter: ((i1_0.id = 10001) or (c1_0.id = 10001))  (cost=176 rows=498) (actual time=0.273..0.62 rows=2 loops=1)
+            -> Nested loop left join  (cost=176 rows=498) (actual time=0.165..0.607 rows=332 loops=1)
+                -> Nested loop left join  (cost=114 rows=498) (actual time=0.164..0.394 rows=332 loops=1)
+                    -> Sort: is1_0.scheduled_at DESC, is1_0.id DESC  (cost=51.5 rows=498) (actual time=0.162..0.177 rows=332 loops=1)
+                        -> Filter: (is1_0.`status` = 'COMPLETED')  (cost=51.5 rows=498) (actual time=0.00951..0.129 rows=332 loops=1)
+                            -> Table scan on is1_0  (cost=51.5 rows=498) (actual time=0.00921..0.102 rows=498 loops=1)
+                    -> Single-row index lookup on i1_0 using PRIMARY (id=is1_0.interviewer_id)  (cost=0.252 rows=1) (actual time=570e-6..582e-6 rows=1 loops=332)
+                -> Single-row index lookup on c1_0 using PRIMARY (id=is1_0.candidate_id)  (cost=0.252 rows=1) (actual time=561e-6..574e-6 rows=1 loops=332)
+        -> Single-row index lookup on r1_0 using PRIMARY (id=is1_0.room_id)  (cost=0.252 rows=1) (actual time=672e-6..684e-6 rows=1 loops=2)
+
+select if1_0.id,a1_0.id,a1_0.created_at,a1_0.display_name,a1_0.email,a1_0.enabled,a1_0.password,a1_0.username,if1_0.comment,if1_0.communication,if1_0.created_at,if1_0.edited_at,if1_0.problem_solving,r1_0.id,r1_0.created_at,r1_0.display_name,r1_0.email,r1_0.enabled,r1_0.password,r1_0.username,if1_0.session_id,if1_0.technical from interview_feedbacks if1_0 left join users a1_0 on a1_0.id=if1_0.author_id left join users r1_0 on r1_0.id=if1_0.receiver_id where if1_0.session_id in (89,255) and (a1_0.id=10001 or r1_0.id=10001)
+-- 20 sıcak koşu: ortanca 0.0154 ms, en az 0.0134, en çok 0.0196
+-> Filter: ((a1_0.id = 10001) or (r1_0.id = 10001))  (cost=5.11 rows=4) (actual time=0.00654..0.014 rows=4 loops=1)
+    -> Nested loop left join  (cost=5.11 rows=4) (actual time=0.0063..0.0135 rows=4 loops=1)
+        -> Nested loop left join  (cost=3.71 rows=4) (actual time=0.00521..0.0103 rows=4 loops=1)
+            -> Index range scan on if1_0 using uk_interview_feedbacks_session_author over (session_id = 89) OR (session_id = 255), with index condition: (if1_0.session_id in (89,255))  (cost=2.31 rows=4) (actual time=0.00386..0.0066 rows=4 loops=1)
+            -> Single-row index lookup on a1_0 using PRIMARY (id=if1_0.author_id)  (cost=0.275 rows=1) (actual time=794e-6..816e-6 rows=1 loops=4)
+        -> Single-row index lookup on r1_0 using PRIMARY (id=if1_0.receiver_id)  (cost=0.275 rows=1) (actual time=667e-6..682e-6 rows=1 loops=4)
+
+select count(is1_0.id) from interview_sessions is1_0 where (is1_0.interviewer_id=10001 or is1_0.candidate_id=10001) and is1_0.status='COMPLETED'
+-- 20 sıcak koşu: ortanca 0.0109 ms, en az 0.00965, en çok 0.0243
+-> Aggregate: count(is1_0.id)  (cost=2.51 rows=1) (actual time=0.00975..0.00977 rows=1 loops=1)
+    -> Filter: ((is1_0.`status` = 'COMPLETED') and ((is1_0.interviewer_id = 10001) or (is1_0.candidate_id = 10001)))  (cost=2.47 rows=0.4) (actual time=0.00746..0.00932 rows=2 loops=1)
+        -> Deduplicate rows sorted by row ID  (cost=2.47 rows=4) (actual time=0.00716..0.00879 rows=3 loops=1)
+            -> Index range scan on is1_0 using FK6nn3529ddqbl1hlwkg76ds4wd over (interviewer_id = 10001)  (cost=0.36 rows=1) (actual time=0.0033..0.0033 rows=0 loops=1)
+            -> Index range scan on is1_0 using FKdgvxiy3lscety5o48nl8tt4o1 over (candidate_id = 10001)  (cost=0.561 rows=3) (actual time=0.0026..0.00309 rows=3 loops=1)
+
+=== GET /api/rooms/403/messages?page=9
+
+select r1_0.id,r1_0.created_at,r1_0.description,r1_0.last_activity_at,r1_0.max_members,r1_0.name,r1_0.owner_id,r1_0.type,r1_0.visibility from rooms r1_0 where r1_0.id=403
+-- 20 sıcak koşu: ortanca 3.8e-05 ms, en az 3.6e-05, en çok 0.000112
+-> Rows fetched before execution  (cost=0..0 rows=1) (actual time=26e-6..40e-6 rows=1 loops=1)
+
+select rm1_0.id,rm1_0.joined_at,rm1_0.role,rm1_0.room_id,rm1_0.user_id from room_memberships rm1_0 where rm1_0.room_id=403 and rm1_0.user_id=10001
+-- 20 sıcak koşu: ortanca 3.8e-05 ms, en az 3.6e-05, en çok 7.5e-05
+-> Rows fetched before execution  (cost=0..0 rows=1) (actual time=25e-6..38e-6 rows=1 loops=1)
+
+select m1_0.id,a1_0.id,a1_0.created_at,a1_0.display_name,a1_0.email,a1_0.enabled,a1_0.password,a1_0.username,m1_0.content,m1_0.edited_at,m1_0.room_id,m1_0.sent_at from messages m1_0 left join users a1_0 on a1_0.id=m1_0.author_id where m1_0.room_id=403 order by m1_0.sent_at desc,m1_0.id desc limit 180,20
+-- 20 sıcak koşu: ortanca 0.296 ms, en az 0.281, en çok 0.376
+-> Limit/Offset: 20/180 row(s)  (cost=144 rows=20) (actual time=0.259..0.291 rows=20 loops=1)
+    -> Nested loop left join  (cost=144 rows=205) (actual time=0.0169..0.287 rows=200 loops=1)
+        -> Index lookup on m1_0 using ix_messages_room_sent (room_id=403) (reverse)  (cost=71.8 rows=205) (actual time=0.0156..0.159 rows=200 loops=1)
+        -> Single-row index lookup on a1_0 using PRIMARY (id=m1_0.author_id)  (cost=0.25 rows=1) (actual time=557e-6..571e-6 rows=1 loops=200)
+
+select count(m1_0.id) from messages m1_0 where m1_0.room_id=403
+-- 20 sıcak koşu: ortanca 0.019 ms, en az 0.0186, en çok 0.0208
+-> Aggregate: count(m1_0.id)  (cost=41.4 rows=1) (actual time=0.0201..0.0201 rows=1 loops=1)
+    -> Covering index lookup on m1_0 using ix_messages_room_sent (room_id=403)  (cost=20.9 rows=205) (actual time=0.00891..0.0155 rows=205 loops=1)
+
+=== POST /api/rooms/403/messages
+
+select r1_0.id,r1_0.created_at,r1_0.description,r1_0.last_activity_at,r1_0.max_members,r1_0.name,r1_0.owner_id,r1_0.type,r1_0.visibility from rooms r1_0 where r1_0.id=403 for update of r1_0
+-- 20 sıcak koşu: ortanca 3.9e-05 ms, en az 3.7e-05, en çok 0.000194
+-> Rows fetched before execution  (cost=0..0 rows=1) (actual time=26e-6..39e-6 rows=1 loops=1)
+
+select rm1_0.id,rm1_0.joined_at,rm1_0.role,rm1_0.room_id,rm1_0.user_id from room_memberships rm1_0 where rm1_0.room_id=403 and rm1_0.user_id=10001
+-- 20 sıcak koşu: ortanca 3.9e-05 ms, en az 3.8e-05, en çok 8.4e-05
+-> Rows fetched before execution  (cost=0..0 rows=1) (actual time=26e-6..39e-6 rows=1 loops=1)
+
+select u1_0.id,u1_0.created_at,u1_0.display_name,u1_0.email,u1_0.enabled,u1_0.password,u1_0.username from users u1_0 where u1_0.id=10001
+-- 20 sıcak koşu: ortanca 3.9e-05 ms, en az 3.6e-05, en çok 8.8e-05
+-> Rows fetched before execution  (cost=0..0 rows=1) (actual time=26e-6..38e-6 rows=1 loops=1)

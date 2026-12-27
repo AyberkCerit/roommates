@@ -1,0 +1,10 @@
+2026-12-27 13:22:21 +0300
+koşudan önceki 10 sn: makine CPU %3, yük ortalaması 0.82
+uygulama RSS 972032 kB, swap 0 kB
+50 bağlantı, 5 yazar x 60 mesaj (saniyede 5 mesaj), süreler ms
+hazır abone=50  yazılan=300/300  teslim=15000/15000
+istek gönderiminden    n=15000  med=20.0  p95=31.0  p99=35.0  max=42.0
+olayın at alanından    n=15000  med=4.0  p95=5.0  p99=6.0  max=8.0
+kontrol: 500 geçti, 0 kaldı
+tutmayan eşik: yok
+bitiş 13:23:53, k6 çıkış kodu 0

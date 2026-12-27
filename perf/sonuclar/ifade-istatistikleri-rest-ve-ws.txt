@@ -1,0 +1,6 @@
+# Altı WebSocket koşusunun ardından; sayaç REST koşusundan beri birikir (REST + WebSocket).
+adet	ort_ms	p95_ms	en_cok_ms	ifade
+21286	0.29	2	23.9	COMMIT
+3519	4.47	19.05	51.4	SELECT ... FROM rooms ... FOR UPDATE (oda kilidi)
+3519	0.18	0.46	1.5	INSERT INTO `messages` ( `author_id` , `
+3519	0.15	0.42	1.1	UPDATE `rooms` SET `last_activity_at` = 
