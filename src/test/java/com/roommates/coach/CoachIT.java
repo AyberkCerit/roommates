@@ -283,6 +283,17 @@ class CoachIT extends AbstractIT {
         assertThat(iste(mulakatci, oturum, "{\"level\": \"BEGINNER\", \"focus\": \"  \"}")).hasStatus(HttpStatus.OK);
     }
 
+    // Arama konu ile odağın birlikte yapılır: reddin nedeni yalnız odak olabilir, mesaj onu da söyler.
+    @Test
+    void suggestion_offTopicFocus_isNamedInTheMessage() {
+        MvcTestResult odakli = iste(mulakatci, oturum("sualtı kaynakçılığı"),
+                "{\"level\": \"BEGINNER\", \"focus\": \"derin dalış\"}");
+        MvcTestResult odaksiz = iste(mulakatci, oturum("sualtı kaynakçılığı"), GOVDE);
+
+        assertThat((String) read(odakli, "$.message")).contains("odak", "bilgi notlarında yok");
+        assertThat((String) read(odaksiz, "$.message")).contains("bilgi notlarında yok").doesNotContain("odak");
+    }
+
     @Test
     void suggestion_unknownTopic() {
         MvcTestResult cevap = iste(mulakatci, oturum("sualtı kaynakçılığı"), GOVDE);

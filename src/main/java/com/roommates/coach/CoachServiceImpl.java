@@ -152,7 +152,11 @@ public class CoachServiceImpl implements CoachService {
                 : sure.run(() -> indeks.search(sorgu, konu.kategori()));
         if (bolumler.isEmpty()) {
             ozet.sonuc = AiCallOutcome.NO_SOURCE;
-            throw new InvalidRequestException("Bu konu bilgi notlarında yok; koç yalnız notlardaki konularda öneri "
+            // Arama konu ile odağı birlikte kullanır; reddin nedeni yalnız odak da olabilir.
+            String neyin = odak.isEmpty() || konu.metin().isEmpty()
+                    ? "Bu konu"
+                    : "Bu konu, verdiğiniz odakla birlikte";
+            throw new InvalidRequestException(neyin + " bilgi notlarında yok; koç yalnız notlardaki konularda öneri "
                     + "verir");
         }
 
