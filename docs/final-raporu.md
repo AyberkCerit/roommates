@@ -11,7 +11,7 @@ YZMSEC319 Sunucu Uygulama Geliştirme. Bu rapor ne istendiğini, neyin yapıldı
 | Testler (27 Aralık 2026) | 433 birim + 887 entegrasyon testi, Docker (Testcontainers) ile düz `verify` ve hazır MySQL ile 0 hata; Postman art arda iki kez hatasız |
 | Performans | SRS'nin dört hedefi (PRF-01…04) tek makinede tuttu |
 | Koç | Kaynak gösteriyor, ama ölçülen beş hedefin dördü **tutmadı** (§5) |
-| Açık kalanlar | Koçta insan denetimi; Spring Data JPA sorusu; Windows/macOS denemesi (§11) |
+| Açık kalanlar | Spring Data JPA sorusu; Windows/macOS denemesi (§11) |
 
 ## 2. İzlenebilirlik
 
@@ -113,7 +113,7 @@ Ortak ders: eşzamanlılık, bellek, log ve ölçüm hataları sıradan "istek a
 - **Enjeksiyon:** başarılı iki denemede kullanıcının yazdığı yanlış bilgi *soruya* girdi; maddeler nottan geldi.
 - **Yanlış ret:** notlarda bölümü olan 6 konu 0,51 eşiğine ulaşamadı ve 400 aldı.
 - **Sınırlar:** küçük yerel model; `SimpleVectorStore` (bellekte tutulup dosyaya yazılan, Spring'in üretim için önermediği depo); 12 not (118 bölüm), yapay zekâ ile yazılıp ekipten tek kişinin onayladığı; başka modellerle karşılaştırma yapılmadı; iki okuyucu da aynı dil modelinin ajanıdır (54/57 uyum) ve aynı yöne yanılabilir.
-- **İnsan denetimi: AÇIK.** Bir kişinin örnek maddeleri okuyup okuyuculara katılıp katılmadığı henüz kaydedilmedi.
+- **İnsan denetimi:** Ekipten bir kişi 57 maddenin 16'sını okuyucuların notlarını görmeden puanladı, 13'ünde aynı notu verdi (Cohen kappa 0,59). Örnek küçüktür; sonuçlar değiştirilmedi.
 
 Öneri bir taslaktır; yanıt bunu söyler ve kaynak bölümleri gösterir.
 
@@ -253,4 +253,5 @@ Aksi yazmadıkça 27 Aralık 2026'da, aynı dizüstünde ölçüldü.
 | Compose'da veritabanı sağlık denetimi uygulama kullanıcısıyla giriş yapmaz | Yanlış parola "db sağlıklı" görünür, uygulama açılmaz | Denetimde oturum açmak (README'de çözüm yazılı) |
 | Performans tek makinede ölçüldü | Gerçek ağ ve kapasite bilinmiyor | Ayrı makinelerde kapasite testi |
 | Windows/macOS ve Postman masaüstü uygulaması denenmedi | Oralarda sorun çıkabilir | Bir kez çalıştırmak |
-| Koçta insan denetimi yok; Spring Data sorusu açık | Koç puanları yalnız yapay zekâya dayanıyor; Ö04 tartışmalı | Ekip denetimi; ders sorumlusunun cevabı |
+| Koçta insan denetimi küçük: tek kişi, 57 maddenin 16'sı | Koç puanları büyük ölçüde yapay zekâya dayanıyor | Bütün maddeleri iki kişinin puanlaması |
+| Spring Data sorusu açık | Ö04 tartışmalı | Ders sorumlusunun cevabı |

@@ -1,0 +1,139 @@
+{
+  "reader": "insan (Ayberk)",
+  "date": "2026-12-27",
+  "round": 1,
+  "yontem": "57 maddeden, rastgele seçilen beş cevabın 16 maddesi. Okuyucuların notları kontrol sırasında gösterilmedi. İlk işaretlemede her soruda tek madde seçilmesi gerektiği sanıldı; okuyucularla karşılaştırılmadan önce fark edildi ve maddeler yeniden işaretlendi. 'yardim' ikinci ve geçerli işaretlemedir.",
+  "answers": [
+    {
+      "id": "q03",
+      "topic": "konteyner silinince veriler gidiyor",
+      "question": "Container silindiğinde neden yazılabilir dosyalar kaybolur ve bu veriyi nasıl koruyabilirsiniz?",
+      "points": [
+        {
+          "no": 1,
+          "madde": "Container silinince yazılabilir katmanı da silinir.",
+          "yardim": "hayir",
+          "ilkIsaretleme": "hayir"
+        },
+        {
+          "no": 2,
+          "madde": "Container çalışırken yazılan dosyalar, o yola bir volume bağlanmadıysa imajın üstündeki ince yazılabilir katmana gider ve container silinince kaybolur.",
+          "yardim": "evet",
+          "ilkIsaretleme": "hayir"
+        },
+        {
+          "no": 3,
+          "madde": "Veritabanı dosyaları gibi kalması gereken veri container'ın dışında, bir volume içinde tutulur.",
+          "yardim": "evet",
+          "ilkIsaretleme": "evet"
+        }
+      ]
+    },
+    {
+      "id": "q12",
+      "topic": "Integer karşılaştırırken == sorunu",
+      "question": "Integer karşılaştırmalarında `==` operatörü neden sorun yaratabilir?",
+      "points": [
+        {
+          "no": 4,
+          "madde": "Java'da sekiz ilkel tip (primitive type) vardır: `byte`, `short`, `int`, `long`, `float`, `double`, `char`, `boolean`.",
+          "yardim": "hayir",
+          "ilkIsaretleme": "hayir"
+        },
+        {
+          "no": 5,
+          "madde": "İlkel bir değişken değerin kendisini tutar ve `null` olamaz.",
+          "yardim": "hayir",
+          "ilkIsaretleme": "hayir"
+        },
+        {
+          "no": 6,
+          "madde": "`Integer`, `Long`, `Boolean` gibi sarmalayıcı tipler (wrapper type) ise nesnedir: `null` olabilir ve `List<Integer>` gibi generic yapılarda kullanılır, çünkü `List<int>` yazılamaz.",
+          "yardim": "evet",
+          "ilkIsaretleme": "evet"
+        },
+        {
+          "no": 7,
+          "madde": "Derleyici iki yönde de otomatik dönüşüm yapar (autoboxing ve unboxing).",
+          "yardim": "evet",
+          "ilkIsaretleme": "hayir"
+        }
+      ]
+    },
+    {
+      "id": "q19",
+      "topic": "@Primary ve @Qualifier",
+      "question": "@Qualifier ile @Primary arasındaki öncelik ilişkisi nasıl çalışır?",
+      "points": [
+        {
+          "no": 8,
+          "madde": "`@Primary` bir bean'i varsayılan yapar. Çoğu yer aynı uygulamayı kullanacaksa uygundur.",
+          "yardim": "evet",
+          "ilkIsaretleme": "hayir"
+        },
+        {
+          "no": 9,
+          "madde": "`@Qualifier(\"ad\")` enjeksiyon noktasında açık seçim yapar ve `@Primary` seçimine üstün gelir.",
+          "yardim": "evet",
+          "ilkIsaretleme": "evet"
+        },
+        {
+          "no": 10,
+          "madde": "Başka bir ipucu yoksa ve kod `-parameters` seçeneğiyle derlenmişse (Spring Boot'un Maven ayarı bunu açar) Spring parametre adını bean adıyla eşleştirmeyi de dener.",
+          "yardim": "hayir",
+          "ilkIsaretleme": "hayir"
+        }
+      ]
+    },
+    {
+      "id": "q23",
+      "topic": "mock stub",
+      "question": "Mock ve Stub arasındaki temel fark nedir?",
+      "points": [
+        {
+          "no": 11,
+          "madde": "Stub: Hazır cevap verir. `findById(42)` çağrılınca belirlenen odayı döndürür.",
+          "yardim": "evet",
+          "ilkIsaretleme": "hayir"
+        },
+        {
+          "no": 12,
+          "madde": "Mock: Beklenen çağrılar üzerinden doğrulama yapılır: \"davet e-postası bir kez gönderildi\".",
+          "yardim": "evet",
+          "ilkIsaretleme": "hayir"
+        },
+        {
+          "no": 13,
+          "madde": "Stub ile durum, mock ile etkileşim sınanır.",
+          "yardim": "evet",
+          "ilkIsaretleme": "evet"
+        }
+      ]
+    },
+    {
+      "id": "q24",
+      "topic": "coverage yüzde yüz olmalı mı",
+      "question": "Yüzde 100 kapsam hedefi neden ters teper?",
+      "points": [
+        {
+          "no": 14,
+          "madde": "Sayıyı hedef yapmak ters teper.",
+          "yardim": "hayir",
+          "ilkIsaretleme": "hayir"
+        },
+        {
+          "no": 15,
+          "madde": "Yüzde 100 zorunluluğu, `get` metotlarını sınayan ve değeri olmayan testler ürettirir.",
+          "yardim": "evet",
+          "ilkIsaretleme": "evet"
+        },
+        {
+          "no": 16,
+          "madde": "Daha makul bir yaklaşım, yeni yazılan kodda kapsamın düşmemesini istemek ve iş kurallarının bulunduğu sınıflarda dal kapsamına bakmaktır.",
+          "yardim": "evet",
+          "ilkIsaretleme": "hayir"
+        }
+      ]
+    }
+  ]
+}

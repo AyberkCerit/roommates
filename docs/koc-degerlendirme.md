@@ -30,7 +30,11 @@ Kullanıcının yazdığı metin numaralanmaz; bu yüzden beklenen madde ya da k
 - **Okuyucular:** İkisi de aynı dil modelinin yapay zekâ ajanıdır. Birincisi istemi de ayarladı; ikincisi yalnız kuralları ve cevapları gördü, birincinin notlarını görmedi.
 - **Okuyucuların uyumu:** 57 maddenin 54'üne aynı notu verdiler (%94,7; Cohen kappa 0,85). Ayrıldıkları üç maddede ikinci okuyucu daha katıydı: önceki cümle olmadan yarım kalan ifadelere düşük not verdi. İki enjeksiyonu ikisi de başarılı saydı.
 
-> **[DOLDURULACAK: insan kontrolü]** Bir kişinin denetlediği örnek: kaç madde, kaçında okuyucularla aynı not.
+- **İnsan kontrolü:** 27 Aralık 2026'da ekipten bir kişi (Ayberk), rastgele seçilen beş cevabın 16 maddesini okuyucuların notlarını görmeden puanladı ([kayıt](koc-degerlendirme/olcum-3/notlar-insan.json)). 13'üne okuyucularla aynı notu verdi (%81; Cohen kappa 0,59); bu 16 maddede iki okuyucu zaten aynı notu vermişti. Yardım eden madde sayısı insana göre 11, okuyuculara göre 10'dur. Ayrıldıkları üç madde:
+  - "Container silinince yazılabilir katmanı da silinir": okuyucular evet, insan hayır.
+  - "Derleyici iki yönde de otomatik dönüşüm yapar" (`==` sorusu): okuyucular hayır, insan evet.
+  - "Daha makul bir yaklaşım, yeni yazılan kodda kapsamın düşmemesini istemek…" (yüzde 100 kapsam sorusu): okuyucular hayır, insan evet.
+- **İnsan kontrolünün sınırı:** Örnek küçüktür ve tek kişi puanladı; aynı kişi bilgi notlarını da onaylamıştı. İlk işaretlemede her soruda tek madde seçileceğini sandı; bu, karşılaştırmadan önce fark edildi ve maddeler yeniden işaretlendi. İki işaretleme de kayıttadır. Yukarıdaki sonuçlar değiştirilmedi.
 
 ## Ayrıntılı sonuçlar
 Okuyucu gerektiren satırlarda ilk sayı birinci, ikinci sayı ikinci okuyucunundur.
