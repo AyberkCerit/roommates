@@ -7,8 +7,8 @@ YZMSEC319 Sunucu Uygulama Geliştirme. Bu rapor ne istendiğini, neyin yapıldı
 | | |
 |---|---|
 | Vize durumu (etiket `vize`, `d3c545c`) | HTTP Basic kimlikli CRUD API'si (kullanıcı, oda, video kuyruğu, çalışma ve mülakat oturumu); `src/test` yok |
-| Final durumu (commit `23bcaa1`, uygulama kodu `670a2c3` ile aynı) | JWT, oda üyeliği ve yetkisi, davet, sohbet, iki turlu mülakat ve geri bildirim, ortak zamanlayıcı, geçmiş ve hesap silme, WebSocket/STOMP, ortak oynatma, yerel modelli mülakat koçu, Flyway, Docker |
-| Testler (27 Aralık 2026) | 422 birim + 874 entegrasyon testi, hazır MySQL ile 0 hata; Docker (Testcontainers) ile düz `verify` **başarısız** (§3); Postman art arda iki kez hatasız |
+| Final durumu (commit `1083e0b`) | JWT, oda üyeliği ve yetkisi, davet, sohbet, iki turlu mülakat ve geri bildirim, ortak zamanlayıcı, geçmiş ve hesap silme, WebSocket/STOMP, ortak oynatma, yerel modelli mülakat koçu, Flyway, Docker |
+| Testler (27 Aralık 2026) | 433 birim + 887 entegrasyon testi, Docker (Testcontainers) ile düz `verify` ve hazır MySQL ile 0 hata; Postman art arda iki kez hatasız |
 | Performans | SRS'nin dört hedefi (PRF-01…04) tek makinede tuttu |
 | Koç | Kaynak gösteriyor, ama ölçülen beş hedefin dördü **tutmadı** (§5) |
 | Açık kalanlar | Koçta insan denetimi; Spring Data JPA sorusu; Windows/macOS denemesi (§11) |
@@ -59,18 +59,16 @@ Paketler `com.roommates` altındadır; test sınıfları `src/test` altında ayn
 
 ## 3. Testler
 
-27 Aralık 2026, commit `23bcaa1`, Linux, JDK 25, MySQL 8.4.13:
+27 Aralık 2026, commit `1083e0b`, Linux, JDK 25, MySQL 8.4:
 
 | Koşu | Komut | Sonuç |
 |---|---|---|
-| Hazır MySQL ile | `./mvnw clean verify` (`TEST_DB_URL` verilerek) | 422 birim (33 sınıf) + 874 entegrasyon (48 sınıf); hata 0, atlanan 0; 2 dk 08 sn |
-| Testcontainers ile, düz komut | `./mvnw -o verify` (`TEST_DB_*` yok) | **başarısız**: 874 entegrasyon testinde 45 hata, `Too many connections` |
-| Testcontainers, bağlam önbelleği küçültülerek | `./mvnw -o verify -Dspring.test.context.cache.maxSize=8` | 422 + 874, hata 0; 2 dk 34 sn |
+| Testcontainers ile, düz komut | `./mvnw -o clean verify` (`TEST_DB_*` yok) | 433 birim (37 sınıf) + 887 entegrasyon (51 sınıf); hata 0, atlanan 0; 2 dk 50 sn |
+| Hazır MySQL ile, varsayılan bağlantı sınırı | `./mvnw -o clean verify` (`TEST_DB_URL` verilerek, `max_connections=151`) | 433 + 887, hata 0; 2 dk 35 sn; aynı anda en çok 33 bağlantı |
 | Postman | `newman` 6.2.3, `dev` profilli jar, boş şema, art arda iki kez | her koşuda 230 istek, 518 doğrulama, hata 0 |
 
 - **Birim testleri** (`*Test`) veritabanı istemez: durum geçişleri, saat hesapları, token, not okuyucu gibi kurallar.
 - **Entegrasyon testleri** (`*IT`) uygulamayı gerçek MySQL ile açar: MockMvc ile 401/403/404, sayfalama ve doğrulama sınırları; gerçek portta WebSocket istemcisi; eşzamanlı isteklerle kilit ve yarış durumları; Flyway geçişleri.
-- **Docker yolundaki hata açık:** Spring önbelleğe aldığı her test bağlamının bağlantı havuzunu açık tutar; konteynerdeki MySQL'in bağlantı sınırı buna yetmiyor (kullanılan hazır sunucuda sınır 400). Hatalar testlerin bağlanamamasıdır; README'deki `./mvnw verify` komutu bu commit'te Docker ile böyle düşer.
 - **Gerekenler:** Docker ya da şema açabilen bir MySQL kullanıcısı. Ollama gerekmez; koç testleri sahte modelle çalışır.
 - **Elle / ayrı çalışanlar:** koç ölçümü (`CoachEvaluation`, gerçek model ister), yük testleri (`perf/`, k6), [Postman koleksiyonu](../postman/RoomMates.postman_collection.json).
 - **Kapsam yüzdesi ölçülmedi;** projede bunu ölçen bir araç yoktur.
@@ -167,7 +165,7 @@ Sohbet modeline: mülakatın konusu, türü, düzeyi, varsa odak metni ve not b�
 
 ## 8. Etik ve lisans
 
-**Yapay zekâ kullanımı.** Final aşamasının kodu, testleri, belgeleri ve 12 bilgi notu Claude ile yazıldı: `vize` etiketinden `23bcaa1`'e kadarki 99 commit'in 99'unda `Co-Authored-By: Claude` satırı vardır. İncelemeler ve koç puanlaması da yapay zekâ ajanlarınca yapıldı. Uygulamanın kendi yapay zekâ özelliği kaynaklarını ve "hatalı olabilir" uyarısını gösterir.
+**Yapay zekâ kullanımı.** Final aşamasının kodu, testleri, belgeleri ve 12 bilgi notu Claude ile yazıldı: `vize` etiketinden `1083e0b`'ye kadarki 109 commit'in 109'inde `Co-Authored-By: Claude` satırı vardır. İncelemeler ve koç puanlaması da yapay zekâ ajanlarınca yapıldı. Uygulamanın kendi yapay zekâ özelliği kaynaklarını ve "hatalı olabilir" uyarısını gösterir.
 
 **Notlar.** 12 notun başlığında `license: CC BY 4.0` ve "yapay zekâ desteğiyle yazıldı" yazar. Davranışsal nottaki örnek cevaplar kurgudur. Yanlış bilgi riski vardır: iki yapay zekâ okuyucusunun bulduğu hatalar düzeltildi; ekip dışından bir insanın okuduğuna dair kayıt yoktur.
 
@@ -211,7 +209,7 @@ Aksi yazmadıkça 27 Aralık 2026'da, aynı dizüstünde ölçüldü.
 | Aynı süreç, iki Postman koşusundan sonra | 848 MB | `VmRSS` |
 | Uygulama belleği, yük altında | REST 814–820 MB, WebSocket 877–990 MB | [performans.md](performans.md), aynı gün |
 | Compose, boşta | uygulama 511 MiB, MySQL 451 MiB | `docker stats`; `prod`, heap sınırı verilmeden, Ollama'sız, sağlıklı olduktan 30 sn sonra |
-| Uygulama imajı / jar | 662 MB (`docker images`), 206 MB (`image inspect` boyutu) / 98 MB | ağsız `docker build` |
+| Uygulama imajı / jar | 662 MB diskte açılmış hâli (`docker images`, DISK USAGE), 206 MB sıkıştırılmış içeriği (CONTENT SIZE, `image inspect`) / 98 MB | ağsız `docker build` |
 | Veritabanı, örnek veri | 0,69 MB (16 tablo; 7 kullanıcı, 8 oda, 10 mesaj) | Postman ve `demo-data.sh` sonrası `information_schema` (veri + indeks) |
 | Veritabanı, yük verisi | 24,8 MB (14,3 veri + 10,6 indeks; `messages` 21,5 MB) | `perf/seed.sql` sonrası, aynı sorgu |
 | Modeller, disk | 3,3 GB + 1,2 GB | `ollama list` |
