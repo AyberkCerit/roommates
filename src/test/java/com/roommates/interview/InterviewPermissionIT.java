@@ -388,8 +388,9 @@ class InterviewPermissionIT extends AbstractIT {
         rooms.setLastActivity(oda, ESKI);
         assertThat(send(PUT, mulakatci, yol(oturum), govde(oda, aday.id(), mulakatci.id(), "Yeni", "SCHEDULED")))
                 .hasStatus(HttpStatus.OK);
-        assertThat(send(PATCH, aday, yol(oturum),
-                "{\"topic\": \"Yine yeni\", \"scheduledAt\": \"2027-02-01T10:00:00Z\"}")).hasStatus(HttpStatus.OK);
+        // Soru da gönderilir: yeni konu yoksa yeni soru seçtirir ve aşağıdaki PUT saklanan soruyu yineleyemezdi.
+        assertThat(send(PATCH, aday, yol(oturum), "{\"topic\": \"Yine yeni\", \"questionRound1\": \"Soru?\", "
+                + "\"scheduledAt\": \"2027-02-01T10:00:00Z\"}")).hasStatus(HttpStatus.OK);
         assertThat(rooms.lastActivity(oda)).isEqualTo(ESKI);
 
         // PUT'ta saklanan değerler yinelenir, yalnız durum ilerler.
@@ -461,6 +462,23 @@ class InterviewPermissionIT extends AbstractIT {
                 () -> baglam.getBean(RoomDeletionService.class).delete(oda));
 
         assertThat(bekleyen.get(30, TimeUnit.SECONDS)).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    /** Soru konuyu taşır: yeni konu eski soruyla kalmaz, soru gönderilmişse o kullanılır. */
+    @Test
+    void newTopicWithoutQuestion_choosesANewQuestion() {
+        Long oturum = olustur(oda, "Java", ZAMAN);
+        String ilk = read(send(GET, mulakatci, yol(oturum), null), "$.questionRound1");
+
+        MvcTestResult ayniKonu = send(PATCH, mulakatci, yol(oturum), "{\"topic\": \"Java\"}");
+        assertThat((String) read(ayniKonu, "$.questionRound1")).isEqualTo(ilk);
+
+        MvcTestResult yeniKonu = send(PATCH, mulakatci, yol(oturum), "{\"topic\": \"Redis\"}");
+        assertThat((String) read(yeniKonu, "$.questionRound1")).startsWith("Redis bağlamında: ");
+
+        MvcTestResult sorulu = send(PATCH, mulakatci, yol(oturum),
+                "{\"topic\": \"Kafka\", \"questionRound1\": \"Elle yazılan soru?\"}");
+        assertThat((String) read(sorulu, "$.questionRound1")).isEqualTo("Elle yazılan soru?");
     }
 
     /** Turları sırayla o turun mülakatçısı ilerletir; ikinci turun sorusu ilkinden farklıdır. */

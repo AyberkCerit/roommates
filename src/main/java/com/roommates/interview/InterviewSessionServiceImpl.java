@@ -174,13 +174,14 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
                 ? mulakat.getScheduledAt()
                 : DatabaseInstants.toStorable(istek.scheduledAt(), "scheduledAt");
         boolean kategoriDegisti = istek.category() != null && istek.category() != mulakat.getCategory();
+        boolean konuDegisti = farkli(istek.topic(), mulakat.getTopic());
         if (durum != InterviewStatus.SCHEDULED) {
             if (katilimciDegisti) {
                 throw new InvalidRequestException("Mülakatçı ve aday yalnız mülakat başlamadan değiştirilebilir");
             }
             // Koçun önerisi ve geri bildirim bu alanlara dayanır.
             if (kategoriDegisti || !zaman.equals(mulakat.getScheduledAt())
-                    || farkli(istek.topic(), mulakat.getTopic())
+                    || konuDegisti
                     || farkli(istek.questionRound1(), mulakat.getQuestionRound1())) {
                 throw new InvalidRequestException(
                         "Konu, kategori, zaman ve soru yalnız mülakat başlamadan değiştirilebilir");
@@ -201,7 +202,8 @@ public class InterviewSessionServiceImpl implements InterviewSessionService {
         }
         if (istek.questionRound1() != null) {
             mulakat.setQuestionRound1(istek.questionRound1());
-        } else if (kategoriDegisti) {
+        } else if (kategoriDegisti || konuDegisti) {
+            // Soru konuyu ve kategoriyi taşır; eskisi yeni değerlerle yanlış kalırdı.
             mulakat.setQuestionRound1(soruSec(mulakat.getCategory(), mulakat.getTopic(), null));
         }
         mulakat.setScheduledAt(zaman);

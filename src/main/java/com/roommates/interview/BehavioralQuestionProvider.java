@@ -7,12 +7,12 @@ import org.slf4j.LoggerFactory;
 public class BehavioralQuestionProvider implements QuestionProvider {
     private static final Logger log = LoggerFactory.getLogger(BehavioralQuestionProvider.class);
     private static final List<String> QUESTIONS= List.of(
-            "Takım çalışmasıyla ilgili bir deneyiminizi paylaşır mısınız?",
-            "Zor bir durumu nasıl yönettiğinizi anlatır mısınız?",
-            "Bir projede liderlik rolü üstlendiğiniz bir zamanı anlatır mısınız?",
-            "Hedeflerinize ulaşmak için nasıl motive oluyorsunuz?",
-            "Bir hata yaptığınızda nasıl bir yaklaşım sergilersiniz?"
-        );
+            "Bu konuda ekip arkadaşınızla yaşadığınız bir görüş ayrılığını nasıl çözdünüz?",
+            "Bu konuda zorlandığınız bir durumu nasıl yönettiğinizi anlatır mısınız?",
+            "Bu konuda sorumluluk üstlendiğiniz bir zamanı anlatır mısınız?",
+            "Bu konuda yeni bir şey öğrenmeniz gerektiğinde nasıl bir yol izlersiniz?",
+            "Bu konuda bir hata yaptığınızda nasıl davrandığınızı anlatır mısınız?"
+    );
 
     public BehavioralQuestionProvider() {
         log.info("Davranışsal soru bankası yüklendi");
