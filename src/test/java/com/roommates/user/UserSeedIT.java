@@ -43,6 +43,21 @@ class UserSeedIT extends AbstractIT {
         seedAfter("pasif", vt -> vt.update("UPDATE users SET username = ? WHERE username = 'pasif'", ad));
     }
 
+    @Test
+    void adminNameWithoutAdminRole_isWarned() {
+        islem.executeWithoutResult(durum -> {
+            durum.setRollbackOnly();
+            veritabani.update("DELETE ur FROM user_roles ur JOIN users u ON u.id = ur.user_id "
+                    + "JOIN roles r ON r.id = ur.role_id WHERE u.username = 'admin' AND r.name = 'ROLE_ADMIN'");
+
+            try (CapturedLogs kayitlar = new CapturedLogs("com.roommates.user")) {
+                servis.seedDefaultUsers("Admin.2026!", "", "", "");
+
+                assertThat(kayitlar.messages()).anyMatch(kayit -> kayit.contains("ROLE_ADMIN"));
+            }
+        });
+    }
+
     private void seedAfter(String seedAdi, Consumer<JdbcTemplate> degisiklik) {
         String eposta = seedAdi + "@roommates.local";
         islem.executeWithoutResult(durum -> {

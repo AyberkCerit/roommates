@@ -15,8 +15,10 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.StringUtils;
 
 import com.roommates.common.error.InvalidRequestException;
@@ -45,6 +47,9 @@ public class UserServiceImpl implements UserService {
     private final LastAdminGuard yoneticiKorumasi;
     private final UserEraser kullaniciSilici;
     private final ApplicationEventPublisher olayYayinci;
+    // Parola hesabı sıra bekleyebilir; kullanıcı yazan işlemler özeti bu transaction'lardan önce hesaplar.
+    private final TransactionTemplate yazmaIslemi;
+    private final TransactionTemplate yoneticiIslemi;
 
     public UserServiceImpl(UserRepository kullaniciDeposu,
                            RoleRepository rolDeposu,
@@ -53,7 +58,8 @@ public class UserServiceImpl implements UserService {
                            UserUniqueness benzersizlik,
                            LastAdminGuard yoneticiKorumasi,
                            UserEraser kullaniciSilici,
-                           ApplicationEventPublisher olayYayinci) {
+                           ApplicationEventPublisher olayYayinci,
+                           PlatformTransactionManager islemYoneticisi) {
         this.kullaniciDeposu = kullaniciDeposu;
         this.rolDeposu = rolDeposu;
         this.parolaSifreleyici = parolaSifreleyici;
@@ -62,6 +68,9 @@ public class UserServiceImpl implements UserService {
         this.yoneticiKorumasi = yoneticiKorumasi;
         this.kullaniciSilici = kullaniciSilici;
         this.olayYayinci = olayYayinci;
+        this.yazmaIslemi = new TransactionTemplate(islemYoneticisi);
+        this.yoneticiIslemi = new TransactionTemplate(islemYoneticisi);
+        this.yoneticiIslemi.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
     }
 
     @Override
@@ -88,8 +97,12 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @PreAuthorize("hasRole('ADMIN')")
-    @Transactional
     public UserResponse create(UserCreateRequest istek) {
+        String sifreliParola = parolaSifreleyici.encode(istek.password());
+        return yazmaIslemi.execute(durum -> olustur(istek, sifreliParola));
+    }
+
+    private UserResponse olustur(UserCreateRequest istek, String sifreliParola) {
         benzersizlik.checkUsername(istek.username(), null);
         benzersizlik.checkEmail(istek.email(), null);
 
@@ -99,8 +112,6 @@ public class UserServiceImpl implements UserService {
         if (istek.enabled() != null) {
             aktifMi = istek.enabled();
         }
-
-        String sifreliParola = parolaSifreleyici.encode(istek.password());
 
         User yeniKullanici = new User(istek.username(), sifreliParola, istek.email(),
                 istek.displayName(), aktifMi, Instant.now(saat));
@@ -112,8 +123,12 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @PreAuthorize("hasRole('ADMIN')")
-    @Transactional(isolation = Isolation.READ_COMMITTED)
     public UserResponse update(Long id, UserUpdateRequest istek) {
+        String sifreliParola = parolaSifreleyici.encode(istek.password());
+        return yoneticiIslemi.execute(durum -> degistir(id, istek, sifreliParola));
+    }
+
+    private UserResponse degistir(Long id, UserUpdateRequest istek, String sifreliParola) {
         if (!istek.enabled() || !istek.roles().contains(Role.ADMIN)) {
             yoneticiKorumasi.requireAnotherAdmin(id);
         }
@@ -125,7 +140,7 @@ public class UserServiceImpl implements UserService {
 
         devreDisiKalirsaDuyur(kullanici, istek.enabled());
         kullanici.setUsername(istek.username());
-        kullanici.setPassword(parolaSifreleyici.encode(istek.password()));
+        kullanici.setPassword(sifreliParola);
         kullanici.setEmail(istek.email());
         kullanici.setDisplayName(istek.displayName());
         kullanici.setEnabled(istek.enabled());
@@ -137,8 +152,12 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @PreAuthorize("hasRole('ADMIN')")
-    @Transactional(isolation = Isolation.READ_COMMITTED)
     public UserResponse patch(Long id, UserPatchRequest istek) {
+        String sifreliParola = istek.password() == null ? null : parolaSifreleyici.encode(istek.password());
+        return yoneticiIslemi.execute(durum -> alanlariDegistir(id, istek, sifreliParola));
+    }
+
+    private UserResponse alanlariDegistir(Long id, UserPatchRequest istek, String sifreliParola) {
         if (Boolean.FALSE.equals(istek.enabled())
                 || istek.roles() != null && !istek.roles().contains(Role.ADMIN)) {
             yoneticiKorumasi.requireAnotherAdmin(id);
@@ -153,8 +172,8 @@ public class UserServiceImpl implements UserService {
             benzersizlik.checkUsername(istek.username(), id);
             kullanici.setUsername(istek.username());
         }
-        if (istek.password() != null) {
-            kullanici.setPassword(parolaSifreleyici.encode(istek.password()));
+        if (sifreliParola != null) {
+            kullanici.setPassword(sifreliParola);
         }
         if (istek.email() != null) {
             benzersizlik.checkEmail(istek.email(), id);
@@ -183,16 +202,28 @@ public class UserServiceImpl implements UserService {
     }
 
     // Açılışta giriş yapmış kimse yoktur; bu metoda @PreAuthorize konmaz.
+    // Özet burada transaction içindedir: açılışta bir kez, tek bağlantıyla ve başkasının beklediği satır
+    // kilitlenmeden çalışır.
     @Override
     @Transactional
     public void seedDefaultUsers(String adminPassword,
                                  String aysePassword,
                                  String mehmetPassword,
                                  String inactivePassword) {
+        yoneticiAdiniDenetle();
         ornekKullaniciOlustur("admin", adminPassword, "Yönetici", true, Set.of(Role.USER, Role.ADMIN));
         ornekKullaniciOlustur("ayse", aysePassword, "Ayşe", true, Set.of(Role.USER));
         ornekKullaniciOlustur("mehmet", mehmetPassword, "Mehmet", true, Set.of(Role.USER));
         ornekKullaniciOlustur("pasif", inactivePassword, "Pasif Kullanıcı", false, Set.of(Role.USER));
+    }
+
+    // "admin" adıyla ilk açılıştan önce başkası kaydolabilir; o zaman yönetici kurulmaz ve bu görülmelidir.
+    private void yoneticiAdiniDenetle() {
+        Optional<User> yonetici = kullaniciDeposu.findByUsernameWithRoles("admin");
+        if (yonetici.isPresent() && yonetici.get().getRoles().stream()
+                .noneMatch(rol -> rol.getName().equals(Role.ADMIN))) {
+            logYazici.warn("\"admin\" adlı hesap ROLE_ADMIN taşımıyor; bu adla yönetici kurulmaz.");
+        }
     }
 
     // Açık bağlantılar kapansın; yalnız etkin hesap pasifleşirse.

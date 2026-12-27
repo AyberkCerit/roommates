@@ -2,7 +2,9 @@ package com.roommates.account;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.roommates.account.dto.AccountDeletionRequest;
 import com.roommates.account.dto.MePatchRequest;
@@ -21,15 +23,18 @@ public class AccountServiceImpl implements AccountService {
     private final UserUniqueness benzersizlik;
     private final PasswordEncoder parolaSifreleyici;
     private final UserEraser kullaniciSilici;
+    private final TransactionTemplate islem;
 
     public AccountServiceImpl(UserRepository kullaniciDeposu,
                               UserUniqueness benzersizlik,
                               PasswordEncoder parolaSifreleyici,
-                              UserEraser kullaniciSilici) {
+                              UserEraser kullaniciSilici,
+                              PlatformTransactionManager islemYoneticisi) {
         this.kullaniciDeposu = kullaniciDeposu;
         this.benzersizlik = benzersizlik;
         this.parolaSifreleyici = parolaSifreleyici;
         this.kullaniciSilici = kullaniciSilici;
+        this.islem = new TransactionTemplate(islemYoneticisi);
     }
 
     @Override
@@ -57,12 +62,12 @@ public class AccountServiceImpl implements AccountService {
         return MeResponse.from(kullaniciDeposu.update(kullanici));
     }
 
+    // Doğrulama ve yeni özet transaction dışındadır: sırasını bekleyen istek veritabanı bağlantısı tutmaz.
     @Override
-    @Transactional
     public void changePassword(Long userId, PasswordChangeRequest istek) {
-        User kullanici = kullaniciyiBul(userId);
-        parolayiDogrula(istek.currentPassword(), kullanici);
-        kullanici.setPassword(parolaSifreleyici.encode(istek.newPassword()));
+        parolayiDogrula(istek.currentPassword(), kullaniciyiBul(userId));
+        String yeniOzet = parolaSifreleyici.encode(istek.newPassword());
+        islem.executeWithoutResult(durum -> kullaniciyiBul(userId).setPassword(yeniOzet));
     }
 
     // Transaction'sızdır: parola doğrulaması yavaştır ve kilit tutulurken yapılmaz. Silen transaction

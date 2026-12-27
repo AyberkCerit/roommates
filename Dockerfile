@@ -22,4 +22,6 @@ COPY --from=extract /work/extracted/snapshot-dependencies/ ./
 COPY --from=extract /work/extracted/application/ ./
 USER 10001
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "application.jar"]
+# Bellek biterse süreç kapansın: yoksa Tomcat'in bağlantı kabul eden iş parçacığı ölür, süreç ise açık kalır ve
+# yeniden başlatma kuralı çalışmaz.
+ENTRYPOINT ["java", "-XX:+ExitOnOutOfMemoryError", "-jar", "application.jar"]
