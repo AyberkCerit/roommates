@@ -81,10 +81,6 @@ public class RoomInvite {
         return room;
     }
 
-    public User getCreatedBy() {
-        return createdBy;
-    }
-
     public String getCode() {
         return code;
     }

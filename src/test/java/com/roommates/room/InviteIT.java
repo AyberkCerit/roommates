@@ -280,6 +280,34 @@ class InviteIT extends AbstractIT {
                 Long.class, kod)).isNull();
     }
 
+    @Test
+    void removingAModerator_revokesTheirCodesOfThisRoomOnly() {
+        Long oda = ozelOda();
+        Long digerOda = ozelOda();
+        String cikarilanin = kod(olustur(moderator, oda, ""));
+        String sahibin = kod(olustur(sahip, oda, ""));
+        String digerOdadaki = kod(olustur(moderator, digerOda, ""));
+
+        assertThat(send(HttpMethod.DELETE, sahip, "/api/rooms/" + oda + "/members/" + moderator.id(), null))
+                .hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(katil(users.create(), oda, cikarilanin)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(katil(users.create(), oda, sahibin)).hasStatus(HttpStatus.CREATED);
+        assertThat(katil(users.create(), digerOda, digerOdadaki)).hasStatus(HttpStatus.CREATED);
+    }
+
+    @Test
+    void leavingOrLosingTheRole_keepsTheCodes() {
+        Long oda = ozelOda();
+        String kod = kod(olustur(moderator, oda, ""));
+        String uyeYolu = "/api/rooms/" + oda + "/members/" + moderator.id();
+
+        assertThat(send(HttpMethod.PATCH, sahip, uyeYolu, "{\"role\": \"MEMBER\"}")).hasStatus(HttpStatus.OK);
+        assertThat(katil(users.create(), oda, kod)).hasStatus(HttpStatus.CREATED);
+        assertThat(send(HttpMethod.DELETE, moderator, uyeYolu, null)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(katil(users.create(), oda, kod)).hasStatus(HttpStatus.CREATED);
+    }
+
     /** Engel koddan önce denetlenir: cevap kodun geçerli olup olmadığını söylemez. */
     @Test
     void join_bannedUserWithValidCode() {

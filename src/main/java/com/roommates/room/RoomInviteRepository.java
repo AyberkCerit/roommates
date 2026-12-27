@@ -24,6 +24,9 @@ public interface RoomInviteRepository {
     /** Kullanıcının ürettiği bütün kodları iptal eder. */
     int revokeByCreatorId(Long userId);
 
+    /** Kullanıcının bu odada ürettiği bütün kodları iptal eder. */
+    int revokeByRoomIdAndCreatorId(Long roomId, Long userId);
+
     int deleteByRoomId(Long roomId);
 
     /** Kullanıcının davet kodu ürettiği odalar. */

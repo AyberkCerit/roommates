@@ -195,6 +195,8 @@ public class MemberServiceImpl implements MemberService {
 
         uyelikDeposu.delete(hedef);
         engelDeposu.save(new RoomBan(oda, hedef.getUser(), Instant.now(saat)));
+        // Çıkarılanın ürettiği kodlar onunla başkalarını (ya da ikinci bir hesabını) içeri almasın.
+        davetDeposu.revokeByRoomIdAndCreatorId(oda.getId(), targetId);
         yayinla(RoomEventType.MEMBER_REMOVED, oda.getId(),
                 new MemberRemoved(targetId, MemberRemoved.Reason.REMOVED));
     }
