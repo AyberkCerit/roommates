@@ -530,7 +530,7 @@ Vize sürümünün dolu veritabanı açılışta Flyway ile yeni şemaya taşın
 - Abone olma ve abonelikten çıkma için hız sınırı yoktur: bir üye odayı çevrimiçilik olaylarıyla doldurabilir; sahip o üyeyi çıkarabilir.
 - Bağlantı sınırları geneldir, adres başına değil: art arda gelen çok sayıda reddedilen bağlantı (ör. geçersiz token ya da 10 bağlantı sınırındayken yeniden deneyip duran bir üye) yeni gelenleri 15 saniyeye kadar dışarıda bırakabilir; açık bağlantılar kalır. Çaresi ters vekilde adres başına sınırdır (bu projenin dışında).
 - Çıkış (logout) ucu yoktur; parola değişse de eski token süresi dolana kadar (en çok 60 dakika) geçerlidir. Devre dışı hesabın token'ı hemen reddedilir.
-- Giriş ve kayıt denemelerine hız sınırı yoktur: parola deneme sınırlanmaz. Aynı anda en çok işlemci sayısı kadar parola özeti hesaplandığı için çok sayıda eşzamanlı giriş sunucuyu düşürmez, ama girişleri yavaşlatır.
+- Giriş ve kayıt denemelerine hız sınırı yoktur: parola deneme sınırlanmaz. Aynı anda en çok işlemci sayısı kadar parola özeti hesaplandığı için çok sayıda eşzamanlı giriş sunucuyu düşürmez, ama o sırada girişler ve bekleyen öteki istekler saniyelerce gecikebilir.
 - İstek gövdesi en çok 1 MB (fazlası 413), gövdedeki bir metin en çok 20.000 karakterdir (fazlası 400).
 - Devre dışı bırakılan hesap, çalışan bir çalışma oturumunda ayrılana ya da oturum bitene kadar katılımcı görünür ve süresi sayılır.
 - Mülakat tamamlandıktan sonra odadan ayrılan veya çıkarılan kişi geri bildirim bırakamaz.

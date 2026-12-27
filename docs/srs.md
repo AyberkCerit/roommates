@@ -460,7 +460,7 @@ Vizedeki tablo vize sürümü içindir. Finalde yollar şöyle açılır; oda i�
 | Swagger ve `/v3/api-docs` (yalnız geliştirme profilinde açık) | ✓ | ✓ | ✓ |
 | `/api` altında olmayan bilinmeyen yol | 401 | 403 | 403 |
 
-Giriş ve kayıt uçları `Authorization` başlığına bakmaz. Öteki bütün yollarda geçersiz bir token 401 alır, herkese açık olanlarda da.
+Giriş ve kayıt uçları ile `/ws` el sıkışması `Authorization` başlığına bakmaz. Öteki bütün yollarda geçersiz bir token 401 alır, herkese açık olanlarda da.
 
 **Final oda yetki matrisi**
 
@@ -557,7 +557,7 @@ Her hata, durum kodundan bağımsız olarak aynı gövdeyle döner. Tek istisna,
 | 500 | Beklenmeyen hata (ayrıntı yalnız log'da) |
 | 503 | Dil modeli sağlayıcısına ulaşılamadı ya da WebSocket bağlantı sınırı dolu [F] |
 
-Bir istekte birden çok hata varsa sıra şudur: 401, okunamayan veya alan kuralına uymayan gövde (400), oda veya kayıt yok (404), yetki yok (403), alt kayıt yok (404), iş kuralı (400), çakışma (409). `/api/users` altında 403, gövdeden önce gelir.
+Bir istekte birden çok hata varsa sıra şudur: 401, çok büyük gövde (413), okunamayan veya alan kuralına uymayan gövde (400), oda veya kayıt yok (404), yetki yok (403), alt kayıt yok (404), iş kuralı (400), çakışma (409). `/api/users` altında 403, gövdeden önce gelir.
 
 ### 4.5 REST kuralları
 

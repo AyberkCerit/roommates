@@ -176,7 +176,7 @@ Sohbet modeline: mülakatın konusu, türü, düzeyi, varsa odak metni ve not b�
 | Spring Boot 4.1.2, Framework, Security, Spring AI 2.0.4; Tomcat, Jackson, springdoc, Swagger UI, Hibernate ORM 7.4, Validator, Flyway 12.4 | Apache 2.0 |
 | Bouncy Castle 1.86 | Bouncy Castle Licence (MIT metni) |
 | MySQL Connector/J 9.7 | GPLv2 + Universal FOSS Exception |
-| Logback (günlük) | EPL 1.0 / LGPL 2.1 (çift lisans) |
+| Logback (günlük) | EPL 2.0 / LGPL 2.1 (çift lisans) |
 | Jakarta API'leri (Persistence, Servlet, Validation, Transaction vb.) | jar'ına göre EPL 2.0 (GPLv2 + Classpath istisnasıyla ikili), EDL 1.0 ya da Apache 2.0 |
 | Testcontainers / JUnit (yalnız test) | MIT / EPL 2.0 |
 | `mysql:8.4` sunucusu | GPLv2 (Community) |
@@ -245,6 +245,7 @@ Aksi yazmadıkça 27 Aralık 2026'da, aynı dizüstünde ölçüldü.
 | Çalışan çalışma oturumu silinirse odak süresi geçmişten kaybolur | Eksik toplam | Silmeden önce süreyi özetlemek |
 | Çalışma geçmişi bellekte sayfalanır | Çok kayıtlı kullanıcıda yavaşlar | Veritabanında sayfalama |
 | Aynı kayda eşzamanlı işlemler (ör. birbirine geri bildirim vermiş iki hesabın aynı anda silinmesi) 409 alabilir | İstek yinelenmeli | İstemcide yineleme |
+| Kişi parolasını değiştirirken yönetici de aynı anda sıfırlarsa son yazan geçerli olur | Yöneticinin sıfırlaması ezilebilir | Yazmadan önce eski özeti yeniden karşılaştırmak |
 | Oda araması `ı` ile `I`'yı ayrı sayar | "ışık" araması "IŞIK"ı bulmaz | Türkçe arama sütunu |
 | Serbest metindeki kişisel veri silinmez ve (koçta ad) maskelenmez | §7 | Ad tanıma ya da kullanıcıyı uyarma |
 | Belgelenmemiş takma adlarla (ör. `ROOMMATES_JWT_SECRET`) verilen ve `${` içeren sır açılış logunda görünebilir | Sır log'a yazılır | Takma adları da denetlemek |
