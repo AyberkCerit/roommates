@@ -19,6 +19,13 @@ roommates:
     warm-up: false
 
 spring:
+  datasource:
+    hikari:
+      # Spring her test bağlamını havuzuyla birlikte açık tutar (yaklaşık yirmi tane). Havuz başına 10 boş
+      # bağlantı, MySQL'in varsayılan sınırını (151) aşardı: bağlantı yalnız gerekince açılır ve boşta kalınca
+      # kapanır. Üst sınır (10) değişmez; eşzamanlılık testleri gereken bağlantıyı alır.
+      minimum-idle: 0
+      idle-timeout: 10000
   ai:
     ollama:
       # Kapalı bir port: testler Ollama'yı asla çağırmaz.
