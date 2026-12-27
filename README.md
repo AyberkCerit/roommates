@@ -12,6 +12,8 @@ Her odanın bir sohbeti vardır. Kullanıcı geçmişini görebilir ve hesabın�
 
 Ayrıntılar: [gereksinimler (SRS)](docs/srs.md), [tasarım kararları](docs/superpowers/specs/2026-12-24-roommates-final-design.md), [katkı kuralları](CONTRIBUTING.md).
 
+Test sonuçları, ölçümler ve bilinen riskler: [final değerlendirme raporu](docs/final-raporu.md).
+
 ## Gerekli yazılımlar
 
 | Yazılım | Gerekli mi | Not |
