@@ -22,6 +22,12 @@ spring:
       filter:
         enabled: false
   jackson:
+    # Metin, bean doğrulaması (@Size) çalışmadan önce bütünüyle okunur; sınır okumanın kendisindedir. Gövdenin
+    # toplamını RequestSizeFilter 1 MB'da keser. Dil modelinin cevabı da bu sınırın çok altındadır.
+    factory:
+      constraints:
+        read:
+          max-string-length: 20000
     # Sayı, mantıksal değer, tarih ve enum alanlarında yanlış türdeki değer çevrilmez, 400 döner (SRS §4.4):
     # yoksa "visibility": 0 özel odayı açar, "expiresAt": "" süresiz davet kodu üretir, 2.9 tam sayıya 2 yazılır.
     # Metin alanına gelen sayı ise metin olarak alınır. Ayar, dil modelinden gelen JSON'u da kapsar.

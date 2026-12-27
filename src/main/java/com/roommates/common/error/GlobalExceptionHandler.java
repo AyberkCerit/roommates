@@ -47,6 +47,8 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
+import com.roommates.common.web.RequestTooLargeException;
+
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     private static final String DESTEKLENMEYEN_TUR = "İstek gövdesinin içerik türü desteklenmiyor";
@@ -129,11 +131,25 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     protected ResponseEntity<Object> handleHttpMessageNotReadable(HttpMessageNotReadableException hata,
                                                                   HttpHeaders basliklar, HttpStatusCode durum,
                                                                   WebRequest istek) {
+        if (govdeCokBuyukMu(hata)) {
+            return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE).contentType(MediaType.APPLICATION_JSON)
+                    .body(ErrorResponse.of(saat, HttpStatus.CONTENT_TOO_LARGE,
+                            new RequestTooLargeException().getMessage(), istekYolunuBul(istek), null));
+        }
         if (istek instanceof ServletWebRequest web && jsonOlmayanSilmeGovdesi(web.getRequest())) {
             return handleExceptionInternal(new HttpMediaTypeNotSupportedException(DESTEKLENMEYEN_TUR), null,
                     basliklar, HttpStatus.UNSUPPORTED_MEDIA_TYPE, istek);
         }
         return super.handleHttpMessageNotReadable(hata, basliklar, durum, istek);
+    }
+
+    private boolean govdeCokBuyukMu(Throwable hata) {
+        for (Throwable neden = hata; neden != null; neden = neden.getCause()) {
+            if (neden instanceof RequestTooLargeException) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private boolean jsonOlmayanSilmeGovdesi(HttpServletRequest istek) {
